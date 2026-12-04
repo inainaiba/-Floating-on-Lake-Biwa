@@ -151,8 +151,9 @@ vMapUv=abs(normal.y)>.5?vec2(.5):vec2(uv.x*(abs(normal.x)>.5?sz_:sx_)/3.,uv.y*sy
   // ---- 物置と工場：波板の壁と、ゆるい切妻の金属の屋根 ----
   const WALL_M = [0xe4e0d4, 0xcfd2d0, 0xb9c6cc, 0xd8cfb8, 0x9aa3a6, 0x7a5a44, 0x4a3c32],
     ROOF_M = [0x4d6f8a, 0x3f5f78, 0x8a4a38, 0x6e3e30, 0x8c9094, 0x5f6a62, 0x3d6b5a, 0xa8aaa6],
-    mw = new THREE.InstancedMesh(box, metalMat, Math.max(1, mt.length)),
-    mr = new THREE.InstancedMesh(prism, new THREE.MeshLambertMaterial({ color: 0xffffff, side: THREE.DoubleSide }), Math.max(1, mt.length));
+    mw = new THREE.InstancedMesh(box, townCut(metalMat), Math.max(1, mt.length)),
+    mr = new THREE.InstancedMesh(prism, townCut(new THREE.MeshLambertMaterial({ color: 0xffffff, side: THREE.DoubleSide })), Math.max(1, mt.length));
+  townNear(mw, mr); // 遠くは簡略形（21c-town-far.js）
   mt.forEach((h, i) => {
     const v = bHash(h.x - 11, h.y + 2),
       y0 = gy(h),
@@ -165,6 +166,7 @@ vMapUv=abs(normal.y)>.5?vec2(.5):vec2(uv.x*(abs(normal.x)>.5?sz_:sx_)/3.,uv.y*sy
     M.compose(V.set(h.x * S, y0 + h.h, h.y * S), Qq, Sc.set(h.w + 0.6, Math.max(0.5, h.d * (fac ? 0.12 : 0.2)), h.d + 0.6));
     mr.setMatrixAt(i, M);
     mr.setColorAt(i, c.setHex(ROOF_M[Math.floor(v * 113) % ROOF_M.length]));
+    h.fc = [WALL_M[fac ? Math.floor(v * 5) : Math.floor(v * 7)], ROOF_M[Math.floor(v * 113) % ROOF_M.length], Math.max(0.5, h.d * (fac ? 0.12 : 0.2))];
   });
   mw.count = mr.count = mt.length;
   // ---- 正面の細部：工場のシャッター・高窓の帯・看板、鉄筋の建物の入口のガラスと庇・店の看板、物置の戸、納屋の大きな引き戸 ----
