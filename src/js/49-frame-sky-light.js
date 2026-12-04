@@ -346,6 +346,7 @@ function updateSkyLight(dt, t, c, W) {
       G.grass.material.color.set(SEASON.grass[c.month]);
     roofSnowU.value = SEASON.roofSnow[c.month];
     roofM.color.setScalar(1 + roofSnowU.value * 2.2);
+    roofMH.color.copy(roofM.color);
     (G.forest || []).forEach((I) => {
       if (I.userData.kind === "broad") {
         const tint = I.userData.tint, // 竹生島の白く枯れた木は紅葉しない

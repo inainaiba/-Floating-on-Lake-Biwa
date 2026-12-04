@@ -116,11 +116,52 @@ const ZERO_M = new THREE.Matrix4().makeScale(0, 0, 0);
 // 今の家：明るい外壁（サイディング）と、スレートや金属の屋根
 const MODERN_WALL = [0xe9e6df, 0xdcd9d2, 0xcfd3d6, 0xe6dcc6, 0xdac9bc, 0xb9b0a5, 0x8f8c88, 0xd2c2a8],
   MODERN_ROOF = [0x3a3d42, 0x4a4440, 0x5b4a3e, 0x2f3438, 0x6a6e72, 0x3f4a52];
-const walls = new THREE.InstancedMesh(wallGA, atlasMat(wallAt), houses.length),
-  walls2 = new THREE.InstancedMesh(wallGB, wallM2, houses.length),
-  roofs = new THREE.InstancedMesh(roofHip, roofM, houses.length),
-  roofs2 = new THREE.InstancedMesh(roofGab, roofM, houses.length),
-  skirt = new THREE.InstancedMesh(roofHip, roofM, houses.length);
+// ---- 遠くの家は、箱と屋根だけの簡略形（21c-town-far.js）に切り替える ----
+// 家の形は部品が十いくつ（壁・屋根・腰屋根・妻壁・軒・棟…）あり、遠くの町の区画でも部品ごとに描いていた。
+// カメラから TOWN_SW（実寸約4km。家が画面で10点ほど）より遠い家は、1つの簡略形にまとめて1回で描く。
+// 境目は家ごとに ±15% ずらして、輪の形の切り替わりが見えないようにする（同じ家は近い形と簡略形で同じ境目）
+const TOWN_SW = 800,
+  townU = { uTSw: { value: TOWN_SW }, uTCam: { value: new THREE.Vector2(1e9, 1e9) } };
+function townCut(m, far = false) {
+  const base = m.onBeforeCompile,
+    key = m.hasOwnProperty("customProgramCacheKey") ? m.customProgramCacheKey() : String(base);
+  m.onBeforeCompile = (sh, r) => {
+    base.call(m, sh, r);
+    Object.assign(sh.uniforms, townU);
+    sh.vertexShader = sh.vertexShader
+      .replace("#include <common>", "#include <common>\nuniform float uTSw;uniform vec2 uTCam;")
+      .replace(
+        "#include <project_vertex>",
+        "#include <project_vertex>\n{vec4 o_=modelMatrix*instanceMatrix*vec4(0.,0.,0.,1.);float h_=fract(sin(dot(floor(o_.xz*4.),vec2(12.9898,78.233)))*43758.5453);" +
+          `if((distance(o_.xz,uTCam)-uTSw*(.85+.3*h_))${far ? "<" : ">"}0.)gl_Position=vec4(0.,0.,2.,1.);}`,
+      );
+  };
+  m.customProgramCacheKey = () => key + (far ? "|townFar" : "|townNear");
+  return m;
+}
+// 区画ごとの見え隠れ（53-frame.js）：近い形の区画は境目より先を描かない
+const townNear = (...ms) => ms.forEach((o) => (o.userData.townNear = true));
+// 家の屋根の材質（湖岸の大きな屋根 24-shore-landmarks.js と分ける。雪の色は 49-frame-sky-light.js で roofM とそろえる）
+// three.js は物を作るたびに名札（uuid）に Math.random を使う。読み込みの間の乱数（00-head.js）をずらして
+// 後の部品の配置（木など）が変わらないよう、この簡略形のために足した物は本当の乱数で作る
+const noRnd = (fn) => {
+  const r = Math.random;
+  Math.random = TRUE_RANDOM;
+  try {
+    return fn();
+  } finally {
+    Math.random = r;
+  }
+};
+const roofMH = noRnd(() => new THREE.MeshLambertMaterial({ color: 0xffffff, map: roofM.map, side: THREE.DoubleSide }));
+roofMH.onBeforeCompile = roofM.onBeforeCompile;
+townCut(roofMH);
+const walls = new THREE.InstancedMesh(wallGA, townCut(atlasMat(wallAt)), houses.length),
+  walls2 = new THREE.InstancedMesh(wallGB, townCut(wallM2), houses.length),
+  roofs = new THREE.InstancedMesh(roofHip, roofMH, houses.length),
+  roofs2 = new THREE.InstancedMesh(roofGab, roofMH, houses.length),
+  skirt = new THREE.InstancedMesh(roofHip, roofMH, houses.length);
+townNear(walls, walls2, roofs, roofs2, skirt);
 {
   const M = new THREE.Matrix4(),
     q = new THREE.Quaternion(),
@@ -152,6 +193,7 @@ const walls = new THREE.InstancedMesh(wallGA, atlasMat(wallAt), houses.length),
                 : 0x8a7f70;
       const wc2 = h.modern ? MODERN_WALL[Math.floor(h.roof * 97) % MODERN_WALL.length] : wc;
       walls2.setColorAt(i, new THREE.Color(wc2));
+      h.fc = [wc2, 0, 0.42 * h.d * (h.modern ? 0.62 : 0.95)]; // 簡略形の壁の色・屋根の色・屋根の高さ（21c-town-far.js）
       walls.setColorAt(i, c.set(wc2));
     }
     M.compose(new THREE.Vector3(h.x * S, gy + h.h, h.y * S), q, new THREE.Vector3(h.d, h.w * 0.75, h.w));
@@ -187,6 +229,7 @@ const walls = new THREE.InstancedMesh(wallGA, atlasMat(wallAt), houses.length),
         )
         .offsetHSL(0, 0, (((h.w * 13) % 10) - 5) * 0.006),
     );
+    h.fc[1] = c.getHex();
   });
 }
 for (let i = 0; i < houses.length; i++) {
@@ -219,11 +262,12 @@ for (const o of [walls, walls2, roofs, roofs2, skirt]) {
   gg.computeVertexNormals();
   const GW = new THREE.InstancedMesh(
       gg,
-      new THREE.MeshLambertMaterial({ color: 0xffffff, side: THREE.DoubleSide }),
+      townCut(new THREE.MeshLambertMaterial({ color: 0xffffff, side: THREE.DoubleSide })),
       houses.length,
     ),
     M = new THREE.Matrix4(),
     c = new THREE.Color();
+  townNear(GW);
   houses.forEach((h, i) => {
     const hip = (h.roof * 7) % 1 < 0.5 && !h.modern;
     if (hip || !plainHouse(h)) {
@@ -243,10 +287,11 @@ for (const o of [walls, walls2, roofs, roofs2, skirt]) {
 {
   const eb = new THREE.InstancedMesh(
       new THREE.BoxGeometry(1, 0.25, 1),
-      new THREE.MeshLambertMaterial({ color: 0x2a2622 }),
+      townCut(new THREE.MeshLambertMaterial({ color: 0x2a2622 })),
       houses.length,
     ),
     M = new THREE.Matrix4();
+  townNear(eb);
   houses.forEach((h, i) => {
     if (!plainHouse(h)) return eb.setMatrixAt(i, ZERO_M);
     M.compose(
@@ -261,7 +306,7 @@ for (const o of [walls, walls2, roofs, roofs2, skirt]) {
 {
   const dr = new THREE.InstancedMesh(
       new THREE.BoxGeometry(1.6, 2.1, 0.08).translate(0, 1.05, 0),
-      new THREE.MeshLambertMaterial({ color: 0x4a3a2c }),
+      townCut(new THREE.MeshLambertMaterial({ color: 0x4a3a2c })),
       houses.length,
     ),
     M = new THREE.Matrix4();
@@ -280,13 +325,14 @@ for (const o of [walls, walls2, roofs, roofs2, skirt]) {
     );
     dr.setMatrixAt(i, M);
   });
+  townNear(dr); // 戸も、遠くの簡略形の家では描かない
   scene.add(dr);
 }
 {
   const ac = houses.filter((_, i) => i % 3 === 1),
     I = new THREE.InstancedMesh(
       new THREE.BoxGeometry(0.8, 0.6, 0.35),
-      new THREE.MeshLambertMaterial({ color: 0xd8d8d2 }),
+      townCut(new THREE.MeshLambertMaterial({ color: 0xd8d8d2 })),
       ac.length,
     ),
     M = new THREE.Matrix4();
@@ -304,15 +350,17 @@ for (const o of [walls, walls2, roofs, roofs2, skirt]) {
     );
     I.setMatrixAt(i, M);
   });
+  townNear(I); // 室外機も、遠くの簡略形の家では描かない
   scene.add(I);
 }
 {
   const rg = new THREE.InstancedMesh(
       new THREE.BoxGeometry(1, 0.35, 0.45),
-      new THREE.MeshLambertMaterial({ color: 0x1f2124 }),
+      townCut(new THREE.MeshLambertMaterial({ color: 0x1f2124 })),
       houses.length,
     ),
     M = new THREE.Matrix4();
+  townNear(rg);
   houses.forEach((h, i) => {
     const q = new THREE.Quaternion().setFromEuler(new THREE.Euler(0, -h.rot + Math.PI / 2, 0));
     M.compose(
@@ -334,7 +382,7 @@ for (const o of [walls, walls2, roofs, roofs2, skirt]) {
 {
   const sh = new THREE.InstancedMesh(
       new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2),
-      new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.3, depthWrite: false }),
+      townCut(new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.3, depthWrite: false })),
       houses.length,
     ),
     M = new THREE.Matrix4();
@@ -346,6 +394,7 @@ for (const o of [walls, walls2, roofs, roofs2, skirt]) {
     );
     sh.setMatrixAt(i, M);
   });
+  townNear(sh); // 家の下の影も、遠くの簡略形の家では描かない
   scene.add(sh);
 }
 {
@@ -529,7 +578,7 @@ for (const o of [walls, walls2, roofs, roofs2, skirt]) {
   const sd = houses.filter((_, i) => i % 5 === 2),
     I = new THREE.InstancedMesh(
       new THREE.BoxGeometry(3, 2.2, 2.6).translate(0, 1.1, 0),
-      new THREE.MeshLambertMaterial({ color: 0x7d7468 }),
+      townCut(new THREE.MeshLambertMaterial({ color: 0x7d7468 })),
       sd.length,
     ),
     M = new THREE.Matrix4();
@@ -543,6 +592,7 @@ for (const o of [walls, walls2, roofs, roofs2, skirt]) {
     );
     I.setMatrixAt(i, M);
   });
+  townNear(I); // 裏の物置も、遠くの簡略形の家では描かない
   scene.add(I);
 }
 {

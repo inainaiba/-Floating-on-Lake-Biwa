@@ -138,12 +138,19 @@ function frame(now) {
         }
         const far = 650 * c.geometry.boundingSphere.radius * m;
         if (far < 9000) G.lodC.push([c, far]), (c.userData.lodFar = far);
+        else if (c.userData.townNear || c.userData.townFar) G.lodC.push([c, Infinity]);
       }
     }
+    // 町の家：近い形の区画は境目（TOWN_SW の1.15倍）より先を、簡略形の区画は境目（0.85倍）より手前だけのときは描かない（21c-town-far.js）。
+    // 1つずつの家の切り替えは、描き方（シェーダー）の中で、このカメラの位置から
+    townU.uTCam.value.set(cp.x, cp.z);
     for (const [c, far] of G.lodC) {
       const w = chunkCenter(c),
-        r = far + c.boundingSphere.radius;
-      c.visible = (w.x - cp.x) ** 2 + (w.z - cp.z) ** 2 < r * r;
+        R = c.boundingSphere.radius,
+        r = far + R,
+        d2 = (w.x - cp.x) ** 2 + (w.z - cp.z) ** 2,
+        u = c.userData;
+      c.visible = d2 < r * r && (!u.townNear || d2 < (TOWN_SW * 1.15 + R) ** 2) && (!u.townFar || TOWN_SW * 0.85 < R || d2 > (TOWN_SW * 0.85 - R) ** 2);
     }
     // 名所・水上建築・港などを組み立てている1つずつの部品にも、同じ決まりを使う（画面で約1.5点より小さくなる距離から先は描かない）。
     // 湖の真ん中では、3kmより遠い部品の半分あまりがこの大きさで、描く回数だけを増やしていた。
