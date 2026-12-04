@@ -221,9 +221,9 @@
   - 19-boats.js：`PORT`
 
 ## 21-villages-walls-roofs.js
-- 作る：`MODERN_ROOF`、`MODERN_WALL`、`TOWN_SW`、`ZERO_M`、`atlasMat`、`plainHouse`、`roofMH`、`roofs`、`roofs2`、`skirt`、`townCut`、`townNear`、`townU`、`wallAt`、`wallAt2`、`wallGA`、`wallGB`、`wallM2`、`wallVar`、`walls`、`walls2`
+- 作る：`MODERN_ROOF`、`MODERN_WALL`、`TOWN_SW`、`ZERO_M`、`atlasMat`、`noRnd`、`plainHouse`、`roofMH`、`roofs`、`roofs2`、`skirt`、`townCut`、`townNear`、`townU`、`wallAt`、`wallAt2`、`wallGA`、`wallGB`、`wallM2`、`wallVar`、`walls`、`walls2`
 - 使う：
-  - 00-head.js：`G`、`NEAR_TREE_MAT`
+  - 00-head.js：`G`、`NEAR_TREE_MAT`、`TRUE_RANDOM`
   - 01-settings.js：`S`
   - 05-lake.js：`outer`
   - 06-inner-lakes.js：`inLake`
@@ -255,7 +255,7 @@
   - 12-renderer.js：`scene`
   - 16-terrain-0-ground.js：`VEX`
   - 20-villages-layout.js：`houses`、`roofSnowU`
-  - 21-villages-walls-roofs.js：`townCut`
+  - 21-villages-walls-roofs.js：`noRnd`、`townCut`
 
 ## 22-village-lights-roads.js
 - 作る：`wUp`、`winGeo`、`winU`、`windows`、`wp`

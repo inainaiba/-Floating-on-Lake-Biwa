@@ -142,7 +142,18 @@ function townCut(m, far = false) {
 // 区画ごとの見え隠れ（53-frame.js）：近い形の区画は境目より先を描かない
 const townNear = (...ms) => ms.forEach((o) => (o.userData.townNear = true));
 // 家の屋根の材質（湖岸の大きな屋根 24-shore-landmarks.js と分ける。雪の色は 49-frame-sky-light.js で roofM とそろえる）
-const roofMH = new THREE.MeshLambertMaterial({ color: 0xffffff, map: roofM.map, side: THREE.DoubleSide });
+// three.js は物を作るたびに名札（uuid）に Math.random を使う。読み込みの間の乱数（00-head.js）をずらして
+// 後の部品の配置（木など）が変わらないよう、この簡略形のために足した物は本当の乱数で作る
+const noRnd = (fn) => {
+  const r = Math.random;
+  Math.random = TRUE_RANDOM;
+  try {
+    return fn();
+  } finally {
+    Math.random = r;
+  }
+};
+const roofMH = noRnd(() => new THREE.MeshLambertMaterial({ color: 0xffffff, map: roofM.map, side: THREE.DoubleSide }));
 roofMH.onBeforeCompile = roofM.onBeforeCompile;
 townCut(roofMH);
 const walls = new THREE.InstancedMesh(wallGA, townCut(atlasMat(wallAt)), houses.length),
