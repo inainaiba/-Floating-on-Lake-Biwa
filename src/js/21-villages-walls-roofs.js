@@ -306,7 +306,7 @@ for (const o of [walls, walls2, roofs, roofs2, skirt]) {
 {
   const dr = new THREE.InstancedMesh(
       new THREE.BoxGeometry(1.6, 2.1, 0.08).translate(0, 1.05, 0),
-      new THREE.MeshLambertMaterial({ color: 0x4a3a2c }),
+      townCut(new THREE.MeshLambertMaterial({ color: 0x4a3a2c })),
       houses.length,
     ),
     M = new THREE.Matrix4();
@@ -325,13 +325,14 @@ for (const o of [walls, walls2, roofs, roofs2, skirt]) {
     );
     dr.setMatrixAt(i, M);
   });
+  townNear(dr); // 戸も、遠くの簡略形の家では描かない
   scene.add(dr);
 }
 {
   const ac = houses.filter((_, i) => i % 3 === 1),
     I = new THREE.InstancedMesh(
       new THREE.BoxGeometry(0.8, 0.6, 0.35),
-      new THREE.MeshLambertMaterial({ color: 0xd8d8d2 }),
+      townCut(new THREE.MeshLambertMaterial({ color: 0xd8d8d2 })),
       ac.length,
     ),
     M = new THREE.Matrix4();
@@ -349,6 +350,7 @@ for (const o of [walls, walls2, roofs, roofs2, skirt]) {
     );
     I.setMatrixAt(i, M);
   });
+  townNear(I); // 室外機も、遠くの簡略形の家では描かない
   scene.add(I);
 }
 {
@@ -380,7 +382,7 @@ for (const o of [walls, walls2, roofs, roofs2, skirt]) {
 {
   const sh = new THREE.InstancedMesh(
       new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2),
-      new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.3, depthWrite: false }),
+      townCut(new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.3, depthWrite: false })),
       houses.length,
     ),
     M = new THREE.Matrix4();
@@ -392,6 +394,7 @@ for (const o of [walls, walls2, roofs, roofs2, skirt]) {
     );
     sh.setMatrixAt(i, M);
   });
+  townNear(sh); // 家の下の影も、遠くの簡略形の家では描かない
   scene.add(sh);
 }
 {
@@ -575,7 +578,7 @@ for (const o of [walls, walls2, roofs, roofs2, skirt]) {
   const sd = houses.filter((_, i) => i % 5 === 2),
     I = new THREE.InstancedMesh(
       new THREE.BoxGeometry(3, 2.2, 2.6).translate(0, 1.1, 0),
-      new THREE.MeshLambertMaterial({ color: 0x7d7468 }),
+      townCut(new THREE.MeshLambertMaterial({ color: 0x7d7468 })),
       sd.length,
     ),
     M = new THREE.Matrix4();
@@ -589,6 +592,7 @@ for (const o of [walls, walls2, roofs, roofs2, skirt]) {
     );
     I.setMatrixAt(i, M);
   });
+  townNear(I); // 裏の物置も、遠くの簡略形の家では描かない
   scene.add(I);
 }
 {
