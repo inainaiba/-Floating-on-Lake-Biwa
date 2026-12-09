@@ -121,17 +121,6 @@ G.meisho = (() => {
     for (let i = 0; i < 6; i++) g.add(mesh(new THREE.CylinderGeometry(0.42, 0.42, 0.1, 8), gold, 0, y + 2.4 + i * 0.5));
     return g;
   }
-  // 舟廊下：柱の並ぶ屋根付きの渡り廊下（長さ len）
-  function corridor(len) {
-    const g = new THREE.Group();
-    g.add(box(len, 0.5, 3.2, wood, 0, 0.6));
-    for (let x = -len / 2 + 0.6; x <= len / 2; x += 2.4)
-      for (const z of [-1.4, 1.4]) g.add(box(0.3, 2.4, 0.3, wood, x, 1.1, z));
-    const r = gable(len + 0.8, 4.4, 1.5, bark);
-    r.position.y = 3.5;
-    g.add(r);
-    return g;
-  }
   // 拝所：柱だけの開いた小さな堂
   function pavilion(w, d) {
     const g = new THREE.Group();

@@ -189,15 +189,14 @@ function updateSkyLight(dt, t, c, W) {
   updatePrecip(wxNow, W, dt, t);
   W_SENSE = wxNow.sense;
   // 河口の濁り
-  LAKE.mouths.slice(0, 16).forEach(([x, y], i) => {
-    const [fx_, fy_] = flow(x, y, c);
-    waterU.uMouth.value[i].set(
-      (x + fx_ * 900) * S,
-      (y + fy_ * 900) * S,
-      (300 + wxNow.turb * 1500) * S,
-      wxNow.turb * 0.75,
-    );
-  });
+  // （濁りのない天気では、水面のシェーダーも河口の計算を飛ばす：uMurk）
+  waterU.uMurk.value = wxNow.turb;
+  if (wxNow.turb > 0)
+    for (let i = 0, n = Math.min(16, LAKE.mouths.length); i < n; i++) {
+      const [x, y] = LAKE.mouths[i],
+        [fx_, fy_] = flow(x, y, c, W);
+      waterU.uMouth.value[i].set((x + fx_ * 900) * S, (y + fy_ * 900) * S, (300 + wxNow.turb * 1500) * S, wxNow.turb * 0.75);
+    }
   // 水位（見えやすいよう誇張）
   const lvl = LEVEL[c.month] / 100;
   water.position.y = lvl * 1.2;
@@ -212,7 +211,7 @@ function updateSkyLight(dt, t, c, W) {
     reedU.uGold.value = rk === "autumn" || rk === "winter" ? 1 : rk === "summer" ? 0.35 : 0;
     for (const r of [reeds, innerReeds]) {
       r.material.map = REED_TEX[REED_CUT[c.month] > 0 ? "cut" : rk];
-      r.position.y = r === reeds ? lvl * 1.2 : INNER_Y * 0;
+      r.position.y = r === reeds ? lvl * 1.2 : 0;
     }
     reedU.uT.value = t;
     reedU.uSunD.value.copy(sunDirSky); // 木の板の明暗に使う日の向き
@@ -256,8 +255,7 @@ function updateSkyLight(dt, t, c, W) {
   hemi.intensity = (0.38 + 0.42 * day) * (1 - wxNow.dark * 0.4) + fl;
   {
     // 満月の夜は青白く明るく、新月の夜は暗い
-    const full = 1 - Math.abs(skyU.uMp.value - 0.5) * 2,
-      nt = Math.max(0, 1 - day * 8);
+    const nt = Math.max(0, 1 - day * 8);
     hemi.intensity *= 1 + nt * (G.moonLit * 0.95 - 0.5) * (1 - wxNow.gray * 0.8);
     // 影の柔らかさ：昼はくっきり、朝夕と曇りはぼんやり
     sun.shadow.radius = 1.2 + (1 - Math.min(1, day * 1.6)) * 4 + wxNow.gray * 5;

@@ -263,5 +263,12 @@ function chunkCenter(c) {
 // 決まり：water＝湖の上、land＝陸か島の上、shore＝岸の近く（約250m以内）。tools/audit.py が数を調べる
 const PLACE_LOG = [];
 function placeLog(name, rule, pts) {
-  PLACE_LOG.push({ name, rule, pts });
+  if (window.__floating) PLACE_LOG.push({ name, rule, pts }); // 点検（?debug）のときだけ残す。ふだんは場所の一覧を抱えたままにしない
+}
+// 数の変わる InstancedMesh などの属性：使っている先頭の n 個の値だけを GPU へ送る（全体の枠ではなく）
+function uploadTo(attr, n) {
+  if (!attr || !n) return;
+  attr.clearUpdateRanges();
+  attr.addUpdateRange(0, n);
+  attr.needsUpdate = true;
 }

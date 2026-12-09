@@ -15,9 +15,6 @@ function rnd(seed) {
 const DBG_START = !!window.__floating,
   R0 = rnd(DBG_START ? +new URLSearchParams(location.search).get("start") || 1 : (TRUE_RANDOM() * 1e9) | 0),
   starts = [];
-const cumL = [0];
-for (let i = 0; i < outer.length - 1; i++)
-  cumL.push(cumL[i] + Math.hypot(outer[i + 1][0] - outer[i][0], outer[i + 1][1] - outer[i][1]));
 const NB = 6,
   bands = Array.from({ length: NB }, () => []);
 for (let i = 0; i < outer.length - 1; i++) {
@@ -56,5 +53,4 @@ for (const bd of okB) {
     }
   }
 }
-const okS = starts.filter(([x, y]) => !reedFree0(x, y));
-const st = (okS.length ? okS : starts)[Math.floor((DBG_START ? R0() : TRUE_RANDOM()) * (okS.length || starts.length))];
+const st = starts[Math.floor((DBG_START ? R0() : TRUE_RANDOM()) * starts.length)];

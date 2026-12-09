@@ -18,7 +18,6 @@
       const p = shell.attributes.position;
       for (let i = 0; i < p.count; i++) {
         const x = p.getX(i),
-          z = p.getZ(i),
           y = p.getY(i);
         p.setY(i, y * (0.8 + 0.2 * (x / 8)) + Math.max(0, -x) * 0.25); // 開いた口（前）ほど高く反る
       }

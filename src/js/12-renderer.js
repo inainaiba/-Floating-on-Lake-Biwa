@@ -7,7 +7,7 @@
     throw new Error("WebGL unavailable");
   }
 }
-const renderer = new THREE.WebGLRenderer({ canvas: document.getElementById("gl"), antialias: true });
+const renderer = new THREE.WebGLRenderer({ canvas: document.getElementById("gl"), antialias: false }); // 景色は別の画面（G.rt。そちらで縁をなめらかにする）に描き、ここには仕上げの1枚を貼るだけなので、ここのなめらかさは要らない
 // 描画が中断されたとき（メモリ不足や、ほかのアプリに GPU を取られたとき）
 renderer.domElement.addEventListener("webglcontextlost", (e) => {
   e.preventDefault();
@@ -21,16 +21,9 @@ const QQ = Q.get("q") || (CFG.q !== "auto" ? CFG.q : null); // URL の指定、�
 const QUAL =
   QQ ||
   (navigator.deviceMemory && navigator.deviceMemory <= 2 ? "low" : null) || // メモリの少ない端末は、はじめから低い画質で
-  (MOBILE_
-    ? devicePixelRatio >= 3 || (navigator.hardwareConcurrency || 4) < 6
-      ? "mid"
-      : "mid"
-    : (navigator.hardwareConcurrency || 4) >= 8
-      ? "high"
-      : "mid");
-const HQ = QUAL === "high",
-  LQ = QUAL === "low";
-const MOBILE = matchMedia("(pointer:coarse)").matches;
+  (!MOBILE_ && (navigator.hardwareConcurrency || 4) >= 8 ? "high" : "mid"); // 指で触る端末は中、計算の芯が8つ以上のパソコンは高
+const HQ = QUAL === "high";
+const MOBILE = MOBILE_;
 /* 画質の表：高（high）・中（mid）・低（low）で何を省くか。重いときはここを調整する
    towns 実際の家並みから建てる家の数の上限（岸に近い順。高は陸の奥の家まで全部）／nearPatch カメラのまわりの細かい地形の網目のマス数（0 で使わない）／reflFar 映り込みに描く景物の区画の距離（実寸m）／reedPer ヨシ1か所あたりの株の数／hedgeDetail 生け垣の形の細かさ（0 で荒く）／rocks 岸の石を残す割合
    ?q=high / mid / low で強制できる。中と低はスマホ（MOBILE）だと水面の網目をさらに粗くする */
@@ -54,7 +47,6 @@ if (!HQ && MOBILE) QUALITY.cloudSteps = 0; // スマートフォンは、立体�
 let resScale = QUALITY.resStart;
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
 renderer.toneMappingExposure = 1.08;
-G.exp = 1;
 renderer.shadowMap.enabled = !MOBILE_;
 renderer.shadowMap.type = THREE.PCFShadowMap; // radius で影の柔らかさを変える
 renderer.shadowMap.autoUpdate = false; // 影は本描画の前に2フレームに1回だけ描き直す（52-frame-render.js）

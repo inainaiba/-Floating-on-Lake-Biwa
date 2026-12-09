@@ -100,7 +100,9 @@ G.birds = (() => {
     grebe: { swim: "duck", cols: [0x4b3a2b, 0x55432f], sz: 0.5, flush: 22 },
     kite: { cols: [0x5c4835, 0x4e3d2e], sz: 1.3, len: 1, span: 1.55, freq: 2.2, amp: 0.12, v: 6 },
   };
-  const col = new THREE.Color();
+  // 色は種類ごとに決まった数色だけなので、描く色への変換は初めの1回だけにする
+  const LIN = new Map(),
+    lin = (c) => LIN.get(c) || (LIN.set(c, new THREE.Color(c)), LIN.get(c));
   const colOf = (sp, i) => SP[sp].cols[i % SP[sp].cols.length];
 
   // ---- 場所の決まり ----
@@ -344,7 +346,7 @@ G.birds = (() => {
     E.set(roll, -hd, pitch, "YZX");
     M.compose(V.set(x, y, z), Q.setFromEuler(E), Sc.set(sx, sy, sz));
     I.setMatrixAt(i, M);
-    I.setColorAt(i, col.setHex(c));
+    I.setColorAt(i, lin(c));
     if (anim) I.aAnim.setXYZ(i, anim[0], anim[1], anim[2]);
   }
   const swimKind = (sp) => SP[sp].swim || "duck";
@@ -561,10 +563,12 @@ G.birds = (() => {
       }
     for (const k in MESH) {
       const I = MESH[k];
-      I.count = cnt[k];
-      I.instanceMatrix.needsUpdate = true;
-      if (I.instanceColor) I.instanceColor.needsUpdate = true;
-      if (I.aAnim) I.aAnim.needsUpdate = true;
+      const n = (I.count = cnt[k]);
+      if (!n) continue; // いない種類は送らない
+      // いる数の分だけ GPU へ送る（全体の枠 CAP ではなく）
+      uploadTo(I.instanceMatrix, n * 16);
+      uploadTo(I.instanceColor, n * 3);
+      uploadTo(I.aAnim, n * 3);
     }
   }
   return { update, SITE, MESH, get flocks() { return flocks; }, get fixed() { return fixed; } }; // MESH・flocks は確認用

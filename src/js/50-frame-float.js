@@ -42,25 +42,6 @@ function floatHouse(dt, t, W, day) {
     (B.rx || 0) + ((-(hS - h0) / 3) * 0.6 * tilt + wb * 0.04 - (B.rx || 0)) * Math.min(1, (dt * 3) / slow);
   house.rotateZ(B.rz);
   house.rotateX(B.rx);
-  {
-    const spd = Math.hypot(B.vx || 0, B.vy || 0);
-    if (false) {
-      const a = Math.atan2(B.vy, B.vx),
-        bx = B.x * S - Math.cos(a) * house.size * 0.45,
-        bz = B.y * S - Math.sin(a) * house.size * 0.45,
-        nx = -Math.sin(a),
-        nz = Math.cos(a);
-      for (const s of [-1, 1])
-        wakeP[wakeI++ % WAKE_N] = {
-          x: bx + nx * s * house.size * 0.2,
-          z: bz + nz * s * house.size * 0.2,
-          vx: nx * s * 0.6 - Math.cos(a) * 0.2,
-          vz: nz * s * 0.6 - Math.sin(a) * 0.2,
-          born: t,
-          big: false,
-        };
-    }
-  }
   if (!G.gm) {
     G.gm = new THREE.Mesh(
       new THREE.RingGeometry(1.6, 2, 32).rotateX(-Math.PI / 2),

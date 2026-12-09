@@ -103,6 +103,7 @@ for (const h of islands) {
     geo.setAttribute("color", new THREE.BufferAttribute(col, 3));
     geo.setAttribute("aCv", new THREE.BufferAttribute(new Float32Array(pos.count), 1));
     geo.setAttribute("aNear", new THREE.BufferAttribute(new Float32Array(pos.count).fill(2), 1));
+    geo.deleteAttribute("uv");
   }
   const m = new THREE.Mesh(geo, terrMat);
   m.receiveShadow = true;

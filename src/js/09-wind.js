@@ -59,7 +59,7 @@ const gyres = [
   [...ll(136.0, 35.19), 6000, +1, 0.08],
 ];
 const outlet = ll(135.905, 34.985);
-function flow(x, y, c) {
+function flow(x, y, c, W = wind(c)) {
   let vx = 0,
     vy = 0;
   const k = GYRE[c.month];
@@ -81,12 +81,8 @@ function flow(x, y, c) {
     vx += (dx / r) * 0.05 * w;
     vy += (dy / r) * 0.05 * w;
   }
-  const W = wind(c);
   vx += W.x * 0.03;
   vy += W.y * 0.03;
   return [vx, vy];
 }
 
-function reedFree0() {
-  return false;
-}

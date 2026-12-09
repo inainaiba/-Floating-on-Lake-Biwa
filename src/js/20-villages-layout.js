@@ -425,7 +425,6 @@ function roofGeom(hip) {
     rx = hip ? 0.26 : ex,
     N = 6,
     pos = [];
-  const P = (x, y, z) => [x, y, z];
   const sag = (u) => -0.03 * Math.sin(Math.PI * u); // 屋根面のわずかな反り
   for (const sz of [-1, 1]) {
     for (let i = 0; i < N; i++) {

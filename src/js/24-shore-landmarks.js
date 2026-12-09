@@ -315,7 +315,7 @@ G.biwako = railLine(RAIL.biwako, RAIL.biwakoTunnels, RAIL.biwakoStations, { lift
     M.makeScale(0, 0, 0);
     Sd.setMatrixAt(i, M);
   });
-  scene.add(Sd);
+  // （砂の板 Sd は、どれも大きさ0で置いていて見えないので、景色には足さない。作る所は、乱数の順番を変えないために残す）
   // カメラのすぐ前に来た石は描かない（目の前の石が、画面を横切る大きな黒い面に見えるため）
   const stM = new THREE.MeshLambertMaterial({ color: 0xffffff, flatShading: true });
   stM.onBeforeCompile = (sh) => {

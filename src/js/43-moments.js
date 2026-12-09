@@ -147,7 +147,8 @@ G.moments = (() => {
     const kind = c.month === LOOK.months.petals ? 3 : c.month === LOOK.months.leaves ? 10 : -1;
     // 雪の日は出さない
     pts.visible = LOOK.show.floatingLeaves && kind >= 0 && !isFar && !(G.wxNow && G.wxNow.snow > 0.05);
-    if (kind >= 0) {
+    if (kind >= 0 && pts.visible) {
+      // 見えていない間（遠景・雪・入切）は動かさない
       if (kind !== kindNow || Math.hypot(pos[0] - camera.position.x, pos[2] - camera.position.z) > 260) {
         kindNow = kind;
         seed();

@@ -381,6 +381,7 @@ def build():
         with tempfile.NamedTemporaryFile('w', suffix='.mjs', delete=False) as f:
             f.write(code.replace('__DATA__', '{}'))
         res = subprocess.run(['node', '--check', f.name], capture_output=True, text=True)
+        os.unlink(f.name)
         if res.returncode:
             print(res.stderr.split('SyntaxError')[0][-400:] + 'SyntaxError' + res.stderr.split('SyntaxError')[-1][:200])
             raise SystemExit('コードに文法の誤りがあるため、組み立てを中止しました')

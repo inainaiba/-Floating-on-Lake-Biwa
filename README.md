@@ -26,7 +26,7 @@
   - `13-sky-dome.js` … 空（`SKY_FS_*`）　／　`14-water.js` … 水面（`W_FS_*`）。どちらもシェーダーを処理の順の部品に区切ってある
   - `16-terrain-0-ground.js` … 山並みの高さ（`data/dem.json` の標高・岸近くの細かい地形 `nearAt`）　／　`16-terrain-1-colors.js` … 山肌の色のシェーダー `TERR_FS_*`　／　`16-terrain-2-mesh.js` … 地形の材質と網目（カメラのまわりの細かい網目 `G.nearPatch`）
   - `16-terrain-3-isles.js` … 島（島の高さ `isleH`）　／　`16-terrain-4-reeds.js` … ヨシ原と内湖
-  - `18-buildings.js` … 水上建築10種類
+  - `18-buildings-0-common.js`（材質・形の道具）・`-1-list-a.js`・`-2-list-b.js`（水上建築10種類の形）・`-3-build.js`（組み立て・色と灯り）
   - `20-villages-layout.js` … 集落の配置と**地面の高さの窓口** `groundH`（島・湖・陸を振り分ける）・`landY`（陸の地面）
   - `21b-building-kinds.js` … 集落の住宅以外の建物（実際の建物の面積と種類から：物置・工場や倉庫・鉄筋の建物・学校や病院など大きな鉄筋の建物）。住宅は古い家（瓦・板壁）と今の家（明るい外壁・スレート）
   - `21〜27` … 集落・田・湖岸の目印・鉄道と電車・港・森　／　`30-audio.js` … 音（波・風・船・汽笛と、場所ごとの音：電車の走る音、ミシガンの汽笛と外輪、港の索具、雷鳴）　／　`31-ui.js` … 画面の部品

@@ -72,13 +72,18 @@ function frame(now) {
   }
 
   {
-    let nr = 0;
+    // ヨシ原の近さ（音に使う）：升（120m）が変わったときだけ数え直す
     const cx = Math.floor(B.x / 120),
-      cy = Math.floor(B.y / 120);
-    for (let a = -3; a <= 3; a++)
-      for (let b = -3; b <= 3; b++)
-        if (reedMask.has(cx + a + "," + (cy + b))) nr = Math.max(nr, 1 - Math.hypot(a, b) / 4.3);
-    audioUpdate(dt, c, W, boats, nr);
+      cy = Math.floor(B.y / 120),
+      N = G._nr || (G._nr = { cx: NaN, cy: NaN, v: 0 });
+    if (N.cx !== cx || N.cy !== cy) {
+      let nr = 0;
+      for (let a = -3; a <= 3; a++)
+        for (let b = -3; b <= 3; b++)
+          if (reedMask.has(cx + a + "," + (cy + b))) nr = Math.max(nr, 1 - Math.hypot(a, b) / 4.3);
+      (N.cx = cx), (N.cy = cy), (N.v = nr);
+    }
+    audioUpdate(dt, c, W, boats, N.v);
   }
   if (isFar) {
     drawFar(boats, W.wx, W);
@@ -111,8 +116,7 @@ function frame(now) {
   const pN = performance.now();
   // 木が縮んで消える距離（cardForest の far）より遠い森の区画は、はじめから描かない
   {
-    const cp = camera.position,
-      v3 = G._v3 || (G._v3 = new THREE.Vector3());
+    const cp = camera.position;
     for (const I of G.forest || []) {
       const w = chunkCenter(I),
         r = I.userData.far + I.boundingSphere.radius;

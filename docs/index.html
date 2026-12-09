@@ -42,7 +42,7 @@ body:not(.lake) #snd{display:none}
 #joy{left:18px;bottom:calc(20px + env(safe-area-inset-bottom));width:76px;height:76px;display:none;touch-action:none;opacity:.75}
 #joy i{position:absolute;left:50%;top:50%;width:24px;height:24px;margin:-12px 0 0 -12px;border-radius:50%;background:rgba(255,255,255,.35)}
 @media (pointer:coarse){#joy{display:block}}
-#ab{position:fixed;left:0;right:0;bottom:calc(14px + env(safe-area-inset-bottom));text-align:center;color:rgba(255,255,255,.7);font:300 11px "Hiragino Mincho ProN","Yu Mincho","Noto Serif JP",serif;letter-spacing:.2em;cursor:pointer;z-index:5}body.lake #ab{display:none}#about{position:fixed;inset:0;z-index:20;display:none;place-items:center;background:rgba(10,14,24,.55);padding:20px;box-sizing:border-box}#about.on{display:grid}#about .in{max-width:340px;background:#f6f5f0;color:#1b1b1b;padding:24px 24px 16px;font:14px/1.9 "Hiragino Mincho ProN","Yu Mincho","Noto Serif JP",serif}#about h2{margin:0 0 8px;font-weight:300;letter-spacing:.2em}#about h3{display:none}#about .src{margin-top:22px;font-size:10.5px;line-height:1.8;opacity:.55}#about p{margin:0 0 6px;font-size:12.5px}#about a{color:#1b1b1b}#about .cl{text-align:right;margin-top:14px;cursor:pointer;letter-spacing:.2em;opacity:.7}
+#ab{position:fixed;left:0;right:0;bottom:calc(14px + env(safe-area-inset-bottom));text-align:center;color:rgba(255,255,255,.7);font:300 11px "Hiragino Mincho ProN","Yu Mincho","Noto Serif JP",serif;letter-spacing:.2em;cursor:pointer;z-index:5}body.lake #ab{display:none}#about{position:fixed;inset:0;z-index:20;display:none;place-items:center;background:rgba(10,14,24,.55);padding:20px;box-sizing:border-box}#about.on{display:grid}#about .in{max-width:340px;background:#f6f5f0;color:#1b1b1b;padding:24px 24px 16px;font:14px/1.9 "Hiragino Mincho ProN","Yu Mincho","Noto Serif JP",serif}#about h2{margin:0 0 8px;font-weight:300;letter-spacing:.2em}#about .src{margin-top:22px;font-size:10.5px;line-height:1.8;opacity:.55}#about p{margin:0 0 6px;font-size:12.5px}#about a{color:#1b1b1b}#about .cl{text-align:right;margin-top:14px;cursor:pointer;letter-spacing:.2em;opacity:.7}
 #ld{position:absolute;left:0;right:0;top:50%;transform:translateY(-50%);text-align:center;color:rgba(255,255,255,.8);font:300 15px "Hiragino Mincho ProN","Yu Mincho","Noto Serif JP",serif;letter-spacing:.3em;animation:ldp 2.4s ease-in-out infinite}#ld span{display:block;margin-top:8px;font-size:10px;letter-spacing:.2em;opacity:.7}@keyframes ldp{50%{opacity:.35}}
 #veil{position:fixed;inset:0;pointer-events:none;transition:opacity 2s ease;background:linear-gradient(180deg,#0a1220 0%,#1b2c40 38%,#3a4d60 49.6%,#9fb0bc 50%,#2a3a48 50.4%,#141f2a 70%,#070b10 100%)}
 #veil:before{content:"";position:absolute;left:0;right:0;top:50.4%;bottom:0;background:repeating-linear-gradient(180deg,rgba(190,210,225,.07) 0 1px,transparent 1px 9px);animation:ldw 6s linear infinite}
@@ -55,7 +55,6 @@ body:not(.lake) #snd{display:none}
 #title{position:fixed;inset:0;display:grid;place-items:center;font-size:clamp(40px,9vw,88px);letter-spacing:.18em;font-weight:300;cursor:pointer;transition:opacity 1.2s ease;text-shadow:0 0 30px rgba(0,0,0,.25)}
 #sel{position:fixed;left:0;right:0;bottom:0;padding:16px 16px calc(46px + env(safe-area-inset-bottom));display:none;flex-direction:column;align-items:center;gap:14px;background:linear-gradient(transparent,rgba(0,0,0,.35));transition:opacity .8s}
 #sel .nm{font-size:22px;letter-spacing:.12em;text-shadow:0 1px 8px rgba(0,0,0,.4);text-align:center}
-#sel .ln{display:block;font-size:12px;letter-spacing:.06em;opacity:.8;margin-top:4px}
 .row{display:flex;gap:12px;align-items:center;flex-wrap:wrap;justify-content:center}
 .dot{width:26px;height:26px;border-radius:50%;border:2px solid rgba(255,255,255,.35);cursor:pointer;box-sizing:border-box}
 .dot.on{border-color:#fff;box-shadow:0 0 0 2px rgba(255,255,255,.35)}
@@ -325,7 +324,7 @@ window.__data = fetch(U("d-388489d03a.json")).then((r) => {
 });
 let ok = false;
 try {
-  const r = await fetch(U("c-af4a391a6d.lz"));
+  const r = await fetch(U("c-f14ca80978.lz"));
   if (!r.ok) throw new Error("code " + r.status);
   const src = new TextDecoder().decode(lzmaDecode(new Uint8Array(await r.arrayBuffer())));
   await import(URL.createObjectURL(new Blob([src], { type: "text/javascript" })));
@@ -333,7 +332,7 @@ try {
 } catch (e) {
   if (window.__started) throw e; // 動き出してからの誤りは、そのまま知らせる
 }
-if (!ok) await import(U("c-af4a391a6d.js").href);
+if (!ok) await import(U("c-f14ca80978.js").href);
 
 </script>
 </body>
