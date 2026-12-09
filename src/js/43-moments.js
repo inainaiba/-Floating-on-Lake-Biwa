@@ -19,7 +19,7 @@ G.moments = (() => {
     if (inLake(x, y) || lone.some((p) => Math.hypot(p[0] - x, p[1] - y) < 2500)) continue;
     lone.push([x, y, landY(x, y), 1.5 + R() * 0.5, R()]);
   }
-  if (lone.length) cardForest("broad", lone, 13, 12, 10, 6000, QUALITY.treeShadow);
+  if (lone.length) cardForest("broad", lone, 13, 12, QUALITY.nearTrees[0], QUALITY.nearTrees[1], QUALITY.treeShadow);
 
   // 水に浮かぶ花びら（4月）と落ち葉（11月）：自分のまわりの水面をゆっくり流れる
   const NP = 500,

@@ -13,7 +13,7 @@ G.life = (() => {
       if (!inLake(x, y)) bam.push([x, y, landY(x, y), 0.9 + R() * 0.4, R()]);
     }
   });
-  if (bam.length) cardForest("bamboo", bam, 14, 8, 30, QUALITY.nearTrees[1], false);
+  if (bam.length) cardForest("bamboo", bam, 14, 8, QUALITY.nearTrees[0], QUALITY.nearTrees[1], false);
   }
 
   // 山肌を這う雲：雨上がりや曇りの日、山の中腹にゆっくり流れる白い雲

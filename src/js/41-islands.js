@@ -73,8 +73,8 @@ G.isl = (() => {
       tr.filter((_, i) => i % 2),
       9,
       6,
-      40,
-      2500,
+      QUALITY.nearTrees[0],
+      QUALITY.nearTrees[1],
       false,
     );
     cardForest(
@@ -82,12 +82,12 @@ G.isl = (() => {
       tr.filter((_, i) => !(i % 2)),
       8,
       7,
-      40,
-      2500,
+      QUALITY.nearTrees[0],
+      QUALITY.nearTrees[1],
       false,
     );
   }
-  if (dead.length) cardForest("broad", dead, 8, 6.5, 40, 2500, false, [1.75, 1.2, 2.3]);
+  if (dead.length) cardForest("broad", dead, 8, 6.5, QUALITY.nearTrees[0], QUALITY.nearTrees[1], false, [1.75, 1.2, 2.3]);
   return I;
 })();
 
