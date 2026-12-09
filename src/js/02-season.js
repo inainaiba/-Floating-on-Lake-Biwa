@@ -96,6 +96,7 @@ const LOOK = {
     eveningBell: true, // 日暮れの鐘（三井の晩鐘。43g-prayer.js）
     hush: true, // ときどき訪れる静けさ：風が止み、音が引き、湖面が凪ぐ（09-wind.js の hushOf）
     ukimidoLight: true, // 夜の浮御堂の小さな灯り
+    reedLanterns: true, // 冬の夜のヨシ灯り（刈ったヨシで編んだ灯籠。43h-reed-lanterns.js）
   },
   months: {
     petals: 3, // 水に浮かぶ花びら（4月）
@@ -103,5 +104,6 @@ const LOOK = {
     fireflies: 5, // 蛍（6月）
     susuki: [8, 10], // ススキ（9〜11月）
     shigure: [10, 11], // 時雨（11〜12月）
+    reedLanterns: [11, 1], // ヨシ灯り（12〜2月。ヨシ刈りの季節）
   },
 };

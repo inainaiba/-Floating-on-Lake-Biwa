@@ -752,6 +752,22 @@
   - 29-controls.js：`isFar`
   - 30-audio.js：`SND`、`panV`
 
+## 43h-reed-lanterns.js
+- 作る：（なし）
+- 使う：
+  - 00-head.js：`G`、`onFrame`、`placeLog`
+  - 01-settings.js：`S`
+  - 02-season.js：`LOOK`
+  - 03-coords.js：`ll`
+  - 05-lake.js：`outer`
+  - 06-inner-lakes.js：`inLake`、`inRiver`
+  - 07-depth.js：`distShore`
+  - 10-start.js：`rndFor`
+  - 12-renderer.js：`scene`
+  - 16-terrain-4-reeds.js：`REED_SITES`
+  - 18-buildings-3-build.js：`inReeds`
+  - 20-villages-layout.js：`cvTex`、`houseNear`、`landY`、`terrainAt`
+
 ## 44-life.js
 - 作る：（なし）
 - 使う：
@@ -1155,6 +1171,7 @@
 - `G.prof`：53-frame.js
 - `G.rc`：52-frame-render.js
 - `G.reedBundleTx`：18-buildings-2-list-b.js
+- `G.reedLanterns`：43h-reed-lanterns.js
 - `G.resUp`：53-frame.js
 - `G.resetSky`：49-frame-sky-light.js
 - `G.resetTrail`：50-frame-float.js
