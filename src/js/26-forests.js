@@ -61,8 +61,8 @@ function treeFade(m, near, far) {
       sel,
       kd === "cedar" ? 12 : 10,
       kd === "cedar" ? 7 : 11,
-      QUALITY.forest[0],
-      QUALITY.forest[1],
+      QUALITY.nearTrees[0], // 山の森も近くの木と同じ距離で消す（遠くの山肌は地形の色で森に見せる）
+      QUALITY.nearTrees[1],
       false,
     );
   }

@@ -1,6 +1,5 @@
 /* ---------- 山並み：国土地理院の標高タイルから作った実際の地形（標高は実寸。表示は縮尺Sに合わせ、高さを2.2倍に強調） ---------- */
-const VEX = 2.2,
-  VFAR = 1.0;
+const VEX = 2.2;
 // 主な山頂（全体地図の山の印）
 const PEAKS = [
   [135.8858, 35.2096, 1174, 3000], // 蓬莱山（比良山地。山頂の位置は地理院の注記から）
@@ -142,7 +141,6 @@ function nearAt(x, y) {
     res = (a * (1 - f) + b * f) * (1 - g) + (c * (1 - f) + e * f) * g;
   return terrGrid(x, y) + res * terrGrid(x, y, terrB);
 }
-const terrGeo_ = 0;
 // 地形の頂点の色（高さ h は実寸m）
 const terrColor = (h) =>
   h < 0
@@ -178,6 +176,7 @@ if (nearBlk.size)
 const terrGeo = new THREE.PlaneGeometry((TW - 1) * tdx * S, (TH - 1) * tdy * S, TW - 1, TH - 1).rotateX(
   -Math.PI / 2,
 );
+terrGeo.deleteAttribute("uv"); // 地形の材質は絵柄の座標を使わない（持っているだけで記憶を使う）
 {
   const pos = terrGeo.attributes.position,
     col = new Float32Array(pos.count * 3);

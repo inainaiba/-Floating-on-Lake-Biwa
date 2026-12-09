@@ -71,147 +71,168 @@ function drawFar(boats = [], wxNow = null, W = null) {
     Y = (y) => oy + y * sc;
   far._map = [ox, oy, sc];
   far._base = [ox0, oy0, sc0];
-  fx.lineJoin = "round";
-  fx.strokeStyle = "rgba(27,27,27,.18)";
-  fx.lineWidth = 0.8 * dpr;
-  fx.beginPath();
-  for (const P of contours)
-    for (let k = 0; k < P.length; k += 2) {
-      fx.moveTo(X(P[k][0]), Y(P[k][1]));
-      fx.lineTo(X(P[k + 1][0]), Y(P[k + 1][1]));
-    }
-  fx.stroke();
-  fx.strokeStyle = "rgba(27,27,27,.13)";
-  fx.lineWidth = 0.7 * dpr;
-  fx.beginPath();
-  for (const P of landContours)
-    for (let k = 0; k < P.length; k += 2) {
-      fx.moveTo(X(P[k][0]), Y(P[k][1]));
-      fx.lineTo(X(P[k + 1][0]), Y(P[k + 1][1]));
-    }
-  fx.stroke();
-  fx.fillStyle = "rgba(27,27,27,.55)";
-  for (const [px, py, h] of PK.slice(0, 4)) {
-    const k = 4 * dpr;
+  // 動かない部分（等深線・等高線・川・鉄道・岸・ヨシ・家・港）は、地図の大きさ・拡大・位置が同じ間は描き直さず、
+  // 1枚の絵にとっておいて貼る（動くのは、ブイ・舟・建築・自分の跡などだけ）。
+  // 指で動かしている間（毎コマ変わる）はとっておかず、2コマ続けて同じになってからとる
+  const BG = far._bg || (far._bg = { cv: null, k: [], p: [] }),
+    key = [w, h, ox, oy, sc, houses.length],
+    same = (a) => a.length === key.length && key.every((v, i) => v === a[i]);
+  if (BG.cv && same(BG.k)) fx.drawImage(BG.cv, 0, 0);
+  else {
+    fx.lineJoin = "round";
+    fx.strokeStyle = "rgba(27,27,27,.18)";
+    fx.lineWidth = 0.8 * dpr;
     fx.beginPath();
-    fx.moveTo(X(px), Y(py) - k);
-    fx.lineTo(X(px) - k * 0.8, Y(py) + k * 0.5);
-    fx.lineTo(X(px) + k * 0.8, Y(py) + k * 0.5);
-    fx.closePath();
-    fx.fill();
-  }
-  // 陸の川と池：3Dの景色と同じ地理院の水域（06-inner-lakes.js の RIVERS。外周と穴の多角形）。うすく塗って縁を細く描く
-  fx.beginPath();
-  for (const poly of RIVERS)
-    for (const ring of poly) {
-      ring.forEach(([x, y], i) => (i ? fx.lineTo(X(x), Y(y)) : fx.moveTo(X(x), Y(y))));
+    for (const P of contours)
+      for (let k = 0; k < P.length; k += 2) {
+        fx.moveTo(X(P[k][0]), Y(P[k][1]));
+        fx.lineTo(X(P[k + 1][0]), Y(P[k + 1][1]));
+      }
+    fx.stroke();
+    fx.strokeStyle = "rgba(27,27,27,.13)";
+    fx.lineWidth = 0.7 * dpr;
+    fx.beginPath();
+    for (const P of landContours)
+      for (let k = 0; k < P.length; k += 2) {
+        fx.moveTo(X(P[k][0]), Y(P[k][1]));
+        fx.lineTo(X(P[k + 1][0]), Y(P[k + 1][1]));
+      }
+    fx.stroke();
+    fx.fillStyle = "rgba(27,27,27,.55)";
+    for (const [px, py, h] of PK.slice(0, 4)) {
+      const k = 4 * dpr;
+      fx.beginPath();
+      fx.moveTo(X(px), Y(py) - k);
+      fx.lineTo(X(px) - k * 0.8, Y(py) + k * 0.5);
+      fx.lineTo(X(px) + k * 0.8, Y(py) + k * 0.5);
+      fx.closePath();
+      fx.fill();
+    }
+    // 陸の川と池：3Dの景色と同じ地理院の水域（06-inner-lakes.js の RIVERS。外周と穴の多角形）。うすく塗って縁を細く描く
+    fx.beginPath();
+    for (const poly of RIVERS)
+      for (const ring of poly) {
+        ring.forEach(([x, y], i) => (i ? fx.lineTo(X(x), Y(y)) : fx.moveTo(X(x), Y(y))));
+        fx.closePath();
+      }
+    fx.fillStyle = "rgba(27,27,27,.07)";
+    fx.fill("evenodd");
+    fx.strokeStyle = "rgba(27,27,27,.3)";
+    fx.lineWidth = 0.6 * dpr;
+    fx.stroke();
+    // 鉄道（湖西線・琵琶湖線）：地図の鉄道の記号のように、黒い線に白い破線を重ねる（24-shore-landmarks.js の G.kosei・G.biwako）。
+    // トンネルは細い破線、駅は白い丸
+    for (const K of [G.kosei, G.biwako]) {
+      if (!K) continue;
+      const { pts: kp, tun } = K,
+        path = (inT) => {
+          fx.beginPath();
+          for (let i = 0; i < kp.length - 1; i++) {
+            if ((tun[i] && tun[i + 1]) !== inT) continue;
+            fx.moveTo(X(kp[i][0]), Y(kp[i][1]));
+            fx.lineTo(X(kp[i + 1][0]), Y(kp[i + 1][1]));
+          }
+        };
+      path(false);
+      fx.strokeStyle = "rgba(27,27,27,.7)";
+      fx.lineWidth = 2.2 * dpr;
+      fx.stroke();
+      fx.save();
+      fx.setLineDash([5 * dpr, 5 * dpr]);
+      fx.strokeStyle = "#f6f5f0";
+      fx.lineWidth = 1.1 * dpr;
+      fx.stroke();
+      path(true);
+      fx.setLineDash([2.5 * dpr, 2.5 * dpr]);
+      fx.strokeStyle = "rgba(27,27,27,.7)";
+      fx.lineWidth = 1 * dpr;
+      fx.stroke();
+      fx.restore();
+      fx.fillStyle = "#f6f5f0";
+      fx.strokeStyle = "rgba(27,27,27,.8)";
+      fx.lineWidth = 1 * dpr;
+      for (const q of K.st) {
+        fx.beginPath();
+        fx.arc(X(q.x), Y(q.y), 2.4 * dpr, 0, 7);
+        fx.fill();
+        fx.stroke();
+      }
+    }
+    fx.strokeStyle = "#1b1b1b";
+    fx.lineWidth = 1.3 * dpr;
+    fx.beginPath();
+    for (const poly of [outer, ...islands]) {
+      poly.forEach(([x, y], i) => (i ? fx.lineTo(X(x), Y(y)) : fx.moveTo(X(x), Y(y))));
       fx.closePath();
     }
-  fx.fillStyle = "rgba(27,27,27,.07)";
-  fx.fill("evenodd");
-  fx.strokeStyle = "rgba(27,27,27,.3)";
-  fx.lineWidth = 0.6 * dpr;
-  fx.stroke();
-  // 鉄道（湖西線・琵琶湖線）：地図の鉄道の記号のように、黒い線に白い破線を重ねる（24-shore-landmarks.js の G.kosei・G.biwako）。
-  // トンネルは細い破線、駅は白い丸
-  for (const K of [G.kosei, G.biwako]) {
-    if (!K) continue;
-    const { pts: kp, tun } = K,
-      path = (inT) => {
-        fx.beginPath();
-        for (let i = 0; i < kp.length - 1; i++) {
-          if ((tun[i] && tun[i + 1]) !== inT) continue;
-          fx.moveTo(X(kp[i][0]), Y(kp[i][1]));
-          fx.lineTo(X(kp[i + 1][0]), Y(kp[i + 1][1]));
-        }
-      };
-    path(false);
-    fx.strokeStyle = "rgba(27,27,27,.7)";
-    fx.lineWidth = 2.2 * dpr;
+    fx.stroke();
+    fx.strokeStyle = "#1b1b1b";
+    fx.lineWidth = 1 * dpr;
+    fx.beginPath();
+    for (const p of innerPolys) {
+      p.forEach(([x, y], i) => (i ? fx.lineTo(X(x), Y(y)) : fx.moveTo(X(x), Y(y))));
+    }
+    fx.stroke();
+    fx.lineWidth = 0.7 * dpr;
+    fx.beginPath();
+    for (const p of innerChan) {
+      fx.moveTo(X((p[0][0] + p[3][0]) / 2), Y((p[0][1] + p[3][1]) / 2));
+      fx.lineTo(X((p[1][0] + p[2][0]) / 2), Y((p[1][1] + p[2][1]) / 2));
+    }
     fx.stroke();
     fx.save();
-    fx.setLineDash([5 * dpr, 5 * dpr]);
-    fx.strokeStyle = "#f6f5f0";
-    fx.lineWidth = 1.1 * dpr;
+    fx.setLineDash([2 * dpr, 3 * dpr]);
+    fx.strokeStyle = "rgba(27,27,27,.45)";
+    fx.beginPath();
+    for (const p of RECLAIMED) {
+      p.forEach(([x, y], i) => (i ? fx.lineTo(X(x), Y(y)) : fx.moveTo(X(x), Y(y))));
+    }
     fx.stroke();
-    path(true);
-    fx.setLineDash([2.5 * dpr, 2.5 * dpr]);
-    fx.strokeStyle = "rgba(27,27,27,.7)";
-    fx.lineWidth = 1 * dpr;
+    fx.restore(); // 干拓された内湖
+    fx.strokeStyle = "#1b1b1b";
+    fx.lineWidth = 0.6 * dpr;
+    fx.beginPath();
+    for (const [x, y] of innerReedPts.filter((_, i) => i % 6 === 0)) {
+      fx.moveTo(X(x), Y(y));
+      fx.lineTo(X(x), Y(y) - 4 * dpr);
+    }
+    for (let i = 0; i < reedPts.length; i += 8) {
+      const [x, y] = reedPts[i];
+      fx.moveTo(X(x), Y(y));
+      fx.lineTo(X(x), Y(y) - 4 * dpr);
+    }
     fx.stroke();
-    fx.restore();
-    fx.fillStyle = "#f6f5f0";
-    fx.strokeStyle = "rgba(27,27,27,.8)";
-    fx.lineWidth = 1 * dpr;
-    for (const q of K.st) {
+    fx.lineWidth = 2.2 * dpr;
+    for (const b of LAKE.bridges) {
       fx.beginPath();
-      fx.arc(X(q.x), Y(q.y), 2.4 * dpr, 0, 7);
-      fx.fill();
+      b.pts.forEach(([x, y], i) => (i ? fx.lineTo(X(x), Y(y)) : fx.moveTo(X(x), Y(y))));
       fx.stroke();
     }
+    fx.fillStyle = "rgba(27,27,27,.28)";
+    for (const hh of houses) {
+      fx.fillRect(X(hh.x) - 0.5 * dpr, Y(hh.y) - 0.5 * dpr, 1.1 * dpr, 1.1 * dpr);
+    }
+    fx.fillStyle = "rgba(27,27,27,.5)";
+    for (const [x, y] of G.eri || []) fx.fillRect(X(x), Y(y), 0.8 * dpr, 0.8 * dpr);
+    fx.fillStyle = "#1b1b1b";
+    for (const [x, y] of LAKE.ports) {
+      fx.beginPath();
+      fx.arc(X(x), Y(y), 1.8 * dpr, 0, 7);
+      fx.fill();
+    }
+    if (same(BG.p)) {
+      const cv = BG.cv || (BG.cv = document.createElement("canvas"));
+      cv.width = w;
+      cv.height = h;
+      cv.getContext("2d").drawImage(far, 0, 0);
+      BG.k = key;
+    } else BG.k = [];
+    BG.p = key;
   }
-  fx.strokeStyle = "#1b1b1b";
-  fx.lineWidth = 1.3 * dpr;
-  fx.beginPath();
-  for (const poly of [outer, ...islands]) {
-    poly.forEach(([x, y], i) => (i ? fx.lineTo(X(x), Y(y)) : fx.moveTo(X(x), Y(y))));
-    fx.closePath();
-  }
-  fx.stroke();
-  fx.strokeStyle = "#1b1b1b";
-  fx.lineWidth = 1 * dpr;
-  fx.beginPath();
-  for (const p of innerPolys) {
-    p.forEach(([x, y], i) => (i ? fx.lineTo(X(x), Y(y)) : fx.moveTo(X(x), Y(y))));
-  }
-  fx.stroke();
-  fx.lineWidth = 0.7 * dpr;
-  fx.beginPath();
-  for (const p of innerChan) {
-    fx.moveTo(X((p[0][0] + p[3][0]) / 2), Y((p[0][1] + p[3][1]) / 2));
-    fx.lineTo(X((p[1][0] + p[2][0]) / 2), Y((p[1][1] + p[2][1]) / 2));
-  }
-  fx.stroke();
-  fx.save();
-  fx.setLineDash([2 * dpr, 3 * dpr]);
-  fx.strokeStyle = "rgba(27,27,27,.45)";
-  fx.beginPath();
-  for (const p of RECLAIMED) {
-    p.forEach(([x, y], i) => (i ? fx.lineTo(X(x), Y(y)) : fx.moveTo(X(x), Y(y))));
-  }
-  fx.stroke();
-  fx.restore(); // 干拓された内湖
-  fx.strokeStyle = "#1b1b1b";
-  fx.lineWidth = 0.6 * dpr;
-  fx.beginPath();
-  for (const [x, y] of innerReedPts.filter((_, i) => i % 6 === 0)) {
-    fx.moveTo(X(x), Y(y));
-    fx.lineTo(X(x), Y(y) - 4 * dpr);
-  }
-  for (let i = 0; i < reedPts.length; i += 8) {
-    const [x, y] = reedPts[i];
-    fx.moveTo(X(x), Y(y));
-    fx.lineTo(X(x), Y(y) - 4 * dpr);
-  }
-  fx.stroke();
+  // ここから先の描き方の初めの値（上の部分を描いた直後と同じにそろえる）
+  fx.lineJoin = "round";
+  fx.strokeStyle = fx.fillStyle = "#1b1b1b";
   fx.lineWidth = 2.2 * dpr;
-  for (const b of LAKE.bridges) {
-    fx.beginPath();
-    b.pts.forEach(([x, y], i) => (i ? fx.lineTo(X(x), Y(y)) : fx.moveTo(X(x), Y(y))));
-    fx.stroke();
-  }
-  fx.fillStyle = "rgba(27,27,27,.28)";
-  for (const hh of houses) {
-    fx.fillRect(X(hh.x) - 0.5 * dpr, Y(hh.y) - 0.5 * dpr, 1.1 * dpr, 1.1 * dpr);
-  }
-  fx.fillStyle = "rgba(27,27,27,.5)";
-  for (const [x, y] of G.eri || []) fx.fillRect(X(x), Y(y), 0.8 * dpr, 0.8 * dpr);
-  fx.fillStyle = "#1b1b1b";
-  for (const [x, y] of LAKE.ports) {
-    fx.beginPath();
-    fx.arc(X(x), Y(y), 1.8 * dpr, 0, 7);
-    fx.fill();
-  }
   if (G.buoys) {
     fx.save();
     for (const it of G.buoys.items) {

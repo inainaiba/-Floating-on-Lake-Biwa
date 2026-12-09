@@ -137,7 +137,7 @@ c+=gr*(.022-.01*l);
     G.gs = new THREE.Scene();
     G.gs.add(G.gq);
     // 明るい所のにじみを、縦横半分の解像度で計算する（にじみはもともとぼやけているので、画面の全部の点で16か所ずつ調べなくてよい）
-    G.blRT = new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType });
+    G.blRT = new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType, depthBuffer: false });
     G.blQ = new THREE.Mesh(
       new THREE.PlaneGeometry(2, 2),
       new THREE.ShaderMaterial({
@@ -161,7 +161,7 @@ gl_FragColor=vec4(bl,1.);}`,
     G.blS = new THREE.Scene();
     G.blS.add(G.blQ);
     // 広いにじみ：近いにじみをさらに8分の1の解像度で大きく広げる（明るい所が周りの空気ごと光る）
-    G.bl2RT = new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType });
+    G.bl2RT = new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType, depthBuffer: false });
     G.bl2Q = new THREE.Mesh(
       new THREE.PlaneGeometry(2, 2),
       new THREE.ShaderMaterial({
@@ -205,20 +205,22 @@ gl_FragColor=vec4(b/w*1.6,1.);}`,
       rdir = G._dir || (G._dir = new THREE.Vector3());
     camera.getWorldDirection(rdir);
     const lazyRf = G.tFix == null || G.rfSkipTest; // rfSkipTest：確認用（時計を止めたまま、1コマおきの描き方を確かめる）
+    // 空を仰いで、画面の下の端も水平より上を向いているとき（水面が画面にない）は、映り込みを描かない
+    const skyOnly = lazyRf && rdir.y > Math.sin((camera.fov / 2 + 3) * THREE.MathUtils.DEG2RAD);
     const doRefl =
-      !lazyRf ||
-      (G.shTick || 0) % 2 === 0 || // この後で1つ進むので、ここで偶数なら「奇数のコマ」
-      RL.w !== G.rf.width ||
-      RL.fov !== camera.fov ||
-      RL.p.distanceToSquared(camera.position) > 0.25 ||
-      RL.d.dot(rdir) < 0.99978; // 約1.2度
+      !skyOnly &&
+      (!lazyRf ||
+        (G.shTick || 0) % 2 === 0 || // この後で1つ進むので、ここで偶数なら「奇数のコマ」
+        RL.w !== G.rf.width ||
+        RL.fov !== camera.fov ||
+        RL.p.distanceToSquared(camera.position) > 0.25 ||
+        RL.d.dot(rdir) < 0.99978); // 約1.2度
     if (doRefl) {
     RL.p.copy(camera.position);
     RL.d.copy(rdir);
     RL.fov = camera.fov;
     RL.w = G.rf.width;
-    const dir = G._dir || (G._dir = new THREE.Vector3()); // 毎コマ新しく作らない
-    camera.getWorldDirection(dir);
+    const dir = rdir;
     rc.position.set(camera.position.x, 2 * wy - camera.position.y, camera.position.z);
     rc.up.set(0, 1, 0);
     rc.lookAt(rc.position.x + dir.x, rc.position.y - dir.y, rc.position.z + dir.z);
@@ -257,7 +259,6 @@ gl_FragColor=vec4(b/w*1.6,1.);}`,
     // 映り込みには遠い区画の景物（家・森・ヨシなど）を描かない。水面では波でにじんで見分けられないため（山並みと空は描く）
     const far2 = (QUALITY.reflFar * S) ** 2,
       cp = camera.position,
-      v3 = G._v3r || (G._v3r = new THREE.Vector3()),
       farHid = G._farHid || (G._farHid = []);
     farHid.length = 0;
     for (const c of G.chunks) {

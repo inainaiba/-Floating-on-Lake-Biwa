@@ -44,7 +44,7 @@ function moveHouse(dt, c, W) {
     B.vx *= Math.exp(-dt * 3);
     B.vy *= Math.exp(-dt * 3);
   }
-  let [vx, vy] = flow(B.x, B.y, c);
+  let [vx, vy] = flow(B.x, B.y, c, W);
   vx -= W.x * 0.03;
   vy -= W.y * 0.03; // 湖流だけ
   const dr = 0.6 + 0.5 * BP.draft;
@@ -92,7 +92,6 @@ function moveHouse(dt, c, W) {
   const crossW = (G.harb || []).some(([a, b, c2, d]) => {
     const dn = segD(nx, ny, a, b, c2, d);
     if (dn < 25 && dn < segD(B.x, B.y, a, b, c2, d)) return true;
-    const s = (x1, y1, x2, y2) => (x2 - x1) * (ny - y1) - (y2 - y1) * (nx - x1);
     const e = (x, y) => (c2 - a) * (y - b) - (d - b) * (x - a);
     return (
       e(B.x, B.y) * e(nx, ny) < 0 &&

@@ -10,7 +10,7 @@ function dots(el, cols, key) {
     d.style.background = hex(c);
     d.onclick = () => {
       CUST[key] = i;
-      buildHouse();
+      if (key !== "light") buildHouse(); // 灯りの色は毎コマ当てているので（49-frame-sky-light.js）、建物を作り直さない
       dots(el, cols, key);
     };
     el.appendChild(d);
@@ -37,7 +37,6 @@ function mats() {
   });
 }
 function showName() {
-  const b = BUILDINGS[CUST.b];
   $("nm").textContent = String(CUST.b + 1).padStart(2, "0");
 }
 function pick(d) {

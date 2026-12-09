@@ -77,8 +77,7 @@ terr.position.set((tx0 + ((TW - 1) * tdx) / 2) * S, 0, (ty0 + ((TH - 1) * tdy) /
     IX = lst(TW),
     JY = lst(TH),
     nv = IX.length * JY.length,
-    og = new THREE.BufferGeometry(),
-    attrs = {};
+    og = new THREE.BufferGeometry();
   for (const k of ["position", "normal", "color", "aCv"]) {
     const A = terrGeo.attributes[k],
       n = A.itemSize,
@@ -201,6 +200,7 @@ G.nearPatch = (() => {
     hh = new Float32Array(pos.count);
   geo.setAttribute("color", new THREE.BufferAttribute(col, 3));
   geo.setAttribute("aCv", new THREE.BufferAttribute(cv, 1));
+  geo.deleteAttribute("uv");
   geo.setAttribute("aNear", new THREE.BufferAttribute(new Float32Array(pos.count).fill(1), 1));
   geo.setAttribute("aCell", new THREE.BufferAttribute(new Float32Array(pos.count), 1));
   // 縁から粗い網目の1マス分（＋少し）は、粗い地形の高さへなだらかにつなぐ（その下の粗い地形は沈めないので、高さをそろえる）

@@ -5,6 +5,7 @@ const paddyI = new THREE.InstancedMesh(
   paddyM,
   paddies.length,
 );
+paddyI.userData.noRefl = true; // 上を向いた片面の板なので、水面の下からの映り込みには写らない（描かずに済ませる）
 paddyI.userData.noChunk = true; // 季節ごとに1枚ずつ色を変える（区画に分けない）
 paddyM.map = cvTex(64, 32, (g, w, h) => {
   // 田の面：規則正しい縞や黒い縁は描かない（太陽光パネルの升目と枠に見えるため。2026年11月）。

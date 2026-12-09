@@ -60,6 +60,7 @@ FW = (() => {
   );
   lines.frustumCulled = false;
   lines.renderOrder = 5;
+  lines.visible = false; // 花火のない間は描かない
   scene.add(lines);
   const pts = new THREE.Points(geo, mat);
   pts.frustumCulled = false;
@@ -404,8 +405,7 @@ FW = (() => {
       if (e.ty === "fan") sound(bx_, 10, bz_, false, "");
     }
   };
-  let prevT = -1,
-    t0 = performance.now() / 1000;
+  let prevT = -1;
   const self = { flash: 0, sim: 0 };
   function update(dt, c, day) {
     const live = c.month === 7 && day < 0.03;
@@ -419,6 +419,7 @@ FW = (() => {
     const on = (live || Q.get("fw")) && st >= 0 && st < DUR + 8;
     pts.visible = on || (pts.visible && self.flash > 0.01);
     if (!on && !pts.visible) {
+      lines.visible = false;
       prevT = -1;
       flashL.intensity = 0;
       return;
@@ -455,7 +456,6 @@ FW = (() => {
         );
     let n = 0,
       nl = 0;
-    const tt = performance.now() / 1000;
     for (let i = 0; i < NP; i++) {
       if (life[i] < 0) continue;
       age[i] += dt;
@@ -512,9 +512,10 @@ FW = (() => {
     }
     geo.setDrawRange(0, n);
     lgeo.setDrawRange(0, nl * 2);
-    lgeo.attributes.position.needsUpdate = lgeo.attributes.color.needsUpdate = true;
+    // 光っている粒の分だけ GPU へ送る（全体の枠ではなく）
+    uploadTo(lgeo.attributes.position, nl * 6), uploadTo(lgeo.attributes.color, nl * 6);
     lines.visible = pts.visible;
-    for (const a of ["position", "color", "aS", "aA"]) geo.attributes[a].needsUpdate = true;
+    uploadTo(geo.attributes.position, n * 3), uploadTo(geo.attributes.color, n * 3), uploadTo(geo.attributes.aS, n), uploadTo(geo.attributes.aA, n);
     mat.uniforms.uPx.value = renderer.domElement.height / (2 * Math.tan((camera.fov * Math.PI) / 360));
     self.flash *= Math.exp(-dt * 3.5);
     flashL.intensity = self.flash * 2.5;

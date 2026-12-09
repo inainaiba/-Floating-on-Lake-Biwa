@@ -1,6 +1,5 @@
 /* ---------- 湖岸の暮らし：家々の灯りの点滅、えり ---------- */
 G.shore = (() => {
-  const R = rnd(9595);
   // 家々の灯り：日暮れから一軒ずつ灯り、夜更けに一軒ずつ消える
   const wN = winGeo.attributes.color.count,
     wBase = winGeo.attributes.color.array.slice(),
@@ -64,22 +63,26 @@ G.shore = (() => {
     G.eri = P; // 全体地図に点で描く
     placeLog("えり", "water", P);
   }
-  function update(dt, t, c, day, wxNow) {
-    const cx = camera.position.x,
-      cz = camera.position.z;
+  let wSt; // 窓ごとの今の入切（変わった窓があるときだけ GPU へ送る）
+  function update(dt, t, c) {
     wT -= dt;
     if (LOOK.show.windowFlicker && wT <= 0) {
       wT = 0.5;
       const p = c.phase,
         ar = winGeo.attributes.color.array;
+      if (!wSt) wSt = new Uint8Array(wN).fill(2);
+      let ch = false;
       for (let i = 0; i < wN; i++) {
         const on = p >= wOn[i] ? p < wOff[i] : p + 1 < wOff[i] || (p >= wMorn[i] && p < 0.3);
         const k = on ? 1 : 0;
+        if (wSt[i] === k) continue;
+        wSt[i] = k;
+        ch = true;
         ar[i * 3] = wBase[i * 3] * k;
         ar[i * 3 + 1] = wBase[i * 3 + 1] * k;
         ar[i * 3 + 2] = wBase[i * 3 + 2] * k;
       }
-      winGeo.attributes.color.needsUpdate = true;
+      if (ch) winGeo.attributes.color.needsUpdate = true;
     }
   }
   return { update };

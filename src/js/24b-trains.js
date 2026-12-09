@@ -231,7 +231,7 @@ G.trains = (() => {
             }
       body.count = win.count = n;
       glow.count = ng;
-      body.instanceMatrix.needsUpdate = win.instanceMatrix.needsUpdate = glow.instanceMatrix.needsUpdate = true;
+      uploadTo(body.instanceMatrix, n * 16), uploadTo(win.instanceMatrix, n * 16), uploadTo(glow.instanceMatrix, ng * 16); // 走っている分だけ送る
       // 夕方から窓が灯る
       winM.color.lerpColors(WIN_DAY, WIN_NIGHT, lit);
       if (glow.instanceColor) glow.instanceColor.needsUpdate = true;

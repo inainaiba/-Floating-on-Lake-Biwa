@@ -208,8 +208,6 @@
       if (i % 3 !== 2) tet.push([x2, y2]);
     });
     for (let i = 0; i < walls_.length; i += 3) {
-      const [x1, y1] = walls_[i],
-        [, , ,] = walls_[i];
       const ox = (walls_[i][0] + walls_[i + 2][0]) / 2,
         oy = (walls_[i][1] + walls_[i + 2][1]) / 2,
         a = Math.atan2(walls_[i][3] - walls_[i][1], walls_[i][2] - walls_[i][0]);

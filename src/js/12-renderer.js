@@ -7,7 +7,7 @@
     throw new Error("WebGL unavailable");
   }
 }
-const renderer = new THREE.WebGLRenderer({ canvas: document.getElementById("gl"), antialias: true });
+const renderer = new THREE.WebGLRenderer({ canvas: document.getElementById("gl"), antialias: false }); // 景色は別の画面（G.rt。そちらで縁をなめらかにする）に描き、ここには仕上げの1枚を貼るだけなので、ここのなめらかさは要らない
 // 描画が中断されたとき（メモリ不足や、ほかのアプリに GPU を取られたとき）
 renderer.domElement.addEventListener("webglcontextlost", (e) => {
   e.preventDefault();
@@ -21,23 +21,16 @@ const QQ = Q.get("q") || (CFG.q !== "auto" ? CFG.q : null); // URL の指定、�
 const QUAL =
   QQ ||
   (navigator.deviceMemory && navigator.deviceMemory <= 2 ? "low" : null) || // メモリの少ない端末は、はじめから低い画質で
-  (MOBILE_
-    ? devicePixelRatio >= 3 || (navigator.hardwareConcurrency || 4) < 6
-      ? "mid"
-      : "mid"
-    : (navigator.hardwareConcurrency || 4) >= 8
-      ? "high"
-      : "mid");
-const HQ = QUAL === "high",
-  LQ = QUAL === "low";
-const MOBILE = matchMedia("(pointer:coarse)").matches;
+  (!MOBILE_ && (navigator.hardwareConcurrency || 4) >= 8 ? "high" : "mid"); // 指で触る端末は中、計算の芯が8つ以上のパソコンは高
+const HQ = QUAL === "high";
+const MOBILE = MOBILE_;
 /* 画質の表：高（high）・中（mid）・低（low）で何を省くか。重いときはここを調整する
    towns 実際の家並みから建てる家の数の上限（岸に近い順。高は陸の奥の家まで全部）／nearPatch カメラのまわりの細かい地形の網目のマス数（0 で使わない）／reflFar 映り込みに描く景物の区画の距離（実寸m）／reedPer ヨシ1か所あたりの株の数／hedgeDetail 生け垣の形の細かさ（0 で荒く）／rocks 岸の石を残す割合
    ?q=high / mid / low で強制できる。中と低はスマホ（MOBILE）だと水面の網目をさらに粗くする */
 const QUALITY_TABLE = {
-  high: { resStart: 1, resMax: 1, pixelMax: 1.75, shadowMap: 2048, shadowRange: 90, waterGrid: 420, terrain: [520, 650], towns: 20000, nearPatch: 128, reflFar: 6500, reedPer: 6, hedgeDetail: 1, rocks: 1, reflection: 0.68, nearTrees: [500, 800], forest: [900, 1300], treeShadow: true, fireworks: 9000, fireworkBurst: 1, msaa: 4, cloudSteps: 32 },
-  mid: { resStart: 0.85, resMax: 0.9, pixelMax: 2, shadowMap: 1024, shadowRange: 40, waterGrid: 300, terrain: [360, 450], towns: 7000, nearPatch: 96, reflFar: 4500, reedPer: 6, hedgeDetail: 1, rocks: 1, reflection: 0.64, nearTrees: [300, 480], forest: [600, 900], treeShadow: false, fireworks: 6000, fireworkBurst: 1, msaa: 2, cloudSteps: 16 },
-  low: { resStart: 0.6, resMax: 0.9, pixelMax: 2, shadowMap: 512, shadowRange: 40, waterGrid: 300, terrain: [280, 350], towns: 3000, nearPatch: 0, reflFar: 3500, reedPer: 3, hedgeDetail: 0, rocks: 0.5, reflection: 0.55, nearTrees: [300, 480], forest: [600, 900], treeShadow: false, fireworks: 3500, fireworkBurst: 0.55, msaa: 0, cloudSteps: 0 },
+  high: { resStart: 1, resMax: 1, pixelMax: 1.75, shadowMap: 2048, shadowRange: 90, waterGrid: 420, terrain: [520, 650], towns: 20000, nearPatch: 128, reflFar: 6500, reedPer: 6, hedgeDetail: 1, rocks: 1, reflection: 0.68, nearTrees: [500, 800], treeShadow: true, fireworks: 9000, fireworkBurst: 1, msaa: 4, cloudSteps: 32 },
+  mid: { resStart: 0.85, resMax: 0.9, pixelMax: 2, shadowMap: 1024, shadowRange: 40, waterGrid: 300, terrain: [360, 450], towns: 7000, nearPatch: 96, reflFar: 4500, reedPer: 6, hedgeDetail: 1, rocks: 1, reflection: 0.64, nearTrees: [300, 480], treeShadow: false, fireworks: 6000, fireworkBurst: 1, msaa: 2, cloudSteps: 16 },
+  low: { resStart: 0.6, resMax: 0.9, pixelMax: 2, shadowMap: 512, shadowRange: 40, waterGrid: 300, terrain: [280, 350], towns: 3000, nearPatch: 0, reflFar: 3500, reedPer: 3, hedgeDetail: 0, rocks: 0.5, reflection: 0.55, nearTrees: [300, 480], treeShadow: false, fireworks: 3500, fireworkBurst: 0.55, msaa: 0, cloudSteps: 0 },
 };
 const QUALITY = { ...(QUALITY_TABLE[QUAL] || QUALITY_TABLE.mid) };
 // 画質に合わせて数を間引く（QUALITY.rocks が 0.5 なら2つに1つ残す）。配列をその場で縮めて返す
@@ -54,7 +47,6 @@ if (!HQ && MOBILE) QUALITY.cloudSteps = 0; // スマートフォンは、立体�
 let resScale = QUALITY.resStart;
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
 renderer.toneMappingExposure = 1.08;
-G.exp = 1;
 renderer.shadowMap.enabled = !MOBILE_;
 renderer.shadowMap.type = THREE.PCFShadowMap; // radius で影の柔らかさを変える
 renderer.shadowMap.autoUpdate = false; // 影は本描画の前に2フレームに1回だけ描き直す（52-frame-render.js）

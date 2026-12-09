@@ -98,9 +98,6 @@ function audioInit() {
     SND.revG.gain.value = 0.55;
     SND.rev.connect(SND.revG).connect(SND.master);
   }
-  SND.nextSlap = 0;
-  SND.nextGrain = 0;
-  SND.nextShore = 0;
   SND.nextSwell = 0;
   {
     const s2 = src(SND.brown),
@@ -463,12 +460,6 @@ function audioUpdate(dt, c, W, boats, nearReed) {
       3,
     );
   }
-  SND.windF.frequency.setTargetAtTime(350 + ws * 600 + 120 * Math.sin(now * 0.4), now, k);
-  SND.waveG.gain.setTargetAtTime(
-    isFar ? 0 : (0.045 + ws * 0.1) * (0.65 + 0.35 * Math.sin((now * 2 * Math.PI) / 7.5)),
-    now,
-    0.6,
-  );
   {
     // 岸からの距離で水の音が変わる。うねりは周期の違う3つの波を重ね、強弱が「ラ・メール」のように満ち引きする
     const dsh = distShore(B.x, B.y) * S,
@@ -563,21 +554,15 @@ function audioUpdate(dt, c, W, boats, nearReed) {
       const o = ac.createOscillator(),
         f = ac.createBiquadFilter(),
         g = ac.createGain(),
-        p = ac.createStereoPanner(),
-        lfo = ac.createOscillator(),
-        lg = ac.createGain();
+        p = ac.createStereoPanner();
       o.type = "sawtooth";
       o.frequency.value = b.kind === "fish" ? 72 : b.kind === "michigan" ? 38 : 48;
       f.type = "lowpass";
       f.frequency.value = b.kind === "fish" ? 500 : 260;
       g.gain.value = 0;
-      lfo.frequency.value = b.kind === "fish" ? 9 : 5;
-      lg.gain.value = 0;
-      lfo.connect(lg);
       o.connect(f).connect(g).connect(p).connect(SND.master);
       o.start();
-      lfo.start();
-      e = { o, g, p, lfo, lg };
+      e = { o, g, p };
       SND.engines.set(b.id, e);
     }
     if (e) {
@@ -592,7 +577,6 @@ function audioUpdate(dt, c, W, boats, nearReed) {
       );
       if (!hear && e.g.gain.value < 0.002) {
         e.o.stop();
-        e.lfo.stop();
         SND.engines.delete(b.id);
       }
     }
@@ -603,8 +587,7 @@ function audioUpdate(dt, c, W, boats, nearReed) {
       setTimeout(() => {
         try {
           e.o.stop();
-          e.lfo.stop();
-        } catch (_) {}
+          } catch (_) {}
       }, 1500);
       SND.engines.delete(id);
     }

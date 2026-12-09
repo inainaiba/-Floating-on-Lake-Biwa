@@ -1,6 +1,5 @@
 /* ---------- 湖の舟：田舟、遠くの舟の航跡、遊覧船、シジミ漁の舟 ---------- */
 G.boats = (() => {
-  const R = rnd(9494);
   // 田舟：ヨシ原の水際に舫われた細長い木の小舟
   const tabune = [];
   if (LOOK.show.tabune) {
@@ -193,8 +192,6 @@ G.boats = (() => {
     }
   }
   function update(dt, t, c, day, wxNow) {
-    const cx = camera.position.x,
-      cz = camera.position.z;
     for (const g of tabune) {
       g.position.y = water.position.y - 0.12 + Math.sin(t * 0.8 + g.userData.ph) * 0.03;
       g.rotation.z = Math.sin(t * 0.6 + g.userData.ph) * 0.02;

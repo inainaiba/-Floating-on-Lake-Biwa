@@ -161,6 +161,8 @@ function cardTreeMat(kind, v, near, far) {
   });
   m.userData.card = 1;
   m.userData.kind = kind;
+  // 消える距離を描き方の文に埋めているので、距離ごとに別の描き方として扱わせる
+  m.customProgramCacheKey = () => "card|" + near + "|" + far;
   (G.cards = G.cards || []).push(m);
   m.onBeforeCompile = (sh) => {
     sh.uniforms.uT = reedU.uT;

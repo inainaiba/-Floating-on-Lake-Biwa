@@ -72,10 +72,10 @@ cp+=vec2(nzF5(cp*.35+1.3),nzF5(cp*.35+7.1))*1.1-.55;
 float ci=(smoothstep(.55,.9,nzF5(vec2(cp.x*.6,cp.y*3.)+3.))+smoothstep(.6,.85,nzF5(cp*6.+9.))*smoothstep(.45,.7,nzF5(cp*.8+2.))*.8)*uCi*smoothstep(.05,.3,vD.y);
 c=mix(c,vec3(1.),ci*(1.-uDark));
 float cl=max(smoothstep(.5-uCloud*.3,1.,nzF5(cp)),smoothstep(.62-uCloud*.15,.95,nzF5(vec2(cp.x*.35,cp.y*1.6)+7.))*.9)*smoothstep(0.,.12,vD.y);
-float cb=nzF5(cp+vec2(.05,.03));
+if(cl>0.){float cb=nzF5(cp+vec2(.05,.03));
 float cb2=nzF5(cp-uSunD.xz*.06);
 vec3 cc=(1.-.42*smoothstep(.45,.9,cb)+.18*smoothstep(.0,.3,cb-cb2))*mix(mix(vec3(1.),uTop*1.6,smoothstep(.25,0.,uSunD.y+.1)),uHor*.9,.35)*mix(mix(vec3(1.,.52,.38),vec3(1.,.72,.55),smoothstep(-.05,.12,uSunD.y)),vec3(1.),smoothstep(.05,.35,uSunD.y))*(1.+.35*smoothstep(.3,.0,uSunD.y)*smoothstep(-.12,.0,uSunD.y))*(1.-uDark*.6)+uSunC2*pow(sd,4.)*.4;
-c=mix(c,cc,cl*.85);
+c=mix(c,cc,cl*.85);}
 // 雲の銀の縁：太陽の近くの雲の輪郭が白く光る
 // 雲に映る街明かり：夜、街のある方角の雲の底が橙に照らされる
 {float ntc=smoothstep(.05,-.15,uSunD.y);float dir=pow(max(dot(normalize(vec3(vD.x,0.,vD.z)),uCity),0.),3.);c+=vec3(1.,.58,.3)*cl*dir*ntc*.16*smoothstep(.45,.0,y)*(.5+uCloud);}
@@ -177,6 +177,7 @@ const SKY_FS_OBJECTS = ` if(uCon.w>.01){float az=uCon.x,el=uCon.y;vec3 a=normali
 // 夜：流れ星・星と瞬き・天の川
 const SKY_FS_NIGHT = ` float nt=smoothstep(.05,-.15,uSunD.y);
  if(uMet.w>.01){float az=uMet.x,el=uMet.y;vec3 a=normalize(vec3(cos(az)*cos(el),sin(el),sin(az)*cos(el)));vec3 b=normalize(vec3(cos(az+.18)*cos(el-.09),sin(el-.09),sin(az+.18)*cos(el-.09)));vec3 hd=normalize(mix(a,b,uMet.z));vec3 nrm2=normalize(cross(a,b));float dl=abs(dot(vD,nrm2));float along=dot(cross(a,vD),nrm2)>0.&&dot(cross(vD,hd),nrm2)>0.?1.:0.;float tail=1.-clamp(acos(clamp(dot(vD,hd),-1.,1.))/(.2*uMet.z+.001),0.,1.);c+=vec3(.9,.95,1.)*smoothstep(.0012,.0,dl)*along*pow(tail,1.5)*uMet.w*nt*1.6;}
+ if(nt>0.){
  vec2 sp_=vD.xz/(vD.y+.25);
 float h1=fract(sin(dot(floor(sp_*160.),vec2(12.9,78.2)))*43758.5),h2=fract(sin(dot(floor(sp_*70.),vec2(39.3,11.1)))*24634.6);
  vec2 f1=fract(sp_*160.)-.5,f2=fract(sp_*70.)-.5;
@@ -192,6 +193,7 @@ c+=mw*nt*vec3(.05,.055,.08)*(1.-uDark);
  c+=vec3(.22,.2,.28)*mw*nt*smoothstep(.05,.35,y)*(1.-cl*.8);
  c+=mix(vec3(1.,.85,.7),vec3(.75,.85,1.),fract(h1*37.+h2*11.))*st*3.2*uStar*smoothstep(.04,.3,y)*nt*(1.-cl*.7);
  c+=vec3(1.,.62,.35)*exp(-y*9.)*nt*.45;
+ }
 `;
 // 仕上げ：地平を地平色に溶かす
 const SKY_FS_FINISH = `c=mix(c,uHor,smoothstep(.2,0.,y)*.75);
@@ -203,7 +205,7 @@ const skyDome = new THREE.Mesh(
     side: THREE.BackSide,
     depthWrite: false,
     fog: false,
-    vertexShader: `varying vec3 vD;void main(){vD=normalize(position);vec4 p=modelViewMatrix*vec4(position,1.);gl_Position=projectionMatrix*p;gl_Position.z=gl_Position.w*.9999;}`,
+    vertexShader: `varying vec3 vD;void main(){vD=normalize(position);vec4 p=modelViewMatrix*vec4(position,1.);gl_Position=projectionMatrix*p;gl_Position.z=gl_Position.w;}`,
     fragmentShader: `${SKY_FS_HEAD}void main(){
 ${SKY_FS_BASE}
 ${SKY_FS_MOON}
@@ -221,7 +223,7 @@ gl_FragColor=vec4(c,1.);
 }`,
   }),
 );
-skyDome.renderOrder = -1;
+skyDome.renderOrder = 50; // 山・水・建物（透けない物）のあとに描く：それらに隠れる画素では、空の色の計算（重い）をしない
 skyDome.frustumCulled = false;
 scene.add(skyDome);
 // 立体的な入道雲だけの画面（半分の解像度）：雲の色と濃さ（a）を書く。52-frame-render.js が本描画の前に描く
@@ -245,7 +247,7 @@ gl_FragColor=vec4(cuC,cuA);
   mesh.frustumCulled = false;
   const sc = new THREE.Scene();
   sc.add(mesh);
-  G.skyCu = { scene: sc, mesh, rt: new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType }) };
+  G.skyCu = { scene: sc, mesh, rt: new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType, depthBuffer: false }) };
 }
 const hemi = new THREE.HemisphereLight(0xcfe3f0, 0x46523a, 0.9);
 scene.add(hemi);

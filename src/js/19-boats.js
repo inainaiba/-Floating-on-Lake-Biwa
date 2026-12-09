@@ -296,7 +296,6 @@ function routePos(ri, dayT) {
 function boatState(c) {
   const out = [];
   const dayT = c.phase;
-  const placed = [];
   ROUTES.forEach((r, ri) => {
     const p = routePos(ri, dayT);
     if (p) out.push(p);
@@ -457,7 +456,7 @@ const wakeP = [];
 let wakeI = 0;
 scene.add(wake);
 wake.frustumCulled = false;
-const avoid = new Map(); // 自分の画面だけでの避ける量
+const WAKE_M = new THREE.Matrix4();
 let wakeBob = 0;
 function updateBoats(boats, dt, t, night) {
   const hx = B.x * S,
@@ -498,15 +497,9 @@ function updateBoats(boats, dt, t, night) {
     // 建物を避ける：近いときだけ横にずれる（他の人の画面では本来の航路のまま）
     const dx = x - hx,
       dz = z - hz,
-      d = Math.hypot(dx, dz),
-      need = b.kind === "michigan" ? 90 : b.kind === "cruise" ? 70 : 35;
-    let av = avoid.get(b.id) || 0;
+      d = Math.hypot(dx, dz);
     const nx = -Math.sin(b.h),
-      nz = Math.cos(b.h),
-      side = Math.sign(dx * nx + dz * nz) || 1;
-    av = 0; // 定期船は航路を変えない（避けない）
-    avoid.set(b.id, av);
-    z += nz * av;
+      nz = Math.cos(b.h); // 定期船は航路を変えない（避けない）
     const hy = waveH(x, z, t);
     m.position.set(x, water.position.y + hy * 0.5, z);
     m.rotation.set(0, -b.h, 0);
@@ -535,7 +528,7 @@ function updateBoats(boats, dt, t, night) {
       scene.remove(m);
       boatMeshes.delete(id);
     }
-  const M = new THREE.Matrix4();
+  const M = WAKE_M;
   let n = 0;
   for (const w of wakeP) {
     if (!w) continue;
@@ -548,7 +541,7 @@ function updateBoats(boats, dt, t, night) {
     wake.setMatrixAt(n++, M);
   }
   wake.count = n;
-  wake.instanceMatrix.needsUpdate = true;
+  uploadTo(wake.instanceMatrix, n * 16); // 泡のある分だけ送る（無ければ送らない）
 }
 
 // 港の灯り（常夜灯は各港に）

@@ -12,6 +12,7 @@ let pinch0 = 0;
 const setFar = (v) => {
   isFar = v;
   document.body.classList.toggle("far", v);
+  if (!v) far._bg = null; // 地図を閉じたら、とっておいた地図の絵（28-map.js）を手放す
 };
 document.getElementById("view").onclick = () => {
   setFar(!isFar);
@@ -96,7 +97,6 @@ gl.addEventListener("pointermove", (e) => {
   }
   ptrs.set(e.pointerId, [e.clientX, e.clientY]);
 });
-let lastTap = 0;
 gl.addEventListener("dblclick", (e) => {
   if (STATE !== "lake") return;
   const r = new THREE.Raycaster(),
