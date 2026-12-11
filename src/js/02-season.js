@@ -97,6 +97,7 @@ const LOOK = {
     hush: true, // ときどき訪れる静けさ：風が止み、音が引き、湖面が凪ぐ（09-wind.js の hushOf）
     ukimidoLight: true, // 夜の浮御堂の小さな灯り
     reedLanterns: true, // 冬の夜のヨシ灯り（刈ったヨシで編んだ灯籠。43h-reed-lanterns.js）
+    balloons: true, // 琵琶湖横断の熱気球（11月の朝。38d-balloons.js）
   },
   months: {
     petals: 3, // 水に浮かぶ花びら（4月）
@@ -105,5 +106,6 @@ const LOOK = {
     susuki: [8, 10], // ススキ（9〜11月）
     shigure: [10, 11], // 時雨（11〜12月）
     reedLanterns: [11, 1], // ヨシ灯り（12〜2月。ヨシ刈りの季節）
+    balloons: 10, // 琵琶湖横断の熱気球（11月）
   },
 };

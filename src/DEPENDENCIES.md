@@ -562,6 +562,23 @@
   - 20-villages-layout.js：`VILLAGES`、`cvTex`、`landY`
   - 29-controls.js：`isFar`
 
+## 38d-balloons.js
+- 作る：（なし）
+- 使う：
+  - 00-head.js：`G`、`onFrame`、`uploadTo`
+  - 01-settings.js：`Q`、`S`
+  - 02-season.js：`LOOK`
+  - 03-coords.js：`ll`
+  - 04-clock.js：`DAY`
+  - 06-inner-lakes.js：`inLake`
+  - 07-depth.js：`shoreSnap`
+  - 10-start.js：`rndFor`
+  - 12-renderer.js：`camera`、`scene`
+  - 14-water.js：`water`
+  - 16-terrain-0-ground.js：`tx0`、`ty0`
+  - 20-villages-layout.js：`landY`
+  - 30-audio.js：`SND`、`panV`
+
 ## 39-kaizu.js
 - 作る：（なし）
 - 使う：
@@ -1096,6 +1113,7 @@
 - `G._sp`：52-frame-render.js
 - `G.afterRain`：49-frame-sky-light.js
 - `G.ambience`：42-ambience.js
+- `G.balloons`：38d-balloons.js
 - `G.bass`：44b-bass.js
 - `G.bellQ`：43g-prayer.js
 - `G.birdman`：38b-birdman.js
