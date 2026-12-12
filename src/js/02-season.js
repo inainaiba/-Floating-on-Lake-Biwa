@@ -68,6 +68,7 @@ const glf = (x) => (Number.isInteger(x) ? x + "." : String(x)); // シェーダ�
 const LOOK = {
   cloudShadowLand: 0.55, // 山肌に落ちる雲の影の濃さ
   sunlitBoost: 0.08, // 雲の影の外（日なた）を明るくする量
+  bosetsu: 1, // 比良の暮雪：冬の朝夕、山の雪の色づき（日を向いた所は薔薇色、陰は青み。0 で無し）
   cloudShadowWater: 0.36, // 湖面に落ちる雲の影の濃さ
   hazeDist: 3800, // 山のかすみの距離（この距離で約6割かすむ。作品内の単位）
   hazeAmount: 0.85, // かすみの最大の濃さ
@@ -105,6 +106,7 @@ const LOOK = {
     balloons: true, // 琵琶湖横断の熱気球（11月の朝。38d-balloons.js）
     kihan: true, // 近江八景「矢橋の帰帆」：夕暮れ、帆を張った丸子船が打出の浜から矢橋へ（43i-kihan.js）
     voices: true, // 生き物の声：オオヨシキリ・カエル・ヒグラシ・秋の虫（30c-voices.js）
+    swallows: true, // ツバメのねぐら入り：夏の夕方、ヨシ原の上に集まって渦を巻き、日が沈むとヨシの中へ（43j-swallows.js）
   },
   months: {
     petals: 3, // 水に浮かぶ花びら（4月）
@@ -115,5 +117,6 @@ const LOOK = {
     reedLanterns: [11, 1], // ヨシ灯り（12〜2月。ヨシ刈りの季節）
     balloons: 10, // 琵琶湖横断の熱気球（11月）
     kihan: [2, 10], // 矢橋の帰帆（3〜11月の晴れた夕方）
+    swallows: [6, 7], // ツバメのねぐら入り（7〜8月の晴れた夕方）
   },
 };
