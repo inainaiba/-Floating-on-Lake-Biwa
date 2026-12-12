@@ -324,7 +324,7 @@ window.__data = fetch(U("d-388489d03a.json")).then((r) => {
 });
 let ok = false;
 try {
-  const r = await fetch(U("c-694a74031e.lz"));
+  const r = await fetch(U("c-a7c8249c80.lz"));
   if (!r.ok) throw new Error("code " + r.status);
   const src = new TextDecoder().decode(lzmaDecode(new Uint8Array(await r.arrayBuffer())));
   await import(URL.createObjectURL(new Blob([src], { type: "text/javascript" })));
@@ -332,7 +332,7 @@ try {
 } catch (e) {
   if (window.__started) throw e; // 動き出してからの誤りは、そのまま知らせる
 }
-if (!ok) await import(U("c-694a74031e.js").href);
+if (!ok) await import(U("c-a7c8249c80.js").href);
 
 </script>
 </body>
