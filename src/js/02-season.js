@@ -68,7 +68,7 @@ const glf = (x) => (Number.isInteger(x) ? x + "." : String(x)); // シェーダ�
 const LOOK = {
   cloudShadowLand: 0.55, // 山肌に落ちる雲の影の濃さ
   sunlitBoost: 0.08, // 雲の影の外（日なた）を明るくする量
-  bosetsu: 1, // 比良の暮雪：冬の朝夕、山の雪の色づき（日を向いた所は薔薇色、陰は青み。0 で無し）
+  bosetsu: 1, // 比良の暮雪：冬の朝夕、山が影に沈んでも雪が空の明かりを映して淡く浮かぶ強さ（0 で無し）
   cloudShadowWater: 0.36, // 湖面に落ちる雲の影の濃さ
   hazeDist: 3800, // 山のかすみの距離（この距離で約6割かすむ。作品内の単位）
   hazeAmount: 0.85, // かすみの最大の濃さ

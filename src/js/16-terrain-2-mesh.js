@@ -45,7 +45,7 @@ terrMat.onBeforeCompile = (sh) => {
       `#include <color_fragment>
 ${TERR_FS_SLOPE}${TERR_FS_ROCK}${TERR_FS_SHORE}${TERR_FS_FOREST}${TERR_FS_AUTUMN}${TERR_FS_WINTER}${TERR_FS_SEASON}${TERR_FS_HAZE}`,
     )
-    .replace("#include <fog_fragment>", "#include <fog_fragment>\n" + TERR_FS_NIGHT);
+    .replace("#include <fog_fragment>", TERR_FS_BOSETSU + "#include <fog_fragment>\n" + TERR_FS_NIGHT);
 };
 terrGeo.setAttribute("aNear", new THREE.BufferAttribute(new Float32Array(terrGeo.attributes.position.count), 1));
 // 粗い網目の1マスの大きさ（作品の中の長さ）：カメラのまわりの細かい網目の縁で、どこまで内側を沈めるかに使う

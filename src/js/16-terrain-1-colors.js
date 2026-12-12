@@ -135,8 +135,6 @@ float low=smoothstep(.22,.02,uSunT.y)*smoothstep(-.1,.02,uSunT.y);
 vec2 sd2=normalize(uSunT.xz+1e-4);
 float face=pow(max(dot(normalize(nrm.xz+1e-4),sd2),0.),2.)*smoothstep(.05,.5,1.-nrm.y);
 diffuseColor.rgb+=vec3(1.,.55,.3)*face*low*smoothstep(40.,180.,vH)*.35;
-// 比良の暮雪：冬の朝夕、山の雪は、日を向いた所がほんのり薔薇色に、陰は暮れていく空の青みを映す
-diffuseColor.rgb*=mix(vec3(1.),mix(vec3(.88,.91,1.05),vec3(1.08,.9,.93),face),snw_*low*${glf(LOOK.bosetsu)});
 }// 遠い山ほど、白いかすみではなく暗い青灰の影に沈む
 diffuseColor.rgb=mix(diffuseColor.rgb,mix(uHaze*1.1,uHaze*vec3(.5,.56,.68),smoothstep(${glf(LOOK.farDarkFrom)},${glf(LOOK.farDarkTo)},dc_)),clamp(hz,0.,1.)*${glf(LOOK.hazeAmount)});
 diffuseColor.rgb*=1.+.12*hz;
@@ -145,6 +143,15 @@ diffuseColor.rgb*=1.+.12*hz;
 }`;
 // 夜の山並み（霧をかけた後の色に重ねる。夜は光が弱く、色を変えても暗さに埋もれるため）：
 // 月に向いた斜面に青白い光の縁、遠い稜線ほど夜空の地平の色に近づけて、重なる山を見分けられるように
+// 比良の暮雪：冬の朝夕、日が低くなって山が影に沈んでも、山の上の雪は空の明かりを映して淡く浮かぶ
+// （陰は青み、日を向いた所はほのかな薔薇色）。明るさの計算のあと、遠さの霞（fog）の前に
+const TERR_FS_BOSETSU = `if(uSnow>0.){float tw_=smoothstep(.3,.04,uSunT.y)*smoothstep(-.16,-.03,uSunT.y);
+ // 遠い山では、雪のまだら（1画素ほどの升）がちらつかないよう、高さだけで決まるなめらかな形に
+ float m_=mix(snw_,uSnow*smoothstep(${(560 * S * VEX).toFixed(2)},${(860 * S * VEX).toFixed(2)},vH),smoothstep(150.,500.,length(cameraPosition.xz-vXZ)));
+ if(tw_*m_>0.){vec2 sd_=normalize(uSunT.xz+1e-4);float fc_=pow(max(dot(normalize(nrm.xz+1e-4),sd_),0.),2.)*smoothstep(.05,.5,1.-nrm.y)*smoothstep(-.12,0.,uSunT.y);
+ vec3 sn_=linearToOutputTexel(vec4(uHaze*mix(vec3(.95,1.,1.12),vec3(1.25,.95,1.),fc_)*.9,1.)).rgb;
+ gl_FragColor.rgb=mix(gl_FragColor.rgb,max(gl_FragColor.rgb,sn_),m_*tw_*${glf(LOOK.bosetsu)});}}
+`;
 const TERR_FS_NIGHT = `if(uNt>0.){float dn_=length(cameraPosition.xz-vXZ);vec2 md=normalize(uMoonT.xz+1e-4);
  float fm=pow(max(dot(normalize(nrm.xz+1e-4),md),0.),2.)*smoothstep(.05,.5,1.-nrm.y)*smoothstep(40.,180.,vH);
  vec3 hz_=linearToOutputTexel(vec4(uHaze*(1.15+.6*uMoonL),1.)).rgb;

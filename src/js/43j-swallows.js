@@ -23,7 +23,7 @@
   const pts = new THREE.Points(
     g,
     new THREE.PointsMaterial({
-      size: 0.75,
+      size: 0.9,
       map: G.dotTex,
       vertexColors: true,
       transparent: true,
@@ -39,15 +39,19 @@
   scene.add(pts);
 
   // 一羽ずつ：渦の中の位置・回る速さ・揺れ、着く時刻と来る方角、降りる時刻と降りる所
+  // 渦はいくつかの流れに分かれて回る（流れごとに、回る速さ・半径・高さ・うねりが少しずつ違う）
   const R = rndFor("swallows"),
+    FL = [],
     BD = [];
+  for (let k = 0; k < 7; k++)
+    FL.push({ a: R() * 6.283, w: (k === 6 ? -1 : 1) * (0.3 + 0.2 * R()), r: 0.45 + 0.55 * R(), h: R() * 2 - 1, wa: 3 + 6 * R(), wf: 0.3 + 0.5 * R(), ph: R() * 6.283 });
   for (let i = 0; i < N; i++) {
     const k = 0.85 + 0.25 * R();
     BD.push({
-      a: R() * 6.283,
-      r: 0.25 + 0.75 * Math.sqrt(R()),
-      w: (R() < 0.82 ? 1 : -1) * (0.3 + 0.22 * R()),
-      h: R() * 2 - 1,
+      f: FL[Math.floor(R() * FL.length)],
+      a: (R() - 0.5) * 1.4, // 流れの中での前後
+      r: (R() - 0.5) * 0.35,
+      h: (R() - 0.5) * 0.5,
       wa: 2 + 6 * R(),
       wf: 0.4 + 0.8 * R(),
       ph: R() * 6.283,
@@ -103,12 +107,15 @@
       return;
     }
     // いちばん近いねぐら（2秒ごと。実寸5kmより遠ければ見せない）。群れの途中では場所を変えない
-    if (!S_.at || f.day !== S_.day) {
-      if (f.t < S_.nextChk && f.day === S_.day) return;
+    // （日が替わったときと、遠く離れたとき（場面の切り替えなど）は選び直す）
+    const dayN = Math.floor(c.t / DAY),
+      cx = camera.position.x / S,
+      cz = camera.position.z / S;
+    if (S_.at && (dayN !== S_.day || Math.hypot(S_.at[0] - cx, S_.at[1] - cz) > 5500)) S_.at = null;
+    if (!S_.at) {
+      if (f.t < S_.nextChk && dayN === S_.day) return;
       S_.nextChk = f.t + 2;
-      S_.day = f.day;
-      const cx = camera.position.x / S,
-        cz = camera.position.z / S;
+      S_.day = dayN;
       let best = null,
         bd = 5000;
       for (const r of roostsOf()) {
@@ -133,11 +140,12 @@
     let n = 0;
     for (const b of BD) {
       if (u < b.arr || u > b.dn + DIVE) continue;
-      const th = b.a + b.w * t,
-        rr = rs * b.r + Math.sin(t * b.wf + b.ph) * b.wa;
+      const F = b.f,
+        th = F.a + F.w * t + b.a,
+        rr = rs * (F.r + b.r) + Math.sin(t * F.wf + F.ph) * F.wa + Math.sin(t * b.wf + b.ph) * b.wa * 0.3;
       let x = ox + Math.cos(th) * rr,
         z = oz + Math.sin(th) * rr,
-        y = wy + H + b.h * 7 + Math.sin(t * 0.7 * b.wf + b.ph) * 2;
+        y = wy + H + (F.h + b.h) * 7 + Math.sin(t * 0.6 * F.wf + F.ph + b.a) * 3 + Math.sin(t * b.wf + b.ph) * 0.8;
       // 遠くから渦へ加わる
       const ia = sm(b.arr, b.arr + IN, u);
       if (ia < 1) {

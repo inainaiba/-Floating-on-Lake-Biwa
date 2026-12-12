@@ -24,7 +24,7 @@
   - `03b-meisho-sites.js` … 名所の建物の配置と、まわりの木や家をどける範囲
   - `12-renderer.js` … 描画の準備と**画質の表** `QUALITY_TABLE`（高・中・低）
   - `13-sky-dome.js` … 空（`SKY_FS_*`）　／　`14-water.js` … 水面（`W_FS_*`）。どちらもシェーダーを処理の順の部品に区切ってある
-  - `16-terrain-0-ground.js` … 山並みの高さ（`data/dem.json` の標高・岸近くの細かい地形 `nearAt`）　／　`16-terrain-1-colors.js` … 山肌の色のシェーダー `TERR_FS_*`　／　`16-terrain-2-mesh.js` … 地形の材質と網目（カメラのまわりの細かい網目 `G.nearPatch`）
+  - `16-terrain-0-ground.js` … 山並みの高さ（`data/dem.json` の標高・岸近くの細かい地形 `nearAt`）　／　`16-terrain-1-colors.js` … 山肌の色のシェーダー `TERR_FS_*`（冬の朝夕、山が影に沈んでも山の上の雪が空の明かりを映して淡く浮かぶ「比良の暮雪」は `TERR_FS_BOSETSU`。強さは `LOOK.bosetsu`）　／　`16-terrain-2-mesh.js` … 地形の材質と網目（カメラのまわりの細かい網目 `G.nearPatch`）
   - `16-terrain-3-isles.js` … 島（島の高さ `isleH`）　／　`16-terrain-4-reeds.js` … ヨシ原と内湖
   - `18-buildings-0-common.js`（材質・形の道具）・`-1-list-a.js`・`-2-list-b.js`（水上建築10種類の形）・`-3-build.js`（組み立て・色と灯り）
   - `20-villages-layout.js` … 集落の配置と**地面の高さの窓口** `groundH`（島・湖・陸を振り分ける）・`landY`（陸の地面）

@@ -126,7 +126,7 @@
   - 12-renderer.js：`QUALITY`
 
 ## 16-terrain-1-colors.js
-- 作る：`TERR_FS_AUTUMN`、`TERR_FS_FOREST`、`TERR_FS_HAZE`、`TERR_FS_NIGHT`、`TERR_FS_ROCK`、`TERR_FS_SEASON`、`TERR_FS_SHORE`、`TERR_FS_SLOPE`、`TERR_FS_WINTER`
+- 作る：`TERR_FS_AUTUMN`、`TERR_FS_BOSETSU`、`TERR_FS_FOREST`、`TERR_FS_HAZE`、`TERR_FS_NIGHT`、`TERR_FS_ROCK`、`TERR_FS_SEASON`、`TERR_FS_SHORE`、`TERR_FS_SLOPE`、`TERR_FS_WINTER`
 
 ## 16-terrain-2-mesh.js
 - 作る：`FOREST_TINT`、`MIST_U`、`NEAR_U`、`SNOW`、`TERR_CELL`、`TERR_RF`、`landContours`、`terr`、`terrMat`
@@ -137,7 +137,7 @@
   - 06-inner-lakes.js：`maxX`、`maxY`、`minX`、`minY`
   - 12-renderer.js：`QUALITY`、`scene`
   - 16-terrain-0-ground.js：`NEAR`、`TH`、`TW`、`VEX`、`nearAt`、`nearBlk`、`tdx`、`tdy`、`terrColor`、`terrGeo`、`terrGrid`、`terrH`、`terrHD`、`tx0`、`ty0`
-  - 16-terrain-1-colors.js：`TERR_FS_NIGHT`
+  - 16-terrain-1-colors.js：`TERR_FS_BOSETSU`、`TERR_FS_NIGHT`
 
 ## 16-terrain-3-isles.js
 - 作る：`ISLES`、`ISLE_DEM`、`ISLE_H`、`OKI`、`OKI_BOX`、`isleGrid`、`isleH`、`isleShape`、`okiZone`
@@ -817,6 +817,19 @@
   - 20-villages-layout.js：`cvTex`
   - 30-audio.js：`SND`、`panV`
 
+## 43j-swallows.js
+- 作る：（なし）
+- 使う：
+  - 00-head.js：`G`、`onFrame`
+  - 01-settings.js：`S`
+  - 02-season.js：`LOOK`
+  - 04-clock.js：`DAY`、`LAT_R`
+  - 10-start.js：`rndFor`
+  - 12-renderer.js：`camera`、`scene`
+  - 14-water.js：`water`
+  - 16-terrain-4-reeds.js：`REED_SITES`、`reedPts`
+  - 29-controls.js：`isFar`
+
 ## 44-life.js
 - 作る：（なし）
 - 使う：
@@ -1245,6 +1258,7 @@
 - `G.stationLamps`：24-shore-landmarks.js
 - `G.street`：21-villages-walls-roofs.js
 - `G.sunY`：49-frame-sky-light.js
+- `G.swallows`：43j-swallows.js
 - `G.tFix`：53-frame.js
 - `G.thTx`：18-buildings-1-list-a.js
 - `G.torii`：35-torii.js
