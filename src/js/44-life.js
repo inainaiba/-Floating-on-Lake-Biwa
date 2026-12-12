@@ -222,31 +222,39 @@ G.life = (() => {
       [136.082, 35.172, 800], // 宮ヶ浜（地理院の注記が見つからず、位置は概略のまま）
     ].map(([lo, la, r]) => [...shoreSnap(...ll(lo, la)), r]); // 湖岸線の上の点に寄せる
     const P = [];
-    for (let i = 0; i < outer.length - 1; i++) {
-      const [x1, y1] = outer[i],
-        [x2, y2] = outer[i + 1],
-        L = Math.hypot(x2 - x1, y2 - y1);
-      if (L < 1 || !SITES.some(([sx, sy, r]) => Math.hypot(x1 - sx, y1 - sy) < r)) continue;
-      const R = rndFor("pines:" + i); // 岸の線分ごとの乱数（松並木の場所を足し引きしても、ほかの所は変わらない）
-      let nx = -(y2 - y1) / L,
-        ny = (x2 - x1) / L;
-      if (inLake(x1 + nx * 30, y1 + ny * 30)) (nx = -nx), (ny = -ny);
-      // 間隔・岸からの奥行き・大きさにばらつきを持たせ、ところどころ途切れさせる（同じ幹が等間隔に並ぶと、柵のように見えるため）
-      for (let s = R() * 8; s < L; s += 9 + R() * 9) {
-        if (R() < 0.16) continue; // 松の途切れた浜
-        const n = R() < 0.3 ? 3 : 2;
-        for (let k = 0; k < n; k++) {
-          const off = 12 + Math.pow(R(), 0.8) * 70,
-            x = x1 + ((x2 - x1) * s) / L + nx * off + (R() - 0.5) * 14,
-            y = y1 + ((y2 - y1) * s) / L + ny * off + (R() - 0.5) * 14;
-          if (inLake(x, y) || inInner(x, y) || inRiver(x, y)) continue;
-          // 大きさ：若い松から大きな老木まで
-          P.push([x, y, landY(x, y), R() < 0.2 ? 0.6 + R() * 0.3 : 0.85 + R() * 0.75, R()]);
+    const along = (SITES) => {
+      for (let i = 0; i < outer.length - 1; i++) {
+        const [x1, y1] = outer[i],
+          [x2, y2] = outer[i + 1],
+          L = Math.hypot(x2 - x1, y2 - y1);
+        if (L < 1 || !SITES.some(([sx, sy, r]) => Math.hypot(x1 - sx, y1 - sy) < r)) continue;
+        const R = rndFor("pines:" + i); // 岸の線分ごとの乱数（松並木の場所を足し引きしても、ほかの所は変わらない）
+        let nx = -(y2 - y1) / L,
+          ny = (x2 - x1) / L;
+        if (inLake(x1 + nx * 30, y1 + ny * 30)) (nx = -nx), (ny = -ny);
+        // 間隔・岸からの奥行き・大きさにばらつきを持たせ、ところどころ途切れさせる（同じ幹が等間隔に並ぶと、柵のように見えるため）
+        for (let s = R() * 8; s < L; s += 9 + R() * 9) {
+          if (R() < 0.16) continue; // 松の途切れた浜
+          const n = R() < 0.3 ? 3 : 2;
+          for (let k = 0; k < n; k++) {
+            const off = 12 + Math.pow(R(), 0.8) * 70,
+              x = x1 + ((x2 - x1) * s) / L + nx * off + (R() - 0.5) * 14,
+              y = y1 + ((y2 - y1) * s) / L + ny * off + (R() - 0.5) * 14;
+            if (inLake(x, y) || inInner(x, y) || inRiver(x, y)) continue;
+            // 大きさ：若い松から大きな老木まで
+            P.push([x, y, landY(x, y), R() < 0.2 ? 0.6 + R() * 0.3 : 0.85 + R() * 0.75, R()]);
+          }
         }
       }
-    }
+    };
+    along(SITES);
+    // 近江八景「粟津の晴嵐」：膳所から瀬田川の口へ、湖岸に続いた粟津の松原（いまの晴嵐の町の前の西岸。位置は地理院の注記「晴嵐」から）。
+    // 晴れて風のある日、梢が揺れ（木の板の揺れ。17-trees.js）、近くでは松風が聞こえる（43m-matsukaze.js）。
+    // あとから足したので、ほかの松並木の木の選び方（並びの順で決まる）を変えないよう、後ろに足す
+    if (LOOK.show.awazu) along([[...shoreSnap(...ll(135.898, 34.989)), 700]]);
     if (P.length) cardForest("pine", P, 11, 7, 60, 3500, QUALITY.treeShadow);
     placeLog("松並木", "land", P);
+    G.pines = P; // 松風の音（43m-matsukaze.js）が、近くの松を探すのに使う
   }
   function update(dt, t, c, day, wxNow) {
     const cx = camera.position.x,

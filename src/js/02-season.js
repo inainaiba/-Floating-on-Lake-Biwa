@@ -112,6 +112,8 @@ const LOOK = {
     ishiyama: true, // 近江八景「石山の秋月」：秋の月の明るい夜、湖の南の端に月見の舟が一艘浮かぶ（43k-ishiyama.js）
     karasaki: true, // 近江八景「唐崎の夜雨」：唐崎の岸の一つ松と石灯籠。雨の日は松を打つ雨としずくの音（43l-karasaki.js）
     rainSound: true, // 雨の音：雨の日、湖面を打つ雨粒の音（30d-rain.js）
+    awazu: true, // 近江八景「粟津の晴嵐」：膳所から瀬田川の口へ続く湖岸の松並木（44-life.js）
+    matsukaze: true, // 松風：風のある日、松並木・唐崎の松の近くで、松の梢を渡る風の音（43m-matsukaze.js）
   },
   months: {
     petals: 3, // 水に浮かぶ花びら（4月）

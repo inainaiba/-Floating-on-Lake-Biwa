@@ -870,6 +870,16 @@
   - 30-audio.js：`SND`、`panV`
   - 30d-rain.js：`rainDrip`
 
+## 43m-matsukaze.js
+- 作る：（なし）
+- 使う：
+  - 00-head.js：`G`、`onFrame`
+  - 01-settings.js：`S`
+  - 02-season.js：`LOOK`
+  - 11-state.js：`B`
+  - 29-controls.js：`isFar`
+  - 30-audio.js：`SND`、`panV`
+
 ## 44-life.js
 - 作る：（なし）
 - 使う：
@@ -1258,6 +1268,7 @@
 - `G.lodC`：53-frame.js
 - `G.lodP`：53-frame.js
 - `G.lt`：49-frame-sky-light.js
+- `G.matsukaze`：43m-matsukaze.js
 - `G.meisho`：40b-meisho.js
 - `G.moments`：43-moments.js
 - `G.moonLit`：49-frame-sky-light.js
@@ -1271,6 +1282,7 @@
 - `G.paused`：53-frame.js
 - `G.perfMode`：53-frame.js
 - `G.piers`：45b-ohashi.js
+- `G.pines`：44-life.js
 - `G.plTx`：18-buildings-3-build.js
 - `G.pm`：29-controls.js
 - `G.prof`：53-frame.js
