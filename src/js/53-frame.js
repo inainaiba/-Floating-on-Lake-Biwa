@@ -1,11 +1,27 @@
 // 描く間隔の調整（画面の書き換えの間隔 ref ミリ秒、k 回に1回描く。c は前に描いてからの回数）
 const PACE = { g: [], n: 0, ref: 16.7, k: 1, c: 0, prev: 0, low: 0, high: 0 };
+// 誤りの受け止め：どこかの景物で誤りが起きても、ほかの景物と描画は続け、次のコマも描く（1つの誤りで作品全体が止まらないように）。
+// 同じ誤りはコンソールに1度だけ出す（確認の撮影 tools/check.py は、コンソールの誤りを拾って失敗にする）
+const FRAME_ERR = new Set();
+function frameErr(where, e) {
+  const k = where + ":" + (e && e.message);
+  if (FRAME_ERR.has(k)) return;
+  FRAME_ERR.add(k);
+  console.error("[" + where + "]", e);
+}
 function frame(now) {
-  // 確認用：撮影の間は描画を止める（?debug の __frames / __pause から使う）
-  if (G.paused) {
-    requestAnimationFrame(frame);
-    return;
+  try {
+    frameStep(now);
+  } catch (e) {
+    frameErr("frame", e);
+    renderer.setRenderTarget(null); // 描く途中で止まったときに、描く先と色の仕上げを元に戻しておく
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
   }
+  requestAnimationFrame(frame);
+}
+function frameStep(now) {
+  // 確認用：撮影の間は描画を止める（?debug の __frames / __pause から使う）
+  if (G.paused) return;
   if (G.frameWaiters) for (const f of G.frameWaiters.splice(0)) requestAnimationFrame(f);
   // 確認用に時計を止めているとき（G.tFix）は、動きの時刻も一定の歩みで進める（撮るたびに雲や波の形が違わないように）
   const fixed = G.tFix != null;
@@ -22,10 +38,7 @@ function frame(now) {
         PACE.k = Math.max(1, Math.round(15 / PACE.ref));
       }
     }
-    if (++PACE.c < PACE.k && now - last < PACE.ref * PACE.k * 1.5) {
-      requestAnimationFrame(frame);
-      return;
-    }
+    if (++PACE.c < PACE.k && now - last < PACE.ref * PACE.k * 1.5) return;
     PACE.c = 0;
   }
   // 動きの量：コマの間隔のぶれ（ブラウザの時刻の揺れ）をそのまま動きにすると揺れて見えるので、
@@ -87,7 +100,6 @@ function frame(now) {
   }
   if (isFar) {
     drawFar(boats, W.wx, W);
-    requestAnimationFrame(frame);
     return;
   }
 
@@ -99,16 +111,17 @@ function frame(now) {
   const pF = performance.now();
   // 景物の部品の毎フレームの更新（各部品が onFrame で登録したもの。00-head.js）
   {
-    const f = { dt, t, c, day, W, wxNow };
-    if (prof) {
-      // 確認用：部品ごとの時間（遅れたコマの記録に使う。名前は onFrame の順番の数）
-      const hk = (G.slowHk = {});
-      for (const [o, fn] of FRAME_HOOKS) {
-        const a = performance.now();
+    const f = { dt, t, c, day, W, wxNow },
+      hk = prof ? (G.slowHk = {}) : null; // 確認用：部品ごとの時間（遅れたコマの記録に使う。名前は onFrame の順番の数）
+    for (const [o, fn] of FRAME_HOOKS) {
+      const a = hk ? performance.now() : 0;
+      try {
         fn(f);
-        hk["#" + o] = (hk["#" + o] || 0) + performance.now() - a;
+      } catch (e) {
+        frameErr("onFrame " + o, e); // 1つの景物の誤りで、ほかの景物と描画を止めない
       }
-    } else for (const [, fn] of FRAME_HOOKS) fn(f);
+      if (hk) hk["#" + o] = (hk["#" + o] || 0) + performance.now() - a;
+    }
   }
   const pH = performance.now();
   updateCamera(dt, t, hx, hz);
@@ -224,7 +237,6 @@ function frame(now) {
       render: pD - pC,
     }, pD - p0, resScale !== rs0);
   }
-  requestAnimationFrame(frame);
 }
 // 確認用（?debug）：遅れたコマの記録。コマの間隔が、ふだんの間隔（直近の中央値）の1.6倍を超えたコマ、または処理が20ミリ秒を超えたコマを、
 // そのコマの処理の内訳（時間の長い順）と一緒に残す。__slow() でまとめ、?debug&perf なら画面の左上に直近の記録を出す
@@ -333,6 +345,7 @@ if (G.wakeMesh) G.wakeMesh.userData.noChunk = true; // 航跡は毎フレーム�
 // 見た目の計算（シェーダー）の準備を、読み込み中の幕の後ろで済ませる。途中で初めて出てくる物（季節の景物・花火など）の分も
 // まとめて準備し、湖に出た直後や季節・天気が変わったときに一瞬止まらないようにする
 //（映り込みは本描画と同じシェーダーで描く。水面より下は投影で切る → 52-frame-render.js）
+initBoatLights(); // 舟の灯りの光源（19-boats.js）：数を決めて先に置き、ここで描き方を用意しておく
 {
   const hidden = [];
   scene.traverse((o) => {
@@ -375,3 +388,33 @@ if (!G.tFix && !/[?&]debug/.test(location.search)) resumeLake(); // 画質を変
 window.__ready = true; // 読み込みが終わった（これより後の誤りでは、描けない幕を出さない。src/shell.html）
 requestAnimationFrame(frame);
 requestAnimationFrame(() => (document.getElementById("veil").style.opacity = 0));
+// 後から作る物（LATE。00-head.js）：読み込みの後、手の空いたときに1つずつ作り、描き方と画像も先に用意しておく。
+// 初めて画面に出るコマで、描き方の用意のために一瞬止まらないように（読み込みの後なので、配置の乱数には響かない）
+{
+  const idle = window.requestIdleCallback ? (f) => requestIdleCallback(f, { timeout: 5000 }) : (f) => setTimeout(f, 300);
+  const next = () => {
+    const fn = LATE.shift();
+    if (!fn) return;
+    idle(async () => {
+      try {
+        const objs = fn() || [];
+        const rt = new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType }), // 本描画と同じ描く先で用意する
+          ps = [];
+        renderer.setRenderTarget(rt);
+        for (const o of objs) {
+          ps.push(renderer.compileAsync(o, camera, scene));
+          o.traverse((q) => {
+            for (const m of [].concat(q.material || [])) for (const k in m) if (m[k] && m[k].isTexture) renderer.initTexture(m[k]);
+          });
+        }
+        renderer.setRenderTarget(null);
+        await Promise.all(ps);
+        rt.dispose();
+      } catch (e) {
+        console.error("[LATE]", e);
+      }
+      next();
+    });
+  };
+  setTimeout(next, 1500);
+}

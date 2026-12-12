@@ -5,7 +5,7 @@
 部品は番号順に1つのモジュールとしてつながる。後ろの部品で作る名前は、前の部品の「読み込み時に動く処理」からは使えない（関数の中や毎フレームの処理からは使える）。
 
 ## 00-head.js
-- 作る：`CHUNK`、`FRAME_HOOKS`、`G`、`GLSL_NOISE`、`LEAFTX`、`NEAR_TREE_MAT`、`PLACE_LOG`、`TRUE_RANDOM`、`chunkCenter`、`chunkOf`、`chunkify`、`lazyMatrix`、`mergeStatic`、`mkLeaf`、`onFrame`、`placeLog`、`uploadTo`
+- 作る：`CHUNK`、`FRAME_HOOKS`、`G`、`GLSL_NOISE`、`LATE`、`LEAFTX`、`NEAR_TREE_MAT`、`PLACE_LOG`、`TRUE_RANDOM`、`chunkCenter`、`chunkOf`、`chunkify`、`lazyMatrix`、`mergeStatic`、`mkLeaf`、`onFrame`、`placeLog`、`uploadTo`
 - 使う：
   - 01-settings.js（後ろの部品・要注意）：`S`
   - 20-villages-layout.js（後ろの部品・関数なので可）：`cvTex`
@@ -206,7 +206,7 @@
   - 20-villages-layout.js（後ろの部品・関数なので可）：`cvTex`
 
 ## 19-boats.js
-- 作る：`FISH`、`MinHeap`、`P`、`PN`、`PORT`、`PORT_LL`、`PORT_SITES`、`ROUTES`、`ROUTE_OFF`、`WAKE_M`、`WAKE_N`、`WP`、`W_SENSE`、`astar`、`boatMeshes`、`boatState`、`clearLine`、`fishPorts`、`flash`、`makeBoat`、`nearestIn`、`nextFlash`、`pPos`、`portLamps`、`precipGeo`、`rainMesh`、`routePos`、`sPos`、`snowGeo`、`snowMesh`、`updateBoats`、`updatePrecip`、`wake`、`wakeBob`、`wakeI`、`wakeP`
+- 作る：`BOAT_LIGHTS`、`FISH`、`MinHeap`、`P`、`PN`、`PORT`、`PORT_LL`、`PORT_SITES`、`ROUTES`、`ROUTE_OFF`、`WAKE_M`、`WAKE_N`、`WP`、`W_SENSE`、`astar`、`boatFree`、`boatLights`、`boatMeshes`、`boatState`、`clearLine`、`fishPorts`、`flash`、`initBoatLights`、`makeBoat`、`nearestIn`、`nextFlash`、`pPos`、`portLamps`、`precipGeo`、`rainMesh`、`routePos`、`sPos`、`snowGeo`、`snowMesh`、`updateBoats`、`updatePrecip`、`wake`、`wakeBob`、`wakeI`、`wakeP`
 - 使う：
   - 00-head.js：`mergeStatic`、`placeLog`、`uploadTo`
   - 01-settings.js：`LAKE`、`S`
@@ -565,7 +565,7 @@
 ## 38d-balloons.js
 - 作る：（なし）
 - 使う：
-  - 00-head.js：`G`、`onFrame`、`uploadTo`
+  - 00-head.js：`G`、`LATE`、`onFrame`、`uploadTo`
   - 01-settings.js：`Q`、`S`
   - 02-season.js：`LOOK`
   - 03-coords.js：`ll`
@@ -772,7 +772,7 @@
 ## 43h-reed-lanterns.js
 - 作る：（なし）
 - 使う：
-  - 00-head.js：`G`、`onFrame`、`placeLog`
+  - 00-head.js：`G`、`LATE`、`onFrame`、`placeLog`
   - 01-settings.js：`S`
   - 02-season.js：`LOOK`
   - 03-coords.js：`ll`
@@ -1041,9 +1041,9 @@
   - 18-buildings-3-build.js：`house`
 
 ## 53-frame.js
-- 作る：`PACE`、`SLOW`、`frame`、`slowLog`
+- 作る：`FRAME_ERR`、`PACE`、`SLOW`、`frame`、`frameErr`、`frameStep`、`slowLog`
 - 使う：
-  - 00-head.js：`FRAME_HOOKS`、`G`、`PLACE_LOG`、`TRUE_RANDOM`、`chunkCenter`、`chunkify`
+  - 00-head.js：`FRAME_HOOKS`、`G`、`LATE`、`PLACE_LOG`、`TRUE_RANDOM`、`chunkCenter`、`chunkify`
   - 01-settings.js：`Q`、`S`
   - 03-coords.js：`ll`
   - 04-clock.js：`MO`、`PH`、`clock`
@@ -1058,7 +1058,7 @@
   - 16-terrain-2-mesh.js：`terr`
   - 16-terrain-3-isles.js：`isleH`
   - 18-buildings-3-build.js：`CUST`、`buildHouse`、`house`、`reedMask`
-  - 19-boats.js：`boatState`、`updateBoats`
+  - 19-boats.js：`boatState`、`initBoatLights`、`updateBoats`
   - 20-villages-layout.js：`groundH`、`houses`、`landY`、`terrainAt`
   - 21-villages-walls-roofs.js：`TOWN_SW`、`townU`
   - 28-map.js：`drawFar`

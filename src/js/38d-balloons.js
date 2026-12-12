@@ -117,6 +117,12 @@
     s.start(now, Math.random() * 2);
     s.stop(now + 4);
   }
+  // 読み込みの後、手の空いたときに作っておく（初めて飛ぶ朝に止まらないように。53-frame.js）
+  LATE.push(() => {
+    if (!LOOK.show.balloons) return [];
+    if (!B_) build();
+    return [B_.envI, B_.bskI, B_.glow];
+  });
   const ease = (u) => u * u * (3 - 2 * u);
   onFrame(151, (f) => {
     const c = f.c,

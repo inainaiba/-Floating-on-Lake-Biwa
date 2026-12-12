@@ -101,6 +101,12 @@
     scene.add(glow);
     L = { tube: inst(tubeG, tubes), cone: inst(coneG, cones), glow, col, mat, ON: new THREE.Color(1.0, 0.62, 0.3) };
   }
+  // 読み込みの後、手の空いたときに作っておく（初めて灯る夜に止まらないように。53-frame.js）
+  LATE.push(() => {
+    if (!LOOK.show.reedLanterns || !spots.length) return [];
+    if (!L) build();
+    return [L.tube, L.cone, L.glow];
+  });
   const inSeason = (mo) => {
     const [a, b] = LOOK.months.reedLanterns;
     return a <= b ? mo >= a && mo <= b : mo >= a || mo <= b;

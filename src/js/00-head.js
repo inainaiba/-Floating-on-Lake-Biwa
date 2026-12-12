@@ -16,6 +16,9 @@ Math.random = (() => {
 // 関数は f = { dt, t, c, day, W, wxNow }（経った秒・動きの時刻・時計・昼の明るさ・風・今の天気）を受け取る。
 // 部品を足し引きしても 53-frame.js を書き換えずに済む。順番は、ほかの部品の動きを使う部品を後にするためのもの
 const FRAME_HOOKS = [];
+// 後から作る物：読み込みの間には作らず（配置の乱数の順番を変えないため）、読み込みの後に 53-frame.js が手の空いたときに作る。
+// 関数を入れておく（作った物の一覧を返す。53-frame.js がその描き方を先に用意する）
+const LATE = [];
 function onFrame(order, fn) {
   FRAME_HOOKS.push([order, fn]);
   FRAME_HOOKS.sort((a, b) => a[0] - b[0]);
