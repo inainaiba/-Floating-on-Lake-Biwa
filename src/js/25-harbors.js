@@ -19,27 +19,29 @@
       vy = ux,
       W = 300 + R() * 200,
       D = 250 + R() * 150,
-      o = [p[0], p[1]];
-    walls_.push([
+      o = [p[0], p[1]],
+      // 竹生島には防波堤の囲いがない（岸壁と浮き桟橋だけ。41b-chikubu-port.js）。乱数の進みは他の港とそろえる
+      cp = p === PORT_SITES[1];
+    if (!cp) walls_.push([
       o[0] + (vx * W) / 2,
       o[1] + (vy * W) / 2,
       o[0] + (vx * W) / 2 + ux * D,
       o[1] + (vy * W) / 2 + uy * D,
     ]);
-    walls_.push([
+    if (!cp) walls_.push([
       o[0] + (vx * W) / 2 + ux * D,
       o[1] + (vy * W) / 2 + uy * D,
       o[0] - vx * W * 0.15 + ux * D,
       o[1] - vy * W * 0.15 + uy * D,
     ]);
-    walls_.push([
+    if (!cp) walls_.push([
       o[0] - (vx * W) / 2,
       o[1] - (vy * W) / 2,
       o[0] - (vx * W) / 2 + ux * D * 0.55,
       o[1] - (vy * W) / 2 + uy * D * 0.55,
     ]);
     for (let k = 0; k < 6 + Math.floor(R() * 8); k++)
-      boats_.push([
+      (cp ? [] : boats_).push([
         o[0] + vx * (R() - 0.5) * W * 0.8 + ux * (30 + R() * D * 0.6),
         o[1] + vy * (R() - 0.5) * W * 0.8 + uy * (30 + R() * D * 0.6),
         a + (R() < 0.5 ? 0 : Math.PI),

@@ -14,7 +14,7 @@ G.isl = (() => {
         for (let k = 0; k < 2; k++) {
           const a = R() * 6.28,
             r = R() * 10;
-          if (!okiZone(x, y)) rk.push([x + Math.cos(a) * r, y + Math.sin(a) * r, 0.6 + R() * 1.1]);
+          if (!okiZone(x, y) && Math.hypot(x - PORT_SITES[1][0], y - PORT_SITES[1][1]) > 160) rk.push([x + Math.cos(a) * r, y + Math.sin(a) * r, 0.6 + R() * 1.1]);
         }
       }
     }
@@ -30,15 +30,22 @@ G.isl = (() => {
     for (let i = 0; i < poly.length - 1; i++) area += poly[i][0] * poly[i + 1][1] - poly[i + 1][0] * poly[i][1];
     // 島は岸から山の上まで木に覆われている（沖島・竹生島の写真のように、地肌がほとんど見えない）
     const NT = Math.min(MOBILE ? 2500 : 8000, Math.max(400, Math.abs(area) / 2 / 110));
-    for (let k = 0; k < NT; k++) {
-      const p = poly[Math.floor(R() * poly.length)],
-        u = Math.sqrt(R()) * 0.97,
-        x = cx + (p[0] - cx) * u,
-        y = cy + (p[1] - cy) * u;
+    // 島の外接長方形の中から一様に選び、輪郭の内側だけ使う（輪郭の頂点の多い側に偏らないように）
+    let bx0 = 1e9,
+      by0 = 1e9,
+      bx1 = -1e9,
+      by1 = -1e9;
+    for (const [x, y] of poly) (bx0 = Math.min(bx0, x)), (by0 = Math.min(by0, y)), (bx1 = Math.max(bx1, x)), (by1 = Math.max(by1, y));
+    for (let k = 0, got = 0; k < NT * 4 && got < NT; k++) {
+      const x = bx0 + (bx1 - bx0) * R(),
+        y = by0 + (by1 - by0) * R();
+      if (!inPoly(x, y, poly)) continue;
+      got++;
       if (inLake(x, y)) continue;
       const gy = isleH(x, y);
       if (gy === null) continue;
-      if (okiZone(x, y) && gy < 3) continue; // 沖島の集落の平地（家並みと岸の道）には木を立てない。木は家の裏の山から
+      if (okiZone(x, y) && gy < 3) continue;
+      if (Math.hypot(x - PORT_SITES[1][0], y - PORT_SITES[1][1]) < 45) continue; // 竹生島の港の岸壁と石段（41b-chikubu-port.js）の上には木を立てない // 沖島の集落の平地（家並みと岸の道）には木を立てない。木は家の裏の山から
       tr.push([x, y, gy - 0.3, 0.8 + R() * 0.6, R()]);
     }
   }

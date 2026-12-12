@@ -652,6 +652,18 @@
   - 16-terrain-3-isles.js：`ISLES`、`isleH`、`okiZone`
   - 17-trees.js：`cardForest`
   - 18-buildings-0-common.js：`gable`
+  - 19-boats.js：`PORT_SITES`
+
+## 41b-chikubu-port.js
+- 作る：（なし）
+- 使う：
+  - 00-head.js：`G`、`mergeStatic`、`placeLog`
+  - 01-settings.js：`S`
+  - 07-depth.js：`depth`
+  - 10-start.js：`rndFor`
+  - 12-renderer.js：`QUALITY`、`scene`
+  - 18-buildings-0-common.js：`gable`
+  - 19-boats.js：`PORT_SITES`
 
 ## 42-ambience.js
 - 作る：`IDLE`、`idleLook`
@@ -1226,6 +1238,7 @@
 - `G.camFix`：53-frame.js
 - `G.camera`：53-frame.js
 - `G.cards`：17-trees.js
+- `G.chikubuPort`：41b-chikubu-port.js
 - `G.chunks`：00-head.js
 - `G.cinCheck`：44c-halls-2-cinema.js
 - `G.cinParts`：44c-halls-2-cinema.js
