@@ -73,7 +73,7 @@
     }
     // 松の梢の息づき：全体の風（30-audio.js）とは別の周期で、ゆっくり満ち引きする
     const gust = Math.max(0, 0.5 + 0.45 * Math.sin(now * 0.19) * Math.sin(now * 0.077 + 1.3) + 0.2 * Math.sin(now * 0.43 + 2.1));
-    PS.gn.gain.setTargetAtTime(want * 0.035 * (0.3 + 0.7 * gust) * (1 - 0.6 * (SND.quiet || 0)), now, 1.5);
+    PS.gn.gain.setTargetAtTime(want * 0.028 * (0.3 + 0.7 * gust) * (1 - 0.6 * (SND.quiet || 0)), now, 1.5);
     PS.lo.frequency.setTargetAtTime(850 + 500 * ws * gust, now, 1.5);
     PS.hi.frequency.setTargetAtTime(2800 + 900 * ws * gust, now, 1.5);
     PS.pn.pan.setTargetAtTime(panV(px, pz) * 0.6, now, 0.5);
