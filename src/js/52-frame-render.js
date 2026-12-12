@@ -333,29 +333,33 @@ gl_FragColor=vec4(b/w*1.6,1.);}`,
     G.shTick = (G.shTick || 0) + 1;
     if (G.shTick % every === 0) renderer.shadowMap.needsUpdate = true;
   }
-  // 立体的な入道雲を、半分の解像度で先に描く（13-sky-dome.js の G.skyCu）。入道雲のない空では描かない
+  // 立体的な入道雲のパノラマ（13-sky-dome.js の G.skyCu）：毎コマ、縦の短冊をひとつずつ描き直す（一回りで全体が新しくなる）。
+  // 時刻が飛んだとき・雲の量や日の向きが急に変わったとき・雲が出はじめたときは、全体を描き直す。入道雲のない空では描かない
   if (G.skyCu) {
-    const on = skyU.uCu.value > 0.01 && skyDome.visible;
+    const K = G.skyCu,
+      on = skyU.uCu.value > 0.01 && skyDome.visible;
     skyU.uCuOn.value = on ? 1 : 0;
     if (on) {
-      const K = G.skyCu,
-        w2 = Math.max(1, G.rt.width >> 1),
-        h2 = Math.max(1, G.rt.height >> 1);
-      if (K.rt.width !== w2 || K.rt.height !== h2) K.rt.setSize(w2, h2);
-      K.mesh.position.copy(skyDome.position);
-      const cc = renderer.getClearColor(G._cc2 || (G._cc2 = new THREE.Color())),
-        ca = renderer.getClearAlpha();
-      renderer.setClearColor(0, 0);
-      renderer.setRenderTarget(K.rt);
-      renderer.clear();
-      const nu = renderer.shadowMap.needsUpdate; // 影の描き直しは本描画で（雲の画面では使わない）
+      const sd = skyU.uSunD.value,
+        sig = [skyU.uT.value, skyU.uCu.value, sd.x, sd.y, sd.z, skyU.uDark.value],
+        o = K.sig,
+        full = !o || Math.abs(sig[0] - o[0]) > 2 || Math.abs(sig[1] - o[1]) > 0.02 || Math.abs(sig[2] - o[2]) + Math.abs(sig[3] - o[3]) + Math.abs(sig[4] - o[4]) > 0.01 || Math.abs(sig[5] - o[5]) > 0.02;
+      K.sig = sig;
+      const rt = K.rt;
+      if (full) rt.scissorTest = false;
+      else {
+        const w = Math.ceil(K.PW / K.NS);
+        rt.scissor.set(K.k * w, 0, w, K.PH);
+        rt.scissorTest = true;
+        K.k = (K.k + 1) % K.NS;
+      }
+      const nu = renderer.shadowMap.needsUpdate; // 影の描き直しは本描画で（雲の画では使わない）
       renderer.shadowMap.needsUpdate = false;
-      renderer.render(K.scene, camera);
+      renderer.setRenderTarget(rt);
+      renderer.render(K.scene, G.gc);
       renderer.shadowMap.needsUpdate = nu;
-      renderer.setClearColor(cc, ca);
-      skyU.tCu.value = K.rt.texture;
-      skyU.uCuRes.value.set(1 / G.rt.width, 1 / G.rt.height);
-    }
+      rt.scissorTest = false;
+    } else K.sig = null; // 次に雲が出たときは全体を描き直す
   }
   renderer.setRenderTarget(G.rt);
   upd();

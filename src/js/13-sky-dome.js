@@ -18,9 +18,8 @@ const skyU = {
   uStar: { value: 1 },
   uShaft: { value: 0 },
   uSnowCap: { value: 0 },
-  // 立体的な入道雲は、半分の解像度の別の画面に描いて（G.skyCu）、ここで重ねる。tCu：その画面、uCuRes：本描画の画面の1画素の大きさ、uCuOn：重ねるか
+  // 立体的な入道雲は、空全体のパノラマの画に描きためて（G.skyCu）、ここで重ねる。tCu：そのパノラマ、uCuOn：重ねるか
   tCu: { value: null },
-  uCuRes: { value: new THREE.Vector2(1, 1) },
   uCuOn: { value: 0 },
   uMet: { value: new THREE.Vector4(0, 0, 0, 0) },
   uCon: { value: new THREE.Vector4(0, 0, 0, 0) },
@@ -38,7 +37,7 @@ const skyU = {
 const SKY_FS_HEAD = `uniform vec3 uTop,uHor,uSunD,uSunC2;
 uniform float uT,uCloud,uDark,uCu,uMp,uCi,uRay,uLt,uRb,uStar,uHzS,uShaft,uSnowCap;uniform vec4 uMet;uniform vec4 uCon;uniform float uVenus;uniform float uMw;uniform float uMwA;uniform vec3 uMoonD;uniform float uVeil,uWin;uniform vec3 uCity;uniform float uMoonL;
 uniform vec3 uLd;
-uniform sampler2D tCu;uniform vec2 uCuRes;uniform float uCuOn;
+uniform sampler2D tCu;uniform float uCuOn;
 varying vec3 vD;
 ${GLSL_NOISE}
  `;
@@ -96,17 +95,23 @@ c=mix(c,cu,m_*uCu);
 }
 `;
 // 立体的な入道雲：空の中の雲の層（高さ1〜2.6）を視線に沿って何段か進み、雲の濃さと、
-// 太陽へ向けた数段で光の届き方を求めて重ねる。段数は画質で変える（QUALITY.cloudSteps）
+// 太陽へ向けた数段で光の届き方を求めて重ねる。歩幅は画質で変える（QUALITY.cloudSteps：多いほど細かく）。
+// 歩幅をそろえるので、地平近くの遠い雲（雲の層の中を長く進む）ほど段が多い。粗い歩幅では薄い縁をまたいでしまい、点や縞に見えるため
+const CU_HI = QUALITY.cloudSteps >= 32,
+  CU_PW = CU_HI ? 3072 : 2048, // 雲のパノラマの幅（一周。下の G.skyCu）
+  CU_MAX = CU_HI ? 80 : 60, // 段の上限（地平近く）
+  CU_MIN = CU_HI ? 24 : 16; // 段の下限（天頂近く）
 const SKY_FS_CUMULUS_VOL = `if(uCu>.01&&vD.y>.012){
-const int CS=${Math.max(1, QUALITY.cloudSteps)};
+const int CSMAX=${CU_MAX};
 float H0=1.,H1=4.2,t0=H0/vD.y,t1=min(H1/vD.y,t0+20.);/* 雲の層を厚く：遠くの雲も高く立ち上がって見える */
+int CS=int(clamp(ceil((t1-t0)/${CU_HI ? "0.25" : "0.35"}),${CU_MIN}.,float(CSMAX)));
 float dtt=(t1-t0)/float(CS),T=1.;vec3 acc=vec3(0.);
 float cov=1.-uCu*.55;
 vec2 wnd=vec2(uT*.004,uT*.0015);
 vec3 sD=normalize(vec3(uSunD.x,max(uSunD.y,.03),uSunD.z));
 float jit=fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))));/* 画面の位置から決まる細かいずらし（縞を消し、ざらつきも目立たない） */
 vec3 sunCol=mix(vec3(1.,.62,.42),vec3(1.,.97,.92),smoothstep(.0,.35,uSunD.y))*smoothstep(-.12,.02,uSunD.y)*(1.-uDark*.7);
-for(int i=0;i<CS;i++){
+for(int i=0;i<CSMAX;i++){if(i>=CS)break;
  float tt=t0+dtt*(float(i)+jit);vec3 p=vD*tt;
  float hy=(p.y-H0)/(H1-H0);vec2 q=p.xz*.18+wnd;
  q+=vec2(nzN(q*1.3+7.),nzN(q*1.3+1.7))*.35;
@@ -121,7 +126,7 @@ for(int i=0;i<CS;i++){
  float Ls=exp(-ld*1.2),pw=1.-exp(-d*5.);
  vec3 amb=mix(uHor*.85,uTop*1.15+.06,hy)*(1.-uDark*.6);
  vec3 col=sunCol*Ls*pw*1.7+amb*(.3+.7*smoothstep(.0,.6,hy));/* 底は暗く、日の当たる頭は明るく */
- float a=d*dtt*4.;acc+=T*col*a;T*=exp(-a);
+ float a=d*dtt*16.;acc+=T*col*a;T*=exp(-a);/* 雲は光をよく遮る：見えるのは表面に近い明るい所（細かい歩幅でも灰色に沈まない） */
  if(T<.03)break;
 }
 float fade=smoothstep(.012,.07,vD.y)*smoothstep(70.,22.,t0);
@@ -129,10 +134,11 @@ c=mix(c,acc/max(1.-T,1e-3),(1.-T)*fade*min(1.,uCu*1.6));
 }
 `;
 // 画質で、立体的な雲かこれまでの雲かを選ぶ
-// 立体的な雲は重い（画面の点ごとに何段も進む）ので、半分の解像度の画面に描いて重ねる。雲の輪郭はやわらかく、見分けはつかない。
+// 立体的な雲は重い（画面の点ごとに何段も進む）。雲は見る向きと時刻だけで決まる（カメラがどこにいても同じ）ので、
+// 空全体を「向きのパノラマ」（横：方位、縦：地平から天頂までの高さ）の画に描きためて、ここではその向きの所を読む（下の G.skyCu）。
 // 星・月・太陽・巻雲などは、これまでどおり元の細かさで描く
 const SKY_FS_CUMULUS =
-  QUALITY.cloudSteps > 0 ? `if(uCuOn>.5){vec4 q_=texture2D(tCu,gl_FragCoord.xy*uCuRes);c=mix(c,q_.rgb,q_.a);}` : SKY_FS_CUMULUS_FLAT;
+  QUALITY.cloudSteps > 0 ? `if(uCuOn>.5&&vD.y>.005){vec2 u_=vec2(atan(vD.z,vD.x)*.1591549+.5,asin(min(vD.y,1.))*.6366198),e_=vec2(.5/${CU_PW}.,.5/${CU_PW / 4}.);vec4 q_=(texture2D(tCu,u_+e_)+texture2D(tCu,u_-e_)+texture2D(tCu,u_+vec2(e_.x,-e_.y))+texture2D(tCu,u_+vec2(-e_.x,e_.y)))*.25;c=mix(c,q_.rgb,q_.a);}` : SKY_FS_CUMULUS_FLAT;
 // 光芒：反薄明光線・薄明光線・稲光
 const SKY_FS_RAYS = ` // 反薄明光線：夕方、太陽の反対側の空へ影の筋が集まる
  {float lw2=smoothstep(.18,.0,abs(uSunD.y+.02))*(1.-uDark)*clamp(uCu*1.5+uCloud*.6,0.,1.);if(lw2>.01){vec3 an_=-uSunD;vec3 sp2=normalize(vD-an_*dot(vD,an_));float a2=atan(dot(sp2,normalize(cross(an_,vec3(0.,1.,0.)))),sp2.y);float st2=smoothstep(.45,.75,nzF5(vec2(a2*7.,uT*.008)));c=mix(c,c*vec3(.8,.78,.88),st2*lw2*.35*smoothstep(.0,.08,vD.y)*smoothstep(.7,.1,vD.y));}}
@@ -226,28 +232,36 @@ gl_FragColor=vec4(c,1.);
 skyDome.renderOrder = 50; // 山・水・建物（透けない物）のあとに描く：それらに隠れる画素では、空の色の計算（重い）をしない
 skyDome.frustumCulled = false;
 scene.add(skyDome);
-// 立体的な入道雲だけの画面（半分の解像度）：雲の色と濃さ（a）を書く。52-frame-render.js が本描画の前に描く
+// 立体的な入道雲のパノラマ：横は方位（一周）、縦は地平（0）から天頂（1）までの高さ。雲の色と濃さ（a）を書く。
+// 毎コマ描き直すのは縦の短冊ひとつだけ（52-frame-render.js）。画面の大きさによらず重さが一定で、
+// 浮いた分で、地平近くの遠い雲の段を増やす（粗い段のせいで点の格子に見えないように。上の SKY_FS_CUMULUS_VOL）
 if (QUALITY.cloudSteps > 0) {
   const fin = "c=mix(c,acc/max(1.-T,1e-3),(1.-T)*fade*min(1.,uCu*1.6));";
   if (!SKY_FS_CUMULUS_VOL.includes(fin)) throw new Error("sky cumulus");
+  const hi = QUALITY.cloudSteps >= 32,
+    PW = CU_PW, // パノラマの幅（一周）
+    PH = PW / 4, // 高さ（地平から天頂まで。横と同じ角度の細かさ）
+    NS = 16; // 何コマで一回りするか
   const mat = new THREE.ShaderMaterial({
     uniforms: skyU,
-    side: THREE.BackSide,
     depthWrite: false,
     depthTest: false,
     fog: false,
-    transparent: false,
-    vertexShader: skyDome.material.vertexShader,
-    fragmentShader: `${SKY_FS_HEAD}void main(){vec3 cuC=vec3(0.);float cuA=0.;
-${SKY_FS_CUMULUS_VOL.replace(fin, "cuC=acc/max(1.-T,1e-3);cuA=(1.-T)*fade*min(1.,uCu*1.6);")}
+    vertexShader: `varying vec2 vUv;void main(){vUv=uv;gl_Position=vec4(position.xy,0.,1.);}`,
+    fragmentShader: `${SKY_FS_HEAD.replace("varying vec3 vD;", "varying vec2 vUv;vec3 vD;")}void main(){
+float az=(vUv.x-.5)*6.2831853,el=vUv.y*1.5707963;vD=vec3(cos(el)*cos(az),sin(el),cos(el)*sin(az));
+vec3 cuC=vec3(0.);float cuA=0.;
+${SKY_FS_CUMULUS_VOL.replace(fin, "cuC=mix(acc/max(1.-T,1e-3),uHor,smoothstep(12.,60.,t0)*.5);cuA=(1.-T)*fade*min(1.,uCu*1.6);/* 遠い雲ほど地平の霞に溶ける */")}
 gl_FragColor=vec4(cuC,cuA);
 }`,
   });
-  const mesh = new THREE.Mesh(skyDome.geometry, mat);
+  const mesh = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), mat);
   mesh.frustumCulled = false;
   const sc = new THREE.Scene();
   sc.add(mesh);
-  G.skyCu = { scene: sc, mesh, rt: new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType, depthBuffer: false }) };
+  const rt = new THREE.WebGLRenderTarget(PW, PH, { type: THREE.HalfFloatType, depthBuffer: false, wrapS: THREE.RepeatWrapping, generateMipmaps: false });
+  skyU.tCu.value = rt.texture;
+  G.skyCu = { scene: sc, rt, PW, PH, NS, k: 0, sig: null };
 }
 const hemi = new THREE.HemisphereLight(0xcfe3f0, 0x46523a, 0.9);
 scene.add(hemi);

@@ -114,7 +114,8 @@ diffuseColor.rgb=mix(diffuseColor.rgb,mix(mix(vec3(.62,.22,.07),vec3(.78,.5,.1),
 const TERR_FS_WINTER = `// 冬枯れと雪
 diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*vec3(1.05,.92,.75),uWin);
 diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.9,.92,.94)*(.85+.15*mic),uSL*(1.-smoothstep(.55,.9,slope))*smoothstep(.3,1.2,vH));
-diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.93,.94,.96),uSnow*smoothstep(${(600 * S * VEX).toFixed(2)},${(800 * S * VEX).toFixed(2)},vH+(fract(sin(dot(floor(vXZ*.6),vec2(3.,7.)))*91.)-.5)*${(120 * S * VEX).toFixed(2)}));
+float snw_=uSnow*smoothstep(${(600 * S * VEX).toFixed(2)},${(800 * S * VEX).toFixed(2)},vH+(fract(sin(dot(floor(vXZ*.6),vec2(3.,7.)))*91.)-.5)*${(120 * S * VEX).toFixed(2)});
+diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.93,.94,.96),snw_);
 `;
 // 遠くの霞・雲の影・朝夕の山の縁の光
 // 山肌の季節のむら（控えめに）：4月は斜面に点々と山桜の淡い桃色、5〜6月は新緑の明るい黄緑の濃淡、
@@ -142,6 +143,16 @@ diffuseColor.rgb*=1.+.12*hz;
 }`;
 // 夜の山並み（霧をかけた後の色に重ねる。夜は光が弱く、色を変えても暗さに埋もれるため）：
 // 月に向いた斜面に青白い光の縁、遠い稜線ほど夜空の地平の色に近づけて、重なる山を見分けられるように
+// 比良の暮雪：冬の朝夕、日が低くなって山が影に沈んでも、山の上の雪は空の明かりを映して淡く浮かぶ
+// （陰は青み、日を向いた所はほのかな薔薇色）。明るさの計算のあと、遠さの霞（fog）の前に
+const TERR_FS_BOSETSU = `if(uSnow>0.){float tw_=smoothstep(.3,.04,uSunT.y)*smoothstep(-.16,-.03,uSunT.y);
+ // 遠い山では、雪のまだら（1画素ほどの升）はちらつくので、大きめの形に：尾根や谷に沿ってうねる雪の線と、雪原と林のむら
+ float sl_=vH+(nzN(vXZ*.02)-.5)*${(220 * S * VEX).toFixed(2)};
+ float m_=mix(snw_,uSnow*smoothstep(${(600 * S * VEX).toFixed(2)},${(740 * S * VEX).toFixed(2)},sl_)*(.45+.55*smoothstep(.3,.7,nzN(vXZ*.045+3.7))),smoothstep(150.,500.,length(cameraPosition.xz-vXZ)));
+ if(tw_*m_>0.){vec2 sd_=normalize(uSunT.xz+1e-4);float fc_=pow(max(dot(normalize(nrm.xz+1e-4),sd_),0.),2.)*smoothstep(.05,.5,1.-nrm.y)*smoothstep(-.12,0.,uSunT.y);
+ vec3 sn_=linearToOutputTexel(vec4(uHaze*mix(vec3(.95,1.,1.12),vec3(1.25,.95,1.),fc_)*.9,1.)).rgb;
+ gl_FragColor.rgb=mix(gl_FragColor.rgb,max(gl_FragColor.rgb,sn_),m_*tw_*${glf(LOOK.bosetsu)});}}
+`;
 const TERR_FS_NIGHT = `if(uNt>0.){float dn_=length(cameraPosition.xz-vXZ);vec2 md=normalize(uMoonT.xz+1e-4);
  float fm=pow(max(dot(normalize(nrm.xz+1e-4),md),0.),2.)*smoothstep(.05,.5,1.-nrm.y)*smoothstep(40.,180.,vH);
  vec3 hz_=linearToOutputTexel(vec4(uHaze*(1.15+.6*uMoonL),1.)).rgb;
