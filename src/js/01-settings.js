@@ -1,6 +1,6 @@
 /* ---------- 設定（試作用の調整値：URLの ?scale=10&speed=20 で変更） ---------- */
 const Q = new URLSearchParams(location.search);
-const S = 1 / (+Q.get("scale") || 5); // 湖の縮尺（長さ）
+const S = 1 / (+Q.get("scale") || 4); // 湖の縮尺（長さ。1/4。2026年12月に1/5から変えた）
 const SPEED = +Q.get("speed") || 28; // 流れの速さの倍率（縮尺とは別）
 // 見る人の設定（31b-settings.js の画面で変える。この端末に保存）：画質 q（auto|high|mid|low）・音量 vol・動きを抑える calm・文字 lang（both|ja|en）
 const CFG = (() => {

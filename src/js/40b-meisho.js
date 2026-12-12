@@ -531,12 +531,12 @@ G.meisho = (() => {
     root,
     // 夜の彦根城：白壁と石垣が灯りに浮かぶ
     update(day) {
-      // 9km（作品の中で1800）より遠い名所は描かない（霞に溶けて見えず、描画の回数だけが増えるため）
+      // 作品の中で1800（実寸で約7km）より遠い名所は描かない（霞に溶けて見えず、描画の回数だけが増えるため）
       const cp = camera.position;
       for (const g of root.children) {
         const d = Math.hypot(g.userData.c[0] - cp.x, g.userData.c[1] - cp.z);
         g.visible = d < 1800;
-        for (const o of g.userData.near) o.visible = d < 700; // 商業施設の駐車場と車（約3.5kmより遠いと見分けられない）
+        for (const o of g.userData.near) o.visible = d < 700; // 商業施設の駐車場と車（作品の中で700、実寸で約3kmより遠いと見分けられない）
       }
       const k = Math.min(1, Math.max(0, (0.2 - day) / 0.12));
       castleWall.emissive.copy(NIGHT).multiplyScalar(0.55 * k);
