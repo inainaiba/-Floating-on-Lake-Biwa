@@ -46,7 +46,14 @@ G.city = (() => {
       const t = Math.max(0, Math.min(1, ((x - a[0]) * dx + (y - a[1]) * dy) / (dx * dx + dy * dy)));
       return Math.hypot(a[0] + t * dx - x, a[1] + t * dy - y) * S > Math.hypot(w, d) * 0.5 + 7;
     };
-  const onLand = (x, y, w, d) => !inLake(x, y) && !inInner(x, y) && !meishoClear(x, y) && offStreet(x, y, w, d) && distShore(x, y) * S >= Math.hypot(w, d) * 0.5 + 3; // 名所（びわ湖ホールなど）の上には建てない
+  // 川（瀬田川など）の上にかからないか：中心と、まわり8方の建物の縁（2026年12月。それまでは川の上にも建ち、瀬田川の口をふさいでいた）
+  const offRiver = (x, y, w, d) => {
+    const r = (Math.hypot(w, d) * 0.5 + 3) / S;
+    if (inRiver(x, y)) return false;
+    for (let k = 0; k < 8; k++) if (inRiver(x + Math.cos(k * 0.785) * r, y + Math.sin(k * 0.785) * r)) return false;
+    return true;
+  };
+  const onLand = (x, y, w, d) => !inLake(x, y) && !inInner(x, y) && !meishoClear(x, y) && offStreet(x, y, w, d) && distShore(x, y) * S >= Math.hypot(w, d) * 0.5 + 3 && offRiver(x, y, w, d); // 名所（びわ湖ホールなど）の上には建てない
   // 湖岸の目印：びわ湖大津プリンスホテル（なぎさの湖岸。高さ約133m・38階、細長い楕円の塔）
   {
     let [x, y] = ll(135.8884, 35.0062);

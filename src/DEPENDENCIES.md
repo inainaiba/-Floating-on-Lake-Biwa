@@ -1052,7 +1052,7 @@
   - 03-coords.js：`ll`
   - 03b-meisho-sites.js：`meishoClear`
   - 05-lake.js：`outer`
-  - 06-inner-lakes.js：`inInner`、`inLake`
+  - 06-inner-lakes.js：`inInner`、`inLake`、`inRiver`
   - 07-depth.js：`distShore`
   - 10-start.js：`rnd`
   - 12-renderer.js：`scene`
