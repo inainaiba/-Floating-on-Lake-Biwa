@@ -31,6 +31,7 @@ function updateSkyLight(dt, t, c, W) {
   const sunDirSky = TV[0].copy(AS.sun);
   skyU.uMoonD.value.copy(AS.moon);
   waterU.uMoonD.value.copy(AS.moon);
+  { const k = Math.min(1, Math.max(0, -AS.sun.y / 0.15)); waterU.uMnt.value = k * k * (3 - 2 * k); } // 日が沈んでから、月の照り返しが現れる
   G.sunY = sunDirSky.y;
   G.morning = c.phase < 0.5;
   const sky = skyAt(AS.phaseEff); // 空の色は、実際の太陽の高さに合わせた時刻で

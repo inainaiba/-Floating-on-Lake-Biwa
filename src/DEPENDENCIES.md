@@ -830,6 +830,21 @@
   - 16-terrain-4-reeds.js：`REED_SITES`、`reedPts`
   - 29-controls.js：`isFar`
 
+## 43k-ishiyama.js
+- 作る：（なし）
+- 使う：
+  - 00-head.js：`G`、`onFrame`、`placeLog`
+  - 01-settings.js：`S`
+  - 02-season.js：`LOOK`
+  - 03-coords.js：`ll`
+  - 06-inner-lakes.js：`inLake`
+  - 07-depth.js：`depth`、`distShore`
+  - 12-renderer.js：`scene`
+  - 13-sky-dome.js：`skyU`
+  - 16-terrain-3-isles.js：`isleH`
+  - 18-buildings-3-build.js：`inReeds`
+  - 29-controls.js：`isFar`
+
 ## 44-life.js
 - 作る：（なし）
 - 使う：
@@ -1204,6 +1219,7 @@
 - `G.harb`：25-harbors.js
 - `G.humor`：44c-halls-8-frame.js
 - `G.innerMeshes`：16-terrain-4-reeds.js
+- `G.ishiyama`：43k-ishiyama.js
 - `G.isl`：41-islands.js
 - `G.kaizu`：39-kaizu.js
 - `G.kihan`：43i-kihan.js

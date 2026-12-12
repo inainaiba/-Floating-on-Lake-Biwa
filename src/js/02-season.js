@@ -107,8 +107,9 @@ const LOOK = {
     reedLanterns: true, // 冬の夜のヨシ灯り（刈ったヨシで編んだ灯籠。43h-reed-lanterns.js）
     balloons: true, // 琵琶湖横断の熱気球（11月の朝。38d-balloons.js）
     kihan: true, // 近江八景「矢橋の帰帆」：夕暮れ、帆を張った丸子船が打出の浜から矢橋へ（43i-kihan.js）
-    voices: true, // 生き物の声：オオヨシキリ・カエル・ヒグラシ・秋の虫（30c-voices.js）
+    voices: true, // 生き物の声：ウグイス・ヒバリ・オオヨシキリ・カエル・ヒグラシ・秋の虫（30c-voices.js）
     swallows: true, // ツバメのねぐら入り：夏の夕方、ヨシ原の上に集まって渦を巻き、日が沈むとヨシの中へ（43j-swallows.js）
+    ishiyama: true, // 近江八景「石山の秋月」：秋の月の明るい夜、石山寺の丘に月見の灯りが並ぶ（43k-ishiyama.js）
   },
   months: {
     petals: 3, // 水に浮かぶ花びら（4月）
@@ -120,5 +121,6 @@ const LOOK = {
     balloons: 10, // 琵琶湖横断の熱気球（11月）
     kihan: [2, 10], // 矢橋の帰帆（3〜11月の晴れた夕方）
     swallows: [6, 7], // ツバメのねぐら入り（7〜8月の晴れた夕方）
+    ishiyama: [8, 9], // 石山の秋月（9〜10月の、月が半分より満ちた晴れた夜）
   },
 };

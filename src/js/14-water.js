@@ -104,6 +104,7 @@ const waterU = {
   uCSh: { value: 1 },
   uCl: { value: 0 },
   uMoonD: { value: new THREE.Vector3(0, 1, 0) },
+  uMnt: { value: 0 }, // 月の照り返しの強さ：日が沈んでからの暗さ（uSun は影のために高さを 0.05 より下げないので、夜の判定には使えない）
   uLead: { value: 0 },
   uTr: { value: Array.from({ length: 40 }, () => new THREE.Vector4(0, 0, 99, 0)) },
   uHL: { value: new THREE.Vector4() },
@@ -141,7 +142,7 @@ uniform float uCalm;
 uniform float uSD;
 uniform float uMist;uniform float uGap;uniform float uLowSun;
 uniform float uMp2;
-uniform float uCSh;uniform float uCl,uLead;uniform vec3 uMoonD;
+uniform float uCSh;uniform float uCl,uLead;uniform vec3 uMoonD;uniform float uMnt;
 ${GLSL_NOISE}
 uniform mat4 uTM;
 uniform float uWy;
@@ -270,7 +271,7 @@ const W_FS_REFLECT = `// ── 反射：空の色・太陽のきらめき・月
 vec3 R=reflect(-V,N);
 float rs=max(dot(R,uSun),0.);
 float mr=max(dot(R,uMoonD),0.)*step(.0,uMoonD.y);/* 月の映り込み（月が地平より上のときだけ） */
-float msp=(.25+.75*(1.-abs(uMp2-.5)*2.))*(pow(mr,300.)*1.4+pow(mr,40.)*.12*step(.75,fract(sin(dot(floor(vP0.xz*4.),vec2(4.1,7.3))+uT2*1.5)*99.)))*smoothstep(.0,-.15,uSun.y);
+float msp=(.25+.75*(1.-abs(uMp2-.5)*2.))*(pow(mr,300.)*1.4+pow(mr,40.)*.12*step(.75,fract(sin(dot(floor(vP0.xz*4.),vec2(4.1,7.3))+uT2*1.5)*99.)))*uMnt;
 float gh=fract(sin(dot(floor(vP0.xz*6.),vec2(4.1,7.3)))*99.);
 /* 日が低いとき、きらめきは太陽の真下へのびる細い道に集まる（手前ほど少し広がる） */
 float az_=dot(normalize(-V.xz+vec2(1e-5)),normalize(uSun.xz+vec2(1e-5)));
