@@ -54,7 +54,7 @@ const P = (k) => PORT[k] || WP[k];
 const ROUTES = [
   {
     path: ["imazu", "chikubu"],
-    trips: 4,
+    trips: 2,
     v: 7,
     kind: "cruise",
     hours: [0.3, 0.72],
@@ -62,7 +62,7 @@ const ROUTES = [
   },
   {
     path: ["nagahama", "chikubu"],
-    trips: 4,
+    trips: 2,
     v: 7,
     kind: "cruise",
     hours: [0.31, 0.73],
@@ -73,7 +73,7 @@ const ROUTES = [
     trips: 1,
     v: 7,
     kind: "cruise",
-    hours: [0.33, 0.7],
+    hours: [0.3, 0.74],
     stop: ["imazu", "chikubu", "nagahama"],
   },
   {
@@ -81,12 +81,12 @@ const ROUTES = [
     trips: 1,
     v: 9,
     kind: "cruise",
-    hours: [0.3, 0.75],
+    hours: [0.26, 0.8],
     stop: ["otsu", "chikubu"],
   },
   {
     path: ["otsu", "yanagasaki", "m1", "s2", "m2", "nionohama", "otsu"],
-    trips: 3,
+    trips: 2,
     v: 4,
     kind: "michigan",
     hours: [0.33, 0.88],
@@ -250,6 +250,20 @@ const FISH = Array.from({ length: 6 }, (_, i) => {
 });
 
 var ROUTE_OFF = [0.05, 0.35, 0.8, 0.65, 0.05];
+G.routes = ROUTES; // 確認用（航路の長さと速さ）
+// 港での向きかえ：停泊のあいだに、ゆっくり半回りする（往復の航路の両端）
+function turnAt(r, local, travel, dwell, loop) {
+  if (loop || dwell <= 0) return null;
+  const sgA = r.segs[0],
+    sgB = r.segs[r.segs.length - 1],
+    hA = Math.atan2(sgA[1][1] - sgA[0][1], sgA[1][0] - sgA[0][0]),
+    hB = Math.atan2(sgB[1][1] - sgB[0][1], sgB[1][0] - sgB[0][0]),
+    ease = (k) => k * k * (3 - 2 * k);
+  if (local >= travel && local < travel + dwell) return hB + Math.PI * ease((local - travel) / dwell);
+  const t2 = 2 * travel + dwell;
+  if (local >= t2) return hA + Math.PI + Math.PI * ease(Math.min(1, (local - t2) / dwell));
+  return null;
+}
 function routePos(ri, dayT) {
   const out = [];
   const r = ROUTES[ri];
@@ -259,7 +273,7 @@ function routePos(ri, dayT) {
       per = span / r.trips,
       local = ((dayT - r.hours[0]) * DAY + (ROUTE_OFF[ri] || 0) * per) % per;
     const loop = r.path[0] === r.path[r.path.length - 1],
-      vv = Math.max(r.v, r.L / (per * (loop ? 0.85 : 0.42))),
+      vv = Math.max(r.v, r.L / (per * (loop ? 0.95 : 0.45))),
       travel = r.L / vv,
       dwell = Math.max(0, (per - 2 * travel) / 2); // 往き→停泊→帰り→停泊
     let s,
@@ -286,7 +300,7 @@ function routePos(ri, dayT) {
       kind: r.kind,
       x: a[0] + (b[0] - a[0]) * u + ox,
       y: a[1] + (b[1] - a[1]) * u + oy,
-      h: Math.atan2((b[1] - a[1]) * dir, (b[0] - a[0]) * dir),
+      h: turnAt(r, local, travel, dwell, loop) ?? Math.atan2((b[1] - a[1]) * dir, (b[0] - a[0]) * dir),
       moving,
       speed: moving ? r.v : 0,
     });
@@ -514,16 +528,25 @@ function updateBoats(boats, dt, t, night) {
     const dx = x - hx,
       dz = z - hz,
       d = Math.hypot(dx, dz);
-    const nx = -Math.sin(b.h),
-      nz = Math.cos(b.h); // 定期船は航路を変えない（避けない）
+    let nx, nz; // 定期船は航路を変えない（避けない）
     const hy = waveH(x, z, t);
+    // 向きは少しずつ変える（経由点での折れも、急には曲がらない）
+    if (m.userData.id !== b.id) (m.userData.id = b.id), (m.userData.h = b.h);
+    {
+      let e = b.h - m.userData.h;
+      e = Math.atan2(Math.sin(e), Math.cos(e));
+      const mx = dt * 0.25;
+      m.userData.h += Math.max(-mx, Math.min(mx, e));
+    }
+    const bh = m.userData.h;
+    (nx = -Math.sin(bh)), (nz = Math.cos(bh));
     m.position.set(x, water.position.y + hy * 0.5, z);
-    m.rotation.set(0, -b.h, 0);
+    m.rotation.set(0, -bh, 0);
     if (m.wheel) m.wheel.rotation.y += dt * (b.moving ? 2 : 0);
     m.bulbs.visible = night;
     if (b.moving && Math.random() < dt * (b.kind === "fish" ? 10 : 40)) {
-      const sx = x - Math.cos(b.h) * (b.kind === "michigan" ? 34 : b.kind === "cruise" ? 17 : 5),
-        sz = z - Math.sin(b.h) * (b.kind === "michigan" ? 34 : 17);
+      const sx = x - Math.cos(bh) * (b.kind === "michigan" ? 34 : b.kind === "cruise" ? 17 : 5),
+        sz = z - Math.sin(bh) * (b.kind === "michigan" ? 34 : 17);
       for (const s of [-1, 1])
         wakeP[wakeI++ % WAKE_N] = {
           x: sx + nx * s * (b.kind === "fish" ? 1 : 3),

@@ -208,7 +208,7 @@
   - 20-villages-layout.js（後ろの部品・関数なので可）：`cvTex`
 
 ## 19-boats.js
-- 作る：`BOAT_LIGHTS`、`FISH`、`MinHeap`、`P`、`PN`、`PORT`、`PORT_LL`、`PORT_SITES`、`ROUTES`、`ROUTE_OFF`、`WAKE_M`、`WAKE_N`、`WP`、`W_SENSE`、`astar`、`boatFree`、`boatLights`、`boatMeshes`、`boatState`、`clearLine`、`fishPorts`、`flash`、`initBoatLights`、`makeBoat`、`nearestIn`、`nextFlash`、`pPos`、`portLamps`、`precipGeo`、`rainMesh`、`routePos`、`sPos`、`snowGeo`、`snowMesh`、`updateBoats`、`updatePrecip`、`wake`、`wakeBob`、`wakeI`、`wakeP`
+- 作る：`BOAT_LIGHTS`、`FISH`、`MinHeap`、`P`、`PN`、`PORT`、`PORT_LL`、`PORT_SITES`、`ROUTES`、`ROUTE_OFF`、`WAKE_M`、`WAKE_N`、`WP`、`W_SENSE`、`astar`、`boatFree`、`boatLights`、`boatMeshes`、`boatState`、`clearLine`、`fishPorts`、`flash`、`initBoatLights`、`makeBoat`、`nearestIn`、`nextFlash`、`pPos`、`portLamps`、`precipGeo`、`rainMesh`、`routePos`、`sPos`、`snowGeo`、`snowMesh`、`turnAt`、`updateBoats`、`updatePrecip`、`wake`、`wakeBob`、`wakeI`、`wakeP`
 - 使う：
   - 00-head.js：`mergeStatic`、`placeLog`、`uploadTo`
   - 01-settings.js：`LAKE`、`S`
@@ -1298,6 +1298,7 @@
 - `G.riverCount`：26b-rivers.js
 - `G.rocks`：40-shore-rocks.js
 - `G.roofTex`：20-villages-layout.js
+- `G.routes`：19-boats.js
 - `G.rt`：52-frame-render.js
 - `G.scene`：53-frame.js
 - `G.settings`：31b-settings.js
