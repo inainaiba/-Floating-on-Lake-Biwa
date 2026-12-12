@@ -687,7 +687,7 @@
   - 03-coords.js：`ll`
   - 04-clock.js：`DAY`
   - 05-lake.js：`outer`
-  - 06-inner-lakes.js：`inLake`
+  - 06-inner-lakes.js：`inLake`、`inRiver`
   - 10-start.js：`rnd`
   - 12-renderer.js：`QUALITY`、`camera`、`scene`
   - 14-water.js：`waveH`

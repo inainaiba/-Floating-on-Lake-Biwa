@@ -1,5 +1,5 @@
 /* ---------- 琵琶湖大橋（2026年11月）：北湖と南湖の境。位置は地理院のデータ（data/lake.json の bridges）
-   ・作品では横の距離を1/5に縮め、建物は実物大で描くので、橋の長さ（約1.4km）は約270mになるが、高さは実物のまま。
+   ・作品では横の距離を1/4に縮め（01-settings.js の S）、建物は実物大で描くので、橋の長さ（約1.4km）は約350mになるが、高さは実物のまま。
      実物のゆるい坂をそのまま縮めると急な坂に見えるので、橋の大部分は低く平らにし、西寄りの船の通る所だけを高く持ち上げる
    ・低い所でも、操作する建物・水上建築・遊覧船がくぐれる高さ（桁の下 CLEAR）。橋脚は、船の道や水上建築の漂う道が
      橋をまたぐ所を避けて立てる。操作する建物は橋脚に当たる（48-frame-move.js が G.piers を見る）
@@ -29,7 +29,7 @@
       const t = i / 400;
       if (inLake(A[0] + dx * LEN * t, A[1] + dy * LEN * t)) (t0 = Math.min(t0, t)), (t1 = Math.max(t1, t));
     }
-    const RAMP = 650 / LEN, // 岸から陸のたもとへ下りる長さ（実寸m。作品の中で約130。傾きはいちばん急な所で約12°）。この上には家や木を置かない（03b-meisho-sites.js の ohashiClear）
+    const RAMP = 650 / LEN, // 岸から陸のたもとへ下りる長さ（実寸m。作品の中で約160。傾きはいちばん急な所で約10°）。この上には家や木を置かない（03b-meisho-sites.js の ohashiClear）
       sm = (a, b, v) => {
         const u = Math.min(1, Math.max(0, (v - a) / (b - a)));
         return u * u * (3 - 2 * u);
@@ -155,7 +155,7 @@
     for (const r of typeof ROUTES !== "undefined" ? ROUTES : []) addCross(r.pts || []);
     for (const H of Object.values(G.halls || {})) for (const L of H.legs || []) addCross(L.pts);
     const piers = [],
-      SP = 210, // 橋脚の間隔（実寸m。作品の中で約42）
+      SP = 210, // 橋脚の間隔（実寸m。作品の中で約52）
       AV = 90 / LEN; // 道から空ける幅（片側、実寸m）
     const pierG = new THREE.CylinderGeometry(1.1, 1.3, 1, 10);
     pierG.translate(0, 0.5, 0);

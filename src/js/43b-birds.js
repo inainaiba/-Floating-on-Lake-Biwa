@@ -6,7 +6,7 @@
    ・形は5種類（泳ぐ点・白い長い点・カワウ・立つ一筆・飛ぶ「へ」の字）。描き込みすぎず、気配だけ。飛ぶ鳥の羽ばたきは頂点の計算で動かす
    ・見えやすいよう実物の約2.5倍の大きさ。群れは自分のまわり（約1.6km）にだけ置く ---------- */
 G.birds = (() => {
-  const NEAR_HIDE = 160, // これより近い鳥は描かない（作品の中の長さ。実寸で約800m）
+  const NEAR_HIDE = 160, // これより近い鳥は描かない（作品の中の長さ。実寸で約640m）
     VIS = 2.5,
     U = { uT: { value: 0 } },
     Mx = (x, y, z, sx = 1, sy = 1, sz = 1, rz = 0) => new THREE.Matrix4().compose(new THREE.Vector3(x, y, z), new THREE.Quaternion().setFromEuler(new THREE.Euler(0, 0, rz)), new THREE.Vector3(sx, sy, sz));

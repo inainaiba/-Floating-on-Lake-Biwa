@@ -280,7 +280,7 @@ if (TOWNS && TOWNS.n) {
         }
         if (steep) continue;
       }
-      if (houseNear(x, y, 62)) continue; // 家どうしの間隔（実寸で約95m＝作品内で約9.5m）
+      if (houseNear(x, y, 62)) continue; // 家どうしの間隔（実寸62m＝作品内で約15m）
       if (R() < 0.07) continue;
       const north = (y - minY) / (maxY - minY) < 0.45,
         south = (y - minY) / (maxY - minY) > 0.75;

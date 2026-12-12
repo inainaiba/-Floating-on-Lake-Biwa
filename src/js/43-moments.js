@@ -65,8 +65,9 @@ G.moments = (() => {
     pts.instanceColor.needsUpdate = true;
   };
 
-  // 刈ったヨシの束（12〜2月）：ヨシ原のそばの岸に立てかける
-  const bundles = reedPts.filter((p, i) => i % 23 === 0 && [40, 45, 50].every((d) => !inLake(p[0] + d, p[1] - 3) && !inLake(p[0] + d, p[1] + 3))).slice(0, 220);
+  // 刈ったヨシの束（12〜2月）：ヨシ原のそばの岸に立てかける（湖と川の上には置かない）
+  const dry = (x, y) => !inLake(x, y) && !inRiver(x, y),
+    bundles = reedPts.filter((p, i) => i % 23 === 0 && [40, 45, 50].every((d) => dry(p[0] + d, p[1] - 3) && dry(p[0] + d, p[1] + 3))).slice(0, 220);
   const bI = new THREE.InstancedMesh(
     new THREE.ConeGeometry(0.9, 3.2, 7, 1, true).translate(0, 1.6, 0),
     new THREE.MeshLambertMaterial({ color: 0xc9a86a, side: THREE.DoubleSide }),

@@ -127,7 +127,7 @@ G.fest = (() => {
       boats.forEach((b, i) => {
         b.visible = on;
         if (!on) return;
-        const s = head - i * 110; // 御座船が先頭、供奉の船が続く（地図の上で110mおき。作品の中では22）
+        const s = head - i * 110; // 御座船が先頭、供奉の船が続く（地図の上で110mおき。作品の中では約28）
         // 出る前は出発点に横に並んで舫う。戻ったあとは、帰りの道に列のまま止まる
         const [x, y, a] = s <= 0 ? [ax - uy * 45 * i, ay + ux * 45 * i, ang] : at(s);
         b.position.set(x * S, waveH(x * S, y * S, t) * 0.5 - 0.15, y * S);
