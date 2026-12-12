@@ -249,6 +249,7 @@ G.city = (() => {
     });
   // 陰の面がつぶれないよう、壁の色に比べた明るさを少し足す（以前の建物の自己照明と同じくらい）
   const CITY_FILL = "totalEmissiveRadiance += diffuseColor.rgb * .14;";
+  const WIN_ON = { value: 1 }; // 灯る窓の割合（下の update で時刻から）
   const M = new THREE.Matrix4(),
     Qq = new THREE.Quaternion(),
     E = new THREE.Euler(),
@@ -278,9 +279,16 @@ G.city = (() => {
         `#include <uv_vertex>
 float sx_=length(instanceMatrix[0].xyz),sy_=length(instanceMatrix[1].xyz),sz_=length(instanceMatrix[2].xyz);
 vec2 cu_=abs(normal.y)>.5?vec2(.02,.02):vec2(uv.x*(abs(normal.x)>.5?sz_:sx_)/${(T.bay * 4).toFixed(2)},uv.y*sy_/${(T.fl * 2).toFixed(2)});
-vMapUv=cu_;vEmissiveMapUv=cu_;`,
-      );
-      sh.fragmentShader = sh.fragmentShader.replace("#include <emissivemap_fragment>", "#include <emissivemap_fragment>\n" + CITY_FILL);
+vMapUv=cu_;vEmissiveMapUv=cu_;vSd_=floor(instanceMatrix[3].xz);`,
+      ).replace("#include <common>", "#include <common>\nvarying vec2 vSd_;");
+      sh.uniforms.uOn = WIN_ON;
+      // 灯る窓の割合（WIN_ON）：窓ひとつ（柱の間×階）ごとに、建物の位置から決まる乱数で灯すかを決める（夕方はまばら、宵に多く、夜更けに減る）
+      sh.fragmentShader = sh.fragmentShader
+        .replace("#include <common>", "#include <common>\nvarying vec2 vSd_;uniform float uOn;")
+        .replace(
+          "#include <emissivemap_fragment>",
+          "#include <emissivemap_fragment>\ntotalEmissiveRadiance*=step(fract(sin(dot(floor(vEmissiveMapUv*vec2(4.,2.))+vSd_*1.37,vec2(12.9898,78.233)))*43758.5),uOn);\n" + CITY_FILL,
+        );
     };
     m.customProgramCacheKey = () => "city-" + ty;
     mats.push(m);
@@ -367,10 +375,14 @@ vMapUv=cu_;vEmissiveMapUv=cu_;`,
     g,
     userData: g.userData,
     // 夜は窓が灯る（種類ごとに灯る窓の割合と色が違う）
-    update(day) {
-      const k = Math.min(1, Math.max(0, (0.22 - day) / 0.14));
+    // 灯る割合は時刻で：日暮れはまばら（帰ってくる人の家から）、宵（19〜22時）がいちばん多く、夜更けに減り、明け方にまた少し灯る
+    update(day, hr) {
+      const k = Math.min(1, Math.max(0, (0.22 - day) / 0.14)),
+        sm = (a, b, v) => Math.min(1, Math.max(0, (v - a) / (b - a))),
+        h = hr < 12 ? hr + 24 : hr; // 正午から翌日の正午までを続けて数える
+      WIN_ON.value = 0.3 + 0.55 * sm(16.5, 19.5, h) - 0.6 * sm(22, 26, h) + 0.2 * sm(28.5, 30, h);
       for (const m of mats) m.emissiveIntensity = 1.1 * k;
     },
   };
 })();
-onFrame(130, (f) => G.city.update(f.day)); // 毎フレームの更新（南湖の街の夜の窓。順番は 00-head.js の onFrame）
+onFrame(130, (f) => G.city.update(f.day, f.c.phase * 24)); // 毎フレームの更新（南湖の街の夜の窓。順番は 00-head.js の onFrame）

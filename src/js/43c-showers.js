@@ -62,7 +62,7 @@ void main(){
   c+=vec3(.82,.84,1.)*uFl*g*1.6;
   float a=max(sh*.9,cl*.94)*uA;
   float f=smoothstep(uFog.x,uFog.y*1.6,vD);
-  c=mix(c,uFogC,f*.8);a*=1.-f*.55;
+  c=mix(c,uFogC,f*.55);a*=1.-f*.3;/* 遠くの雲も本体は残す（霞に寄せすぎると、夕方に淡い影のように透けた） */
   if(a<.003)discard;
   gl_FragColor=vec4(c,a);
 }`;
