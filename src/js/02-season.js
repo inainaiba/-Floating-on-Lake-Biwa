@@ -109,7 +109,9 @@ const LOOK = {
     kihan: true, // 近江八景「矢橋の帰帆」：夕暮れ、帆を張った丸子船が打出の浜から矢橋へ（43i-kihan.js）
     voices: true, // 生き物の声：ウグイス・ヒバリ・オオヨシキリ・カエル・ヒグラシ・秋の虫（30c-voices.js）
     swallows: true, // ツバメのねぐら入り：夏の夕方、ヨシ原の上に集まって渦を巻き、日が沈むとヨシの中へ（43j-swallows.js）
-    ishiyama: true, // 近江八景「石山の秋月」：秋の月の明るい夜、石山寺の丘に月見の灯りが並ぶ（43k-ishiyama.js）
+    ishiyama: true, // 近江八景「石山の秋月」：秋の月の明るい夜、湖の南の端に月見の舟が一艘浮かぶ（43k-ishiyama.js）
+    karasaki: true, // 近江八景「唐崎の夜雨」：唐崎の岸の一つ松と石灯籠。雨の日は松を打つ雨としずくの音（43l-karasaki.js）
+    rainSound: true, // 雨の音：雨の日、湖面を打つ雨粒の音（30d-rain.js）
   },
   months: {
     petals: 3, // 水に浮かぶ花びら（4月）

@@ -179,9 +179,29 @@ function ohashiClear(x, y) {
     v = Math.abs(-(x - a[0]) * uy + (y - a[1]) * ux);
   return u > -OHASHI_EXT && u < L + OHASHI_EXT && v < OHASHI_HW;
 }
-// 名所の建物の上か（木や家を置かない）。琵琶湖大橋のたもとの坂の上も
+// 唐崎の一つ松（43l-karasaki.js）の置き場所：唐崎神社の岸から陸へ少し入った所。[x, y, 沖への向き, まわりをどける半径（実寸m）]。
+// 湖岸の線（07-depth.js）を使うので、初めて聞かれたときに決める
+let karasakiAt = null;
+function karasakiSpot() {
+  if (!karasakiAt) {
+    const [x, y] = shoreSnap(...ll(135.8737, 35.0487)); // 唐崎神社の前の岸（地理院の注記から）
+    let ang = 0,
+      bd = -1;
+    for (let t = 0; t < 6.28; t += 0.2) {
+      const d = depth(x + Math.cos(t) * 150, y + Math.sin(t) * 150);
+      if (d > bd) (bd = d), (ang = t);
+    }
+    karasakiAt = [x - Math.cos(ang) * 22, y - Math.sin(ang) * 22, ang, 110]; // 半径：神社の境内ほどの広さを空ける
+  }
+  return karasakiAt;
+}
+// 名所の建物の上か（木や家を置かない）。琵琶湖大橋のたもとの坂の上と、唐崎の一つ松の下も
 function meishoClear(x, y) {
   if (ohashiClear(x, y)) return true;
+  if (LOOK.show.karasaki) {
+    const k = karasakiSpot();
+    if ((x - k[0]) ** 2 + (y - k[1]) ** 2 < k[3] * k[3]) return true;
+  }
   for (const m of MEISHO)
     if (Math.abs(x - m.ax) < 1500 && Math.abs(y - m.ay) < 1500)
       for (const p of m.parts) if ((x - p.x) ** 2 + (y - p.y) ** 2 < p.r * p.r) return true;
