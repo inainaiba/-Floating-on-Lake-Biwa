@@ -19,12 +19,12 @@
     if (luPts.length) {
       if (h < 60 && luNearest(x, y, 200, [0, 1])) continue;
       const f = luNearest(x, y, 1500, [2, 3, 4]);
-      if (f) kind = f[0] === 3 ? "cedar" : f[0] === 4 ? "bamboo" : "broad";
+      if (f) kind = f[0] === 3 ? "cedar" : "broad"; // 竹やぶも広葉樹に（描画の回数を増やさないため）
     }
     pts.push([x, y, h, R(), kind]);
   }
-  for (const kd of ["cedar", "broad", "bamboo"]) {
+  for (const kd of ["cedar", "broad"]) {
     const sel = pts.filter((p) => p[4] === kd).map(([x, y, h, r]) => [x, y, h * S * VEX + 0.4, (1.1 + r * 1.4) * (kd === "cedar" ? 1.2 : 1), r * 20]);
-    if (sel.length) cardForest(kd, sel, kd === "cedar" ? 12 : 10, kd === "cedar" ? 7 : 11, QUALITY.nearTrees[0] * 1.5, QUALITY.nearTrees[1] * 1.5, false); // 入り江の向こう岸の山まで森に見えるよう、少し遠くまで
+    if (sel.length) cardForest(kd, sel, kd === "cedar" ? 12 : 10, kd === "cedar" ? 7 : 11, QUALITY.nearTrees[0] * 1.25, QUALITY.nearTrees[1] * 1.25, false); // 入り江の向こう岸の山まで森に見えるよう、少し遠くまで
   }
 }
