@@ -383,6 +383,19 @@
   - 18-buildings-0-common.js：`ring`
   - 20-villages-layout.js：`landY`
 
+## 26c-oku-forest.js
+- 作る：（なし）
+- 使う：
+  - 01-settings.js：`S`
+  - 03-coords.js：`ll`
+  - 06-inner-lakes.js：`inInner`、`inLake`、`inRiver`
+  - 07-depth.js：`distShore`
+  - 10-start.js：`rndFor`
+  - 12-renderer.js：`MOBILE`、`QUALITY`
+  - 16-terrain-0-ground.js：`VEX`
+  - 17-trees.js：`cardForest`
+  - 20-villages-layout.js：`houseNear`、`luNearest`、`luPts`、`terrainAt`
+
 ## 27-sky-day.js
 - 作る：`SKY`、`SKY_C`、`SKY_C2`、`skyAt`
 

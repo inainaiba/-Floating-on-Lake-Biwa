@@ -69,17 +69,66 @@ G.fest = (() => {
       return [x, y, Math.atan2(P[i][1] - P[i - 1][1], P[i][0] - P[i - 1][0])];
     };
     placeLog("船幸祭の船の道", "water", P);
+    // 笹竹：舳先や艫に立てる、葉のついた青竹（先に葉の房）
+    const leaf = M(0x5a7a3a),
+      sasa = (b, x, z, h) => {
+        box(b, 0.12, h, 0.12, M(0x8a9a5a), x, 1 + h / 2, z);
+        for (let k = 0; k < 4; k++) {
+          const q = new THREE.Mesh(new THREE.SphereGeometry(0.55 - k * 0.08, 6, 4), leaf);
+          q.scale.set(1, 1.6, 1);
+          q.position.set(x + (k % 2 ? 0.25 : -0.2), 1 + h - 0.3 - k * 0.9, z + (k % 2 ? -0.2 : 0.2));
+          b.add(q);
+        }
+      },
+      // 竿に吊った大きな白い提灯
+      bigLamp = (b, x, z, h) => {
+        box(b, 0.1, h, 0.1, wood, x, 1 + h / 2, z);
+        lantern(b, lampW, x + 0.5, 1 + h - 1.2, z, 2.3);
+      },
+      // 帆柱から舳先・艫へ張った綱に、小さな灯りを連ねる
+      lights = (b, x0, x1, top, z, n) => {
+        for (let i = 0; i <= n; i++) {
+          const u = i / n,
+            x = x0 + (x1 - x0) * u;
+          lantern(b, lampW, x, 1.2 + (top - 1.2) * (1 - u) - 0.4 * Math.sin(Math.PI * u), z, 0.35);
+        }
+      },
+      // 舳先の篝火（夜だけ。ゆらぐ炎）
+      fireM = new THREE.MeshBasicMaterial({ color: 0xffa040, transparent: true, opacity: 0.9, blending: THREE.AdditiveBlending, depthWrite: false }),
+      fires = [];
     // 御座船：屋形と神輿、四隅の幟、軒の提灯
     const mkGoza = () => {
       const b = new THREE.Group();
       box(b, 16, 1.2, 4.2, dark, 0, 0.3, 0);
       box(b, 15.6, 0.25, 4.4, red, 0, 1, 0); // 朱の縁
+      box(b, 15.8, 0.6, 4.3, red, 0, 0.55, 0); // 朱塗りの舷
+      box(b, 2.2, 0.9, 3.6, red, 8.4, 0.9, 0).rotation.z = 0.3; // 反り上がった舳先
       box(b, 7, 2.2, 3.4, wood, -1, 2.1, 0); // 屋形
       const roof = new THREE.Mesh(new THREE.CylinderGeometry(2.3, 2.3, 7.6, 3, 1).rotateZ(Math.PI / 2), dark);
       roof.scale.set(1, 0.55, 1);
       roof.position.set(-1, 3.6, 0);
       b.add(roof);
       box(b, 1.6, 1.4, 1.6, gold, 3.6, 1.9, 0); // 神輿
+      for (let i = 0; i < 8; i++) {
+        const an = (i / 8) * 6.28;
+        lantern(b, lampR, 3.6 + Math.cos(an) * 1.15, 1.35, Math.sin(an) * 1.15, 0.7); // 神輿の台のまわりの提灯
+      }
+      box(b, 0.3, 0.7, 0.3, gold, 3.6, 3.75, 0); // 屋根の上の鳳凰の台
+      sasa(b, 7.6, 0, 7.5);
+      sasa(b, -7.4, 0, 6.5);
+      bigLamp(b, 6.2, 1.2, 5.5);
+      bigLamp(b, -5.8, -1.2, 5.5);
+      box(b, 0.14, 8.5, 0.14, wood, 1.2, 5.2, 0); // 帆柱
+      lights(b, 1.2, 7.8, 9.2, 0, 10);
+      lights(b, 1.2, -7.8, 9.2, 0, 10);
+      {
+        box(b, 0.8, 0.6, 0.8, dark, 7.4, 1.3, 1.2); // 篝火の籠
+        const f = new THREE.Mesh(new THREE.ConeGeometry(0.5, 1.5, 6), fireM);
+        f.position.set(7.4, 2.3, 1.2);
+        f.userData.keep = true;
+        b.add(f);
+        fires.push(f);
+      }
       const mr = new THREE.Mesh(new THREE.ConeGeometry(1.25, 0.9, 4).rotateY(Math.PI / 4), gold);
       mr.position.set(3.6, 3, 0);
       b.add(mr);
@@ -101,10 +150,15 @@ G.fest = (() => {
     // 供奉の船：舳先から艫へ張った綱に提灯を吊るし、真ん中に幟
     const mkTomo = (k) => {
       const b = new THREE.Group();
-      box(b, 10, 0.9, 2.6, dark, 0, 0.25, 0);
-      box(b, 9.8, 0.2, 2.7, k % 2 ? red : wood, 0, 0.8, 0);
+      // 船体：朱塗りと白木の船が交互に。舳先は少し反り上がる
+      const hm = k % 2 ? red : M(0xb08a5a);
+      box(b, 10, 0.9, 2.6, hm, 0, 0.25, 0);
+      box(b, 9.8, 0.2, 2.7, k % 2 ? M(0x7a2018) : wood, 0, 0.8, 0);
+      box(b, 1.8, 0.7, 2.2, hm, 5.4, 0.75, 0).rotation.z = 0.35;
       box(b, 0.1, 5.5, 0.1, wood, 0, 3.4, 0);
       box(b, 0.05, 3.2, 0.7, k % 2 ? white : red, 0, 4.4, 0.4);
+      sasa(b, 4.6, 0, 5);
+      if (k % 2 === 0) bigLamp(b, -4.2, 0.8, 4.2);
       for (let i = 0; i < 9; i++) {
         const u = i / 8,
           x = -4.4 + u * 8.8,
@@ -119,8 +173,14 @@ G.fest = (() => {
       b.visible = false;
       g.add(b);
     }
-    function update(c, t, show) {
+    function update(c, t, show, night) {
       const on = show && c.month === 7 && c.phase > 0.62 && c.phase < 0.86;
+      fires.forEach((f, i) => {
+        f.visible = night > 0.2;
+        const k = 0.8 + 0.2 * Math.sin(t * 9 + i) * Math.sin(t * 5.3 + i * 2);
+        f.scale.set(k, k * (1 + 0.15 * Math.sin(t * 13)), k);
+        fireM.opacity = 0.85 * night;
+      });
       // 17時ごろ（0.70）に出て、19時ごろ（0.80）に戻る。前後は出発点に並んで舫う
       const u = Math.min(1, Math.max(0, (c.phase - 0.7) / 0.1)),
         head = u * LEN;
@@ -399,7 +459,7 @@ void main(){
       show = !isFar;
     lampR.color.lerpColors(LR_DAY, LR_NIGHT, night);
     lampW.color.lerpColors(LW_DAY, LW_NIGHT, night);
-    sen.update(c, t, show);
+    sen.update(c, t, show, night);
     otsu.update(c, t, show, night);
     sagi.update(c, t, show, night);
   }
