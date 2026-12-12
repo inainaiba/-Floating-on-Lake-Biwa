@@ -146,8 +146,9 @@ diffuseColor.rgb*=1.+.12*hz;
 // 比良の暮雪：冬の朝夕、日が低くなって山が影に沈んでも、山の上の雪は空の明かりを映して淡く浮かぶ
 // （陰は青み、日を向いた所はほのかな薔薇色）。明るさの計算のあと、遠さの霞（fog）の前に
 const TERR_FS_BOSETSU = `if(uSnow>0.){float tw_=smoothstep(.3,.04,uSunT.y)*smoothstep(-.16,-.03,uSunT.y);
- // 遠い山では、雪のまだら（1画素ほどの升）がちらつかないよう、高さだけで決まるなめらかな形に
- float m_=mix(snw_,uSnow*smoothstep(${(560 * S * VEX).toFixed(2)},${(860 * S * VEX).toFixed(2)},vH),smoothstep(150.,500.,length(cameraPosition.xz-vXZ)));
+ // 遠い山では、雪のまだら（1画素ほどの升）はちらつくので、大きめの形に：尾根や谷に沿ってうねる雪の線と、雪原と林のむら
+ float sl_=vH+(nzN(vXZ*.02)-.5)*${(220 * S * VEX).toFixed(2)};
+ float m_=mix(snw_,uSnow*smoothstep(${(600 * S * VEX).toFixed(2)},${(740 * S * VEX).toFixed(2)},sl_)*(.45+.55*smoothstep(.3,.7,nzN(vXZ*.045+3.7))),smoothstep(150.,500.,length(cameraPosition.xz-vXZ)));
  if(tw_*m_>0.){vec2 sd_=normalize(uSunT.xz+1e-4);float fc_=pow(max(dot(normalize(nrm.xz+1e-4),sd_),0.),2.)*smoothstep(.05,.5,1.-nrm.y)*smoothstep(-.12,0.,uSunT.y);
  vec3 sn_=linearToOutputTexel(vec4(uHaze*mix(vec3(.95,1.,1.12),vec3(1.25,.95,1.),fc_)*.9,1.)).rgb;
  gl_FragColor.rgb=mix(gl_FragColor.rgb,max(gl_FragColor.rgb,sn_),m_*tw_*${glf(LOOK.bosetsu)});}}
