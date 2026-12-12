@@ -15,7 +15,8 @@ const REED_SITES = [
 ].map(([lo, la, r]) => [...ll(lo, la), r]);
 const reedPts = [];
 {
-  const o = outer;
+  const o = outer,
+    STEP = 25 / (5 * S) ** 2; // 岸に沿った株の間隔（実寸m）。縮尺が変わっても作品の中で同じ密さに見えるよう、1/5 のときの25mから広さの比で縮める
   for (const [cx, cy, r] of REED_SITES) {
     const R = rndFor("reeds:" + Math.round(cx) + "," + Math.round(cy)); // 区域ごとの乱数（区域を足し引きしても、ほかの区域は変わらない）
     for (let i = 0; i < o.length - 1; i++) {
@@ -25,7 +26,7 @@ const reedPts = [];
       const L = Math.hypot(b[0] - a[0], b[1] - a[1]),
         nx = -(b[1] - a[1]) / L,
         ny = (b[0] - a[0]) / L;
-      for (let s = 0; s < L; s += 25) {
+      for (let s = 0; s < L; s += STEP) {
         const px = a[0] + ((b[0] - a[0]) * s) / L,
           py = a[1] + ((b[1] - a[1]) * s) / L;
         if (Math.hypot(px - cx, py - cy) > r + 1500) continue;
