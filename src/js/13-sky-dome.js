@@ -25,6 +25,7 @@ const skyU = {
   uCon: { value: new THREE.Vector4(0, 0, 0, 0) },
   uVenus: { value: 0 },
   uHzS: { value: 0 },
+  uOb: { value: 0 }, // 朧月：春の霞の夜、月の縁がにじむ強さ（49-frame-sky-light.js）
   uMw: { value: 1 },
   uMwA: { value: 0 }, // 天の川が北極星のまわりを回る角度（時刻と季節から）
   uMoonD: { value: new THREE.Vector3(0, 1, 0) },
@@ -35,7 +36,7 @@ const skyU = {
 /* 空の描画（フラグメント）：処理の順に区切った部品。一つの main の中で上から順につながる。
    前の部品で作った値（y, sd, cp, cl, nt など）を後の部品が使うので、順番は入れ替えない。 */
 const SKY_FS_HEAD = `uniform vec3 uTop,uHor,uSunD,uSunC2;
-uniform float uT,uCloud,uDark,uCu,uMp,uCi,uRay,uLt,uRb,uStar,uHzS,uShaft,uSnowCap;uniform vec4 uMet;uniform vec4 uCon;uniform float uVenus;uniform float uMw;uniform float uMwA;uniform vec3 uMoonD;uniform float uVeil,uWin;uniform vec3 uCity;uniform float uMoonL;
+uniform float uT,uCloud,uDark,uCu,uMp,uCi,uRay,uLt,uRb,uStar,uHzS,uShaft,uSnowCap;uniform vec4 uMet;uniform vec4 uCon;uniform float uVenus;uniform float uMw;uniform float uMwA;uniform vec3 uMoonD;uniform float uVeil,uWin,uOb;uniform vec3 uCity;uniform float uMoonL;
 uniform vec3 uLd;
 uniform sampler2D tCu;uniform float uCuOn;
 varying vec3 vD;
@@ -50,7 +51,7 @@ float md=max(dot(vD,-uSunD),0.);
 // 月：満ち欠け・低い月の色・月のかさ
 const SKY_FS_MOON = `{vec3 c0_=c,md0=uMoonD,vn_=normalize(vD);/* 月の向き（天文の計算）。空の向き vD は補間で長さが1より少し短くなるので、円盤の判定のために長さをそろえる */float mlow=1.-smoothstep(.02,.22,md0.y);
 float a0=dot(vn_,md0);
-vec3 dv_=vn_-md0;float R_=mix(.0175,.021,mlow),disc=smoothstep(R_*1.06,R_*.94,length(dv_));
+vec3 dv_=vn_-md0;float R_=mix(.0175,.021,mlow),ld_=length(dv_),disc=smoothstep(R_*(1.06+.35*uOb),R_*(.94-.25*uOb),ld_);/* 朧月：春の霞の夜は、縁がにじむ */
 /* 満ち欠け：照らされた割合 k（新月0→満月1）。太陽の側から照らし、明暗の境は楕円（u > (1-2k)√(1-v²)） */
 float k_=.5-.5*cos(uMp*6.2832);
 vec3 su_=normalize(uSunD-md0*dot(uSunD,md0)+vec3(0.,1e-4,0.)),sv_=cross(md0,su_);
@@ -59,6 +60,8 @@ float lit=disc*smoothstep(-.08,.08,mu_-(1.-2.*k_)*sqrt(max(0.,1.-mv_*mv_)));
 float fullness=1.-abs(uMp-.5)*2.;
 c+=mix(vec3(.95,.95,.88),vec3(1.,.66,.4),mlow*.85)*max(lit,disc*.06)*smoothstep(.05,-.1,uSunD.y);c+=vec3(1.,.6,.35)*pow(max(a0,0.),900.)*.35*mlow*smoothstep(.05,-.1,uSunD.y);
 c+=vec3(.5,.55,.7)*pow(max(a0,0.),300.)*.25*fullness*smoothstep(.05,-.1,uSunD.y);
+c+=vec3(1.,.93,.8)*exp(-ld_/(R_*2.2))*.22*uOb*(.3+.7*fullness)*smoothstep(.05,-.1,uSunD.y);/* 朧月：霞に月の光が広がる、ほの白いにじみ */
+c+=vec3(.3,.31,.33)*lit*(1.-smoothstep(.05,-.1,uSunD.y))*(1.-.7*mlow);/* 昼の月：明るい空に、薄く白く */
 c=c0_+(c-c0_)*(1.-cl*.7);/* 薄雲がかかると、星と同じだけ霞む */
 }`;
 // 太陽：円盤・薄雲越しのにじみ・地平の茜

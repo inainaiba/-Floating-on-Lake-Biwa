@@ -99,7 +99,10 @@
         LOOK.show.ishiyama && !isFar && inSeason(c.month) && full > 0.5 && (f.wxNow.rain || 0) < 0.2 && f.wxNow.gray < 0.6 && !f.wxNow.storm
           ? Math.min(1, Math.max(0, (0.12 - f.day) / 0.08)) * (h > 12 ? 1 : Math.max(0, 1 - (h + 0.5) / 0.5)) // 夜更け（23時半〜0時）に去る
           : 0;
-    if (want > 0 && !B_) build();
+    if (want > 0 && !B_) {
+      build();
+      B_.k = want; // 初めて出るときは、もう灯っている（夜に湖へ出たとき、舟はもうそこにいる）
+    }
     if (!B_) return;
     B_.k += (want - B_.k) * Math.min(1, f.dt * 0.5); // ゆっくり現れ、ゆっくり消える
     const on = B_.k > 0.01;

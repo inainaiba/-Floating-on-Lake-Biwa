@@ -26,10 +26,12 @@
 - 作る：`KX`、`KY`、`LAT0`、`LON0`、`ll`
 
 ## 03b-meisho-sites.js
-- 作る：`MEISHO`、`OHASHI_EXT`、`OHASHI_HW`、`meishoClear`、`ohashiClear`、`ohashiLine`
+- 作る：`MEISHO`、`OHASHI_EXT`、`OHASHI_HW`、`karasakiAt`、`karasakiSpot`、`meishoClear`、`ohashiClear`、`ohashiLine`
 - 使う：
   - 01-settings.js：`LAKE`、`S`
+  - 02-season.js：`LOOK`
   - 03-coords.js：`ll`
+  - 07-depth.js（後ろの部品・関数なので可）：`depth`、`shoreSnap`
 
 ## 04-clock.js
 - 作る：`DAY`、`EPOCH`、`LAT_R`、`MO`、`PH`、`astro`、`clock`
@@ -443,6 +445,14 @@
   - 29-controls.js：`isFar`
   - 30-audio.js：`SND`、`panV`
 
+## 30d-rain.js
+- 作る：`RAIN_SND`、`rainBuild`、`rainDrip`
+- 使う：
+  - 00-head.js：`G`、`onFrame`
+  - 02-season.js：`LOOK`
+  - 29-controls.js：`isFar`
+  - 30-audio.js：`SND`、`panV`
+
 ## 31-ui.js
 - 作る：`$`、`MAT_ICONS`、`dots`、`hex`、`mats`、`pick`、`replayWanted`、`restBtn`、`resumeLake`、`runHints`、`showName`
 - 使う：
@@ -845,6 +855,21 @@
   - 18-buildings-3-build.js：`inReeds`
   - 29-controls.js：`isFar`
 
+## 43l-karasaki.js
+- 作る：（なし）
+- 使う：
+  - 00-head.js：`G`、`mergeStatic`、`onFrame`、`placeLog`
+  - 01-settings.js：`S`
+  - 02-season.js：`LOOK`
+  - 03b-meisho-sites.js：`karasakiSpot`
+  - 06-inner-lakes.js：`inLake`
+  - 10-start.js：`rndFor`
+  - 12-renderer.js：`camera`、`scene`
+  - 20-villages-layout.js：`landY`
+  - 29-controls.js：`isFar`
+  - 30-audio.js：`SND`、`panV`
+  - 30d-rain.js：`rainDrip`
+
 ## 44-life.js
 - 作る：（なし）
 - 使う：
@@ -1222,6 +1247,7 @@
 - `G.ishiyama`：43k-ishiyama.js
 - `G.isl`：41-islands.js
 - `G.kaizu`：39-kaizu.js
+- `G.karasaki`：43l-karasaki.js
 - `G.kihan`：43i-kihan.js
 - `G.kosei`：24-shore-landmarks.js
 - `G.lastDrag`：29-controls.js
@@ -1248,6 +1274,7 @@
 - `G.plTx`：18-buildings-3-build.js
 - `G.pm`：29-controls.js
 - `G.prof`：53-frame.js
+- `G.rainSnd`：30d-rain.js
 - `G.rc`：52-frame-render.js
 - `G.reedBundleTx`：18-buildings-2-list-b.js
 - `G.reedLanterns`：43h-reed-lanterns.js

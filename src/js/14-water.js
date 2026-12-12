@@ -104,7 +104,7 @@ const waterU = {
   uCSh: { value: 1 },
   uCl: { value: 0 },
   uMoonD: { value: new THREE.Vector3(0, 1, 0) },
-  uMnt: { value: 0 }, // 月の照り返しの強さ：日が沈んでからの暗さ（uSun は影のために高さを 0.05 より下げないので、夜の判定には使えない）
+  uMnt: { value: 0 }, // 夜の暗さ（日が沈んでから 0→1）：月の照り返し・灯りの映り込み・星や茜の照り返しなど、夜の水面の判定に使う（uSun は影のために高さを 0.05 より下げないので、夜の判定には使えない）
   uLead: { value: 0 },
   uTr: { value: Array.from({ length: 40 }, () => new THREE.Vector4(0, 0, 99, 0)) },
   uHL: { value: new THREE.Vector4() },
@@ -225,7 +225,7 @@ WKE=0.;wake(uHouse.xy,uHV.xy,max(uHouse.z,2.),uHV.z*(1.-smoothstep(.2,.5,fwR/(ma
 if(uHW.w>.01)wake(uHW.xy,uHD,uHW.z,uHW.w*(1.-smoothstep(.2,.5,fwR/(uHW.z*.8))),g); // 漂う水上建築の航跡（うっすら）
  float bk=.55+.9*nzN(vP0.xz*.004)*.5+.45*sin(vP0.x*.0031+sin(vP0.z*.0023)*2.)*.5;
 g*=bk;
-vec3 N=normalize(n*vec3(1.-uCalm*.5,1.,1.-uCalm*.5)+vec3(-g.x,0.,-g.y)*(1.+uFoam)*(1.-uCalm*.45)*(1.-.6*smoothstep(.0,-.2,uSun.y)));
+vec3 N=normalize(n*vec3(1.-uCalm*.5,1.,1.-uCalm*.5)+vec3(-g.x,0.,-g.y)*(1.+uFoam)*(1.-uCalm*.45)*(1.-.6*uMnt));
 N=normalize(mix(N,vec3(0.,1.,0.),smoothstep(150.,900.,dc)*.85));
 // 風紋の境目：微風の日、鏡のような凪の面と波立つ面がくっきり分かれる
 {vec2 wd=normalize(uWd+1e-4);vec2 q=vP0.xz*.0011-wd*uT2*.01;float fld=sin(q.x*2.3+sin(q.y*1.7)*1.8)*sin(q.y*2.1+sin(q.x*1.3)*1.5)+.25*sin(q.x*7.1+q.y*5.3);
@@ -278,11 +278,13 @@ float az_=dot(normalize(-V.xz+vec2(1e-5)),normalize(uSun.xz+vec2(1e-5)));
 float path_=mix(1.,smoothstep(mix(.988,.955,smoothstep(.03,.35,V.y)),.999,az_)*1.25,smoothstep(.35,.03,uSun.y));
 float glit=step(.72,gh)*smoothstep(.45,.1,length(fract(vP0.xz*6.)-.5))*pow(.5+.5*sin(uT2*(2.+gh*3.)+gh*40.),4.)*pow(rs,14.)*5.5*smoothstep(900.,10.,dc)+step(.9,fract(sin(dot(floor(vP0.xz*1.5),vec2(7.7,3.1)))*91.))*pow(.5+.5*sin(uT2*3.+gh*20.),6.)*pow(rs,40.)*3.*smoothstep(2500.,200.,dc);
 glit*=path_;
-float sp=glit+msp+pow(rs,900.)*2.*smoothstep(500.,30.,dc)*(.6+.8*fract(sin(dot(floor(vP0.xz*3.),vec2(4.1,7.3))+uT2*2.)*99.))+pow(rs,60.)*.6*smoothstep(.35,0.,uSun.y)+pow(rs,60.)*.22+pow(rs,8.)*.05
+float sp=glit+pow(rs,900.)*2.*smoothstep(500.,30.,dc)*(.6+.8*fract(sin(dot(floor(vP0.xz*3.),vec2(4.1,7.3))+uT2*2.)*99.))+pow(rs,60.)*.6*smoothstep(.35,0.,uSun.y)+pow(rs,60.)*.22+pow(rs,8.)*.05
 +pow(rs,250.)*smoothstep(700.,3000.,dc)*1.6*step(.55,fract(sin(dot(floor(vP0.xz*.35/*区画OK：遠くのきらめき。画面では点*/),vec2(4.1,7.3))+floor(uT2*3.))*99.))*clamp(uSun.y*4.,0.,1.);
-vec3 skyR=mix(uSky*1.12,uSky*.78,pow(clamp(R.y,0.,1.),.5))+vec3(1.,.6,.35)*exp(-max(R.y,0.)*12.)*smoothstep(.05,-.15,uSun.y)*.3+vec3(.8,.85,1.)*step(.996,fract(sin(dot(floor(R.xz/(R.y+.25)*300.),vec2(12.9,78.2)))*43758.5))*smoothstep(.05,-.15,uSun.y)*smoothstep(.05,.25,R.y)*.6+vec3(.02,.03,.05)*smoothstep(.05,-.1,uSun.y);
+/* 太陽のきらめきは、日が沈んだら消す（uSun は影のために高さを 0.05 より下げないので、夜も地平の下の太陽の方角へ光っていた）。月の照り返しは残す */
+sp=sp*(1.-uMnt)+msp;
+vec3 skyR=mix(uSky*1.12,uSky*.78,pow(clamp(R.y,0.,1.),.5))+vec3(1.,.6,.35)*exp(-max(R.y,0.)*12.)*uMnt*.3+vec3(.8,.85,1.)*step(.996,fract(sin(dot(floor(R.xz/(R.y+.25)*300.),vec2(12.9,78.2)))*43758.5))*uMnt*smoothstep(.05,.25,R.y)*.6+vec3(.02,.03,.05)*uMnt;
 float lowR=smoothstep(.09,.0,R.y);
-skyR+=vec3(.25,.16,.06)*lowR*smoothstep(.0,-.15,uSun.y)*.25*(.5+.5*sin(vP.x*.9+sin(vP.z*.3)*3.));
+skyR+=vec3(.25,.16,.06)*lowR*uMnt*.25*(.5+.5*sin(vP.x*.9+sin(vP.z*.3)*3.));
 skyR*=1.+.1*(nzF4((vP.xz+R.xz*200.)*.01)-.5)*(1.-lowR);`;
 // 建物のまわり
 const W_FS_HOUSE = `// ── 建物のまわり：喫水の陰、波の斜面の陰影、建物の影、水際の泡 ──
@@ -358,7 +360,7 @@ j<=1;
 j++)rf+=texture2D(uRefl,ruv+vec2(float(j)*.003,float(k)*.0018*(1.+(1.-uCalm)*.9))*(1.-uCalm*.85)*mix(.35,1.,smoothstep(15.,140.,dc))); // 凪では鏡、波があると縦に伸びてにじむ
 rf/=21.;
 // 夜の灯りの映り込み：明るい灯りほど水面に縦長の筋になって揺れる
-{float nt=smoothstep(.0,-.12,uSun.y);if(nt>.01){vec3 sk=vec3(0.),sa=vec3(0.);for(int k=-12;k<=12;k++){float fk=float(k);vec4 s=texture2D(uRefl,ruv+vec2(sin(fk*1.7+uT2*1.6)*.0026*(1.-uCalm*.55),fk*.0075));vec3 v=(s.rgb/max(s.a,.001))*s.a*(1.-abs(fk)/13.);sk=max(sk,v);sa+=v;}
+{float nt=uMnt;if(nt>.01){vec3 sk=vec3(0.),sa=vec3(0.);for(int k=-12;k<=12;k++){float fk=float(k);vec4 s=texture2D(uRefl,ruv+vec2(sin(fk*1.7+uT2*1.6)*.0026*(1.-uCalm*.55),fk*.0075));vec3 v=(s.rgb/max(s.a,.001))*s.a*(1.-abs(fk)/13.);sk=max(sk,v);sa+=v;}
 // 灯りの筋：長く、やわらかく（いちばん明るい所と、ならした明るさを混ぜる）
 sk=mix(sk,sa/9.,.35);rf.rgb+=max(sk-.33,0.)*1.3*nt*rf.a;}}
 float fogR=1.-smoothstep(uFog.x*.5,uFog.y*.55,dc);
@@ -374,11 +376,11 @@ skyR+=uFWc[i]*uFW[i].w*(pow(dd,180.)*1.6+pow(dd,30.)*.25);
 }`;
 // 合成と仕上げ
 const W_FS_FINISH = `// ── 合成：水の色と反射を混ぜ、灯り・花火・霧・遠景の霞を重ねる ──
- vec3 c=mix(body,skyR*mix(vec3(.9,.95,1.),vec3(1.05),graz),min(1.,fr*(1.05-uRainR*.3)+.03))+uSunC*sp+foam+uSunC*.04*pow(max(dot(-V,uSun),0.),2.);
+ vec3 c=mix(body,skyR*mix(vec3(.9,.95,1.),vec3(1.05),graz),min(1.,fr*(1.05-uRainR*.3)+.03))+uSunC*sp+foam+uSunC*.04*pow(max(dot(-V,uSun),0.),2.)*(1.-uMnt);
 float ws_=smoothstep(.6,1.,sin(dot(vP0.xz,vec2(.011,.017))+sin(vP0.x*.004)*3.)*.5+.5)*.04*(1.-smoothstep(300.,1500.,dc));
 c+=ws_;
 // 夜の湖面：月のない夜も、空の明るさをうっすら映す
-c+=vec3(.02,.03,.055)*smoothstep(.0,-.15,uSun.y)*(.4+.6*pow(1.-max(V.y,0.),2.));
+c+=vec3(.02,.03,.055)*uMnt*(.4+.6*pow(1.-max(V.y,0.),2.));
 // 写真のような落ち着いた湖の色：鮮やかすぎる青緑を少し鎮める
 c=mix(c,vec3(dot(c,vec3(.3,.59,.11)))*vec3(.92,.97,1.06),${glf(LOOK.waterCalmGrade)});
 // 真昼の水面に流れる細かな光の網目：湖底の見える浅瀬ではっきり、深い所ではごく淡く（深い所まで強いとプールのように見える）
@@ -396,7 +398,7 @@ c=mix(c,mix(uFogC,vec3(1.),.45)*1.05,uMist*smoothstep(30.,700.,dc)*.5);
 c=mix(c,uFogC*1.02,smoothstep(1500.,6500.,dc)*(.25+.45*uCalm));
 float fd=length(cameraPosition-vP);
 c=mix(c,uFogC,smoothstep(uFog.x*.6,uFog.y,fd));
-c=mix(c,c*1.05+.03,clamp(WKE,0.,1.)*.6*(1.-smoothstep(.0,-.15,uSun.y)*.7));
+c=mix(c,c*1.05+.03,clamp(WKE,0.,1.)*.6*(1.-uMnt*.7));
 gl_FragColor=vec4(c,1.);`;
 // 水面の網目：波で上下するのはカメラから500までなので（下の att）、まん中（±約1000。カメラは建築から最大420離れる）だけを
 // これまでと同じ細かさ・同じ位置の網目にし、その外の平らな所は外へ行くほど粗くする。見た目は同じで、三角形は約5分の1
