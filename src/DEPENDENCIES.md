@@ -785,6 +785,26 @@
   - 18-buildings-3-build.js：`inReeds`
   - 20-villages-layout.js：`cvTex`、`houseNear`、`landY`、`terrainAt`
 
+## 43i-kihan.js
+- 作る：（なし）
+- 使う：
+  - 00-head.js：`G`、`LATE`、`onFrame`、`uploadTo`
+  - 01-settings.js：`Q`、`S`
+  - 02-season.js：`LOOK`
+  - 03-coords.js：`ll`
+  - 04-clock.js：`DAY`、`LAT_R`
+  - 06-inner-lakes.js：`inLake`
+  - 07-depth.js：`distShore`
+  - 10-start.js：`rndFor`
+  - 12-renderer.js：`camera`、`scene`
+  - 13-sky-dome.js：`skyU`
+  - 14-water.js：`water`
+  - 16-terrain-3-isles.js：`isleH`
+  - 18-buildings-3-build.js：`inReeds`
+  - 19-boats.js：`WAKE_N`、`wakeI`、`wakeP`
+  - 20-villages-layout.js：`cvTex`
+  - 30-audio.js：`SND`、`panV`
+
 ## 44-life.js
 - 作る：（なし）
 - 使う：
@@ -1162,6 +1182,7 @@
 - `G.innerMeshes`：16-terrain-4-reeds.js
 - `G.isl`：41-islands.js
 - `G.kaizu`：39-kaizu.js
+- `G.kihan`：43i-kihan.js
 - `G.kosei`：24-shore-landmarks.js
 - `G.lastDrag`：29-controls.js
 - `G.lastInput`：42-ambience.js
