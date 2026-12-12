@@ -5,7 +5,7 @@
 部品は番号順に1つのモジュールとしてつながる。後ろの部品で作る名前は、前の部品の「読み込み時に動く処理」からは使えない（関数の中や毎フレームの処理からは使える）。
 
 ## 00-head.js
-- 作る：`CHUNK`、`FRAME_HOOKS`、`G`、`GLSL_NOISE`、`LEAFTX`、`NEAR_TREE_MAT`、`PLACE_LOG`、`TRUE_RANDOM`、`chunkCenter`、`chunkOf`、`chunkify`、`lazyMatrix`、`mergeStatic`、`mkLeaf`、`onFrame`、`placeLog`、`uploadTo`
+- 作る：`CHUNK`、`FRAME_HOOKS`、`G`、`GLSL_NOISE`、`LATE`、`LEAFTX`、`NEAR_TREE_MAT`、`PLACE_LOG`、`TRUE_RANDOM`、`chunkCenter`、`chunkOf`、`chunkify`、`lazyMatrix`、`mergeStatic`、`mkLeaf`、`onFrame`、`placeLog`、`uploadTo`
 - 使う：
   - 01-settings.js（後ろの部品・要注意）：`S`
   - 20-villages-layout.js（後ろの部品・関数なので可）：`cvTex`
@@ -206,7 +206,7 @@
   - 20-villages-layout.js（後ろの部品・関数なので可）：`cvTex`
 
 ## 19-boats.js
-- 作る：`FISH`、`MinHeap`、`P`、`PN`、`PORT`、`PORT_LL`、`PORT_SITES`、`ROUTES`、`ROUTE_OFF`、`WAKE_M`、`WAKE_N`、`WP`、`W_SENSE`、`astar`、`boatMeshes`、`boatState`、`clearLine`、`fishPorts`、`flash`、`makeBoat`、`nearestIn`、`nextFlash`、`pPos`、`portLamps`、`precipGeo`、`rainMesh`、`routePos`、`sPos`、`snowGeo`、`snowMesh`、`updateBoats`、`updatePrecip`、`wake`、`wakeBob`、`wakeI`、`wakeP`
+- 作る：`BOAT_LIGHTS`、`FISH`、`MinHeap`、`P`、`PN`、`PORT`、`PORT_LL`、`PORT_SITES`、`ROUTES`、`ROUTE_OFF`、`WAKE_M`、`WAKE_N`、`WP`、`W_SENSE`、`astar`、`boatFree`、`boatLights`、`boatMeshes`、`boatState`、`clearLine`、`fishPorts`、`flash`、`initBoatLights`、`makeBoat`、`nearestIn`、`nextFlash`、`pPos`、`portLamps`、`precipGeo`、`rainMesh`、`routePos`、`sPos`、`snowGeo`、`snowMesh`、`updateBoats`、`updatePrecip`、`wake`、`wakeBob`、`wakeI`、`wakeP`
 - 使う：
   - 00-head.js：`mergeStatic`、`placeLog`、`uploadTo`
   - 01-settings.js：`LAKE`、`S`
@@ -562,6 +562,23 @@
   - 20-villages-layout.js：`VILLAGES`、`cvTex`、`landY`
   - 29-controls.js：`isFar`
 
+## 38d-balloons.js
+- 作る：（なし）
+- 使う：
+  - 00-head.js：`G`、`LATE`、`onFrame`、`uploadTo`
+  - 01-settings.js：`Q`、`S`
+  - 02-season.js：`LOOK`
+  - 03-coords.js：`ll`
+  - 04-clock.js：`DAY`
+  - 06-inner-lakes.js：`inLake`
+  - 07-depth.js：`shoreSnap`
+  - 10-start.js：`rndFor`
+  - 12-renderer.js：`camera`、`scene`
+  - 14-water.js：`water`
+  - 16-terrain-0-ground.js：`tx0`、`ty0`
+  - 20-villages-layout.js：`landY`
+  - 30-audio.js：`SND`、`panV`
+
 ## 39-kaizu.js
 - 作る：（なし）
 - 使う：
@@ -755,7 +772,7 @@
 ## 43h-reed-lanterns.js
 - 作る：（なし）
 - 使う：
-  - 00-head.js：`G`、`onFrame`、`placeLog`
+  - 00-head.js：`G`、`LATE`、`onFrame`、`placeLog`
   - 01-settings.js：`S`
   - 02-season.js：`LOOK`
   - 03-coords.js：`ll`
@@ -767,6 +784,26 @@
   - 16-terrain-4-reeds.js：`REED_SITES`
   - 18-buildings-3-build.js：`inReeds`
   - 20-villages-layout.js：`cvTex`、`houseNear`、`landY`、`terrainAt`
+
+## 43i-kihan.js
+- 作る：（なし）
+- 使う：
+  - 00-head.js：`G`、`LATE`、`onFrame`、`uploadTo`
+  - 01-settings.js：`Q`、`S`
+  - 02-season.js：`LOOK`
+  - 03-coords.js：`ll`
+  - 04-clock.js：`DAY`、`LAT_R`
+  - 06-inner-lakes.js：`inLake`
+  - 07-depth.js：`distShore`
+  - 10-start.js：`rndFor`
+  - 12-renderer.js：`camera`、`scene`
+  - 13-sky-dome.js：`skyU`
+  - 14-water.js：`water`
+  - 16-terrain-3-isles.js：`isleH`
+  - 18-buildings-3-build.js：`inReeds`
+  - 19-boats.js：`WAKE_N`、`wakeI`、`wakeP`
+  - 20-villages-layout.js：`cvTex`
+  - 30-audio.js：`SND`、`panV`
 
 ## 44-life.js
 - 作る：（なし）
@@ -1024,9 +1061,9 @@
   - 18-buildings-3-build.js：`house`
 
 ## 53-frame.js
-- 作る：`PACE`、`SLOW`、`frame`、`slowLog`
+- 作る：`FRAME_ERR`、`PACE`、`SLOW`、`frame`、`frameErr`、`frameStep`、`slowLog`
 - 使う：
-  - 00-head.js：`FRAME_HOOKS`、`G`、`PLACE_LOG`、`TRUE_RANDOM`、`chunkCenter`、`chunkify`
+  - 00-head.js：`FRAME_HOOKS`、`G`、`LATE`、`PLACE_LOG`、`TRUE_RANDOM`、`chunkCenter`、`chunkify`
   - 01-settings.js：`Q`、`S`
   - 03-coords.js：`ll`
   - 04-clock.js：`MO`、`PH`、`clock`
@@ -1041,7 +1078,7 @@
   - 16-terrain-2-mesh.js：`terr`
   - 16-terrain-3-isles.js：`isleH`
   - 18-buildings-3-build.js：`CUST`、`buildHouse`、`house`、`reedMask`
-  - 19-boats.js：`boatState`、`updateBoats`
+  - 19-boats.js：`boatState`、`initBoatLights`、`updateBoats`
   - 20-villages-layout.js：`groundH`、`houses`、`landY`、`terrainAt`
   - 21-villages-walls-roofs.js：`TOWN_SW`、`townU`
   - 28-map.js：`drawFar`
@@ -1096,6 +1133,7 @@
 - `G._sp`：52-frame-render.js
 - `G.afterRain`：49-frame-sky-light.js
 - `G.ambience`：42-ambience.js
+- `G.balloons`：38d-balloons.js
 - `G.bass`：44b-bass.js
 - `G.bellQ`：43g-prayer.js
 - `G.birdman`：38b-birdman.js
@@ -1144,6 +1182,7 @@
 - `G.innerMeshes`：16-terrain-4-reeds.js
 - `G.isl`：41-islands.js
 - `G.kaizu`：39-kaizu.js
+- `G.kihan`：43i-kihan.js
 - `G.kosei`：24-shore-landmarks.js
 - `G.lastDrag`：29-controls.js
 - `G.lastInput`：42-ambience.js

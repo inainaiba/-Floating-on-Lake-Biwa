@@ -406,15 +406,15 @@ function makeBoat(kind) {
     cab.position.set(-1.5, 1.6, 0);
     g.add(cab);
   }
-  const lamp = new THREE.PointLight(0xfff0d0, 0, kind === "fish" ? 30 : 80, 1.5);
-  lamp.position.y = kind === "fish" ? 3 : 9;
-  g.add(lamp);
-  g.lamp = lamp;
+  // 灯りの光源は舟ごとには持たない（下の boatLights から、夜に近い舟へ割り当てる）
+  g.kind = kind;
+  g.lampY = kind === "fish" ? 3 : 9;
+  g.lampD = kind === "fish" ? 30 : 80;
   const bulbs = new THREE.Mesh(
     new THREE.SphereGeometry(kind === "fish" ? 0.25 : 0.5, 6, 4),
     new THREE.MeshBasicMaterial({ color: 0xffe2a8 }),
   );
-  bulbs.position.y = lamp.position.y;
+  bulbs.position.y = g.lampY;
   bulbs.userData.keep = true; // 夜だけ見せる
   g.add(bulbs);
   g.bulbs = bulbs;
@@ -422,6 +422,21 @@ function makeBoat(kind) {
   return g;
 }
 const boatMeshes = (G.boatMeshes = new Map()); // 確認用に G からも見える
+// 去った舟の形は捨てずに取っておき、同じ種類の舟が現れたら使い回す（作り直しと、GPU の記憶がたまっていくのを防ぐ）
+const boatFree = new Map();
+// 舟の灯りの光源：数を決めて（BOAT_LIGHTS 個）いつも置いておき、夜は近い舟から順に割り当てる。
+// three.js は光源の数が変わるたびに、光を受ける材質の描き方をすべて作り直し、そのコマが一瞬止まる。
+// 舟が現れたり去ったりしても数が変わらないようにする。遠い舟の灯りは届く範囲（30〜80m）の外なので、見た目は変わらない
+const BOAT_LIGHTS = 3;
+let boatLights = [];
+function initBoatLights() {
+  // 53-frame.js が、読み込みの最後（配置の乱数を使い終え、描き方を用意する前）に呼ぶ
+  for (let i = 0; i < BOAT_LIGHTS; i++) {
+    const L = new THREE.PointLight(0xfff0d0, 0, 80, 1.5);
+    scene.add(L);
+    boatLights.push(L);
+  }
+}
 let W_SENSE = 1;
 // 航跡：白い泡の点を落として薄れさせる
 const WAKE_N = 3000,
@@ -488,7 +503,8 @@ function updateBoats(boats, dt, t, night) {
     seen.add(b.id);
     let m = boatMeshes.get(b.id);
     if (!m) {
-      m = makeBoat(b.kind);
+      const fr = boatFree.get(b.kind);
+      m = (fr && fr.pop()) || makeBoat(b.kind);
       boatMeshes.set(b.id, m);
       scene.add(m);
     }
@@ -504,7 +520,6 @@ function updateBoats(boats, dt, t, night) {
     m.position.set(x, water.position.y + hy * 0.5, z);
     m.rotation.set(0, -b.h, 0);
     if (m.wheel) m.wheel.rotation.y += dt * (b.moving ? 2 : 0);
-    m.lamp.intensity = night ? 3 : 0;
     m.bulbs.visible = night;
     if (b.moving && Math.random() < dt * (b.kind === "fish" ? 10 : 40)) {
       const sx = x - Math.cos(b.h) * (b.kind === "michigan" ? 34 : b.kind === "cruise" ? 17 : 5),
@@ -527,7 +542,22 @@ function updateBoats(boats, dt, t, night) {
     if (!seen.has(id)) {
       scene.remove(m);
       boatMeshes.delete(id);
+      if (!boatFree.has(m.kind)) boatFree.set(m.kind, []);
+      boatFree.get(m.kind).push(m);
     }
+  // 夜の灯り：カメラに近い舟から順に、光源を割り当てる（余った光源は消しておく）
+  if (boatLights.length) {
+    const cp = camera.position,
+      lit = night ? [...boatMeshes.values()].sort((a, b) => a.position.distanceToSquared(cp) - b.position.distanceToSquared(cp)) : [];
+    boatLights.forEach((L, i) => {
+      const m = lit[i];
+      L.intensity = m ? 3 : 0;
+      if (m) {
+        L.position.set(m.position.x, m.position.y + m.lampY, m.position.z);
+        L.distance = m.lampD;
+      }
+    });
+  }
   const M = WAKE_M;
   let n = 0;
   for (const w of wakeP) {
