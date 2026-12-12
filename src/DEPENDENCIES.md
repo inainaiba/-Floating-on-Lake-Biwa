@@ -94,7 +94,7 @@
   - 01-settings.js：`CFG`、`Q`
 
 ## 13-sky-dome.js
-- 作る：`CU_HI`、`CU_MAX`、`CU_MIN`、`CU_PW`、`SKY_FS_BASE`、`SKY_FS_CLOUDS`、`SKY_FS_CUMULUS`、`SKY_FS_CUMULUS_FLAT`、`SKY_FS_CUMULUS_VOL`、`SKY_FS_FINISH`、`SKY_FS_HEAD`、`SKY_FS_MOON`、`SKY_FS_NIGHT`、`SKY_FS_OBJECTS`、`SKY_FS_RAINBOW`、`SKY_FS_RAYS`、`SKY_FS_SUN`、`SKY_FS_TWILIGHT`、`SKY_FS_WEATHER`、`hemi`、`skyDome`、`skyU`、`sun`
+- 作る：`CU_HI`、`CU_MAX`、`CU_MIN`、`CU_PW`、`SKY_FS_BASE`、`SKY_FS_CLOUDS`、`SKY_FS_CUMULUS`、`SKY_FS_CUMULUS_FLAT`、`SKY_FS_CUMULUS_VOL`、`SKY_FS_FINISH`、`SKY_FS_HEAD`、`SKY_FS_MOON`、`SKY_FS_NIGHT`、`SKY_FS_OBJECTS`、`SKY_FS_RAINBOW`、`SKY_FS_RAYS`、`SKY_FS_SUN`、`SKY_FS_TWILIGHT`、`SKY_FS_WEATHER`、`SKY_ORDER`、`hemi`、`skyDome`、`skyU`、`sun`
 - 使う：
   - 00-head.js：`G`
   - 12-renderer.js：`QUALITY`、`scene`
@@ -830,6 +830,21 @@
   - 16-terrain-4-reeds.js：`REED_SITES`、`reedPts`
   - 29-controls.js：`isFar`
 
+## 43k-ishiyama.js
+- 作る：（なし）
+- 使う：
+  - 00-head.js：`G`、`onFrame`、`placeLog`
+  - 01-settings.js：`S`
+  - 02-season.js：`LOOK`
+  - 03-coords.js：`ll`
+  - 06-inner-lakes.js：`inLake`
+  - 07-depth.js：`depth`、`distShore`
+  - 12-renderer.js：`scene`
+  - 13-sky-dome.js：`skyU`
+  - 16-terrain-3-isles.js：`isleH`
+  - 18-buildings-3-build.js：`inReeds`
+  - 29-controls.js：`isFar`
+
 ## 44-life.js
 - 作る：（なし）
 - 使う：
@@ -1204,6 +1219,7 @@
 - `G.harb`：25-harbors.js
 - `G.humor`：44c-halls-8-frame.js
 - `G.innerMeshes`：16-terrain-4-reeds.js
+- `G.ishiyama`：43k-ishiyama.js
 - `G.isl`：41-islands.js
 - `G.kaizu`：39-kaizu.js
 - `G.kihan`：43i-kihan.js

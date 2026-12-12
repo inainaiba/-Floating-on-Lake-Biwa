@@ -48,17 +48,18 @@ float sd=max(dot(vD,uSunD),0.);
 float md=max(dot(vD,-uSunD),0.);
 `;
 // 月：満ち欠け・低い月の色・月のかさ
-const SKY_FS_MOON = `{vec3 md0=uMoonD;/* 月の向き（天文の計算） */float mlow=1.-smoothstep(.02,.22,md0.y);
-vec3 sx=normalize(cross(md0,vec3(0.,1.,0.)));
-float a0=dot(vD,md0);
-float mr0=mix(.99955,.9993,mlow),disc=smoothstep(mr0,mr0+.00013,a0);
-float ph=uMp*6.2832;
-vec3 sh=normalize(md0+sx*.026*cos(ph)*-1.);
-float occ=smoothstep(mr0,mr0+.00013,dot(vD,sh));
-float lit=uMp<.5?disc*(1.-occ*step(.03,abs(uMp-.5))):disc*(1.-occ*step(.03,abs(uMp-.5)));
+const SKY_FS_MOON = `{vec3 c0_=c,md0=uMoonD,vn_=normalize(vD);/* 月の向き（天文の計算）。空の向き vD は補間で長さが1より少し短くなるので、円盤の判定のために長さをそろえる */float mlow=1.-smoothstep(.02,.22,md0.y);
+float a0=dot(vn_,md0);
+vec3 dv_=vn_-md0;float R_=mix(.0175,.021,mlow),disc=smoothstep(R_*1.06,R_*.94,length(dv_));
+/* 満ち欠け：照らされた割合 k（新月0→満月1）。太陽の側から照らし、明暗の境は楕円（u > (1-2k)√(1-v²)） */
+float k_=.5-.5*cos(uMp*6.2832);
+vec3 su_=normalize(uSunD-md0*dot(uSunD,md0)+vec3(0.,1e-4,0.)),sv_=cross(md0,su_);
+float mu_=dot(dv_,su_)/R_,mv_=dot(dv_,sv_)/R_;
+float lit=disc*smoothstep(-.08,.08,mu_-(1.-2.*k_)*sqrt(max(0.,1.-mv_*mv_)));
 float fullness=1.-abs(uMp-.5)*2.;
 c+=mix(vec3(.95,.95,.88),vec3(1.,.66,.4),mlow*.85)*max(lit,disc*.06)*smoothstep(.05,-.1,uSunD.y);c+=vec3(1.,.6,.35)*pow(max(a0,0.),900.)*.35*mlow*smoothstep(.05,-.1,uSunD.y);
 c+=vec3(.5,.55,.7)*pow(max(a0,0.),300.)*.25*fullness*smoothstep(.05,-.1,uSunD.y);
+c=c0_+(c-c0_)*(1.-cl*.7);/* 薄雲がかかると、星と同じだけ霞む */
 }`;
 // 太陽：円盤・薄雲越しのにじみ・地平の茜
 const SKY_FS_SUN = `c+=uSunC2*uVeil*(pow(sd,250.)*1.1+pow(sd,25.)*.35)*smoothstep(-.02,.08,uSunD.y);
@@ -105,12 +106,15 @@ const SKY_FS_CUMULUS_VOL = `if(uCu>.01&&vD.y>.012){
 const int CSMAX=${CU_MAX};
 float H0=1.,H1=4.2,t0=H0/vD.y,t1=min(H1/vD.y,t0+20.);/* 雲の層を厚く：遠くの雲も高く立ち上がって見える */
 int CS=int(clamp(ceil((t1-t0)/${CU_HI ? "0.25" : "0.35"}),${CU_MIN}.,float(CSMAX)));
-float dtt=(t1-t0)/float(CS),T=1.;vec3 acc=vec3(0.);
+float dtt=(t1-t0)/float(CS),T=1.;vec3 acc=vec3(0.),accS=vec3(0.);
 float cov=1.-uCu*.55;
 vec2 wnd=vec2(uT*.004,uT*.0015);
 vec3 sD=normalize(vec3(uSunD.x,max(uSunD.y,.03),uSunD.z));
 float jit=fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))));/* 画面の位置から決まる細かいずらし（縞を消し、ざらつきも目立たない） */
 vec3 sunCol=mix(vec3(1.,.62,.42),vec3(1.,.97,.92),smoothstep(.0,.35,uSunD.y))*smoothstep(-.12,.02,uSunD.y)*(1.-uDark*.7);
+/* 低い日に向かって見る雲（逆光）：見えるのは日の当たらない側。日の光は視線とほぼ同じ道で雲を通ってくるので、
+   その道の厚さ（下の al_）で加減する：厚い本体は少し沈み、薄い縁は光を透して明るむ。日が高いときは変えない */
+float bk_=smoothstep(.3,.92,dot(vD,sD))*smoothstep(.5,.12,uSunD.y);
 for(int i=0;i<CSMAX;i++){if(i>=CS)break;
  float tt=t0+dtt*(float(i)+jit);vec3 p=vD*tt;
  float hy=(p.y-H0)/(H1-H0);vec2 q=p.xz*.18+wnd;
@@ -123,12 +127,13 @@ for(int i=0;i<CSMAX;i++){if(i>=CS)break;
  // 縁を細かい凹凸で削って、もくもくした輪郭に（濃い芯は残す）
  d=clamp(d-(1.-d)*nzN(p.xz*2.6+vec2(hy*6.,-hy*3.)+wnd*2.)*.85-nzN(p.xz*6.+hy*9.)*.12,0.,1.);
  float ld=0.;for(int k=1;k<=3;k++){vec3 lp=p+sD*(float(k)*.35);ld+=smoothstep(cov,cov+.1,nzN(lp.xz*.18+wnd)*.92+.04)*step((lp.y-H0)/(H1-H0),.95);}
- float Ls=exp(-ld*1.2),pw=1.-exp(-d*5.);
+ float Ls=exp(-ld*1.2),pw=mix(1.-exp(-d*5.),1.,bk_);
  vec3 amb=mix(uHor*.85,uTop*1.15+.06,hy)*(1.-uDark*.6);
- vec3 col=sunCol*Ls*pw*1.7+amb*(.3+.7*smoothstep(.0,.6,hy));/* 底は暗く、日の当たる頭は明るく */
- float a=d*dtt*16.;acc+=T*col*a;T*=exp(-a);/* 雲は光をよく遮る：見えるのは表面に近い明るい所（細かい歩幅でも灰色に沈まない） */
+ vec3 col=amb*(.3+.7*smoothstep(.0,.6,hy));/* 底は暗く、日の当たる頭は明るく */
+ float a=d*dtt*16.;acc+=T*col*a;accS+=T*sunCol*Ls*pw*1.7*a;T*=exp(-a);/* 雲は光をよく遮る：見えるのは表面に近い明るい所（細かい歩幅でも灰色に沈まない） */
  if(T<.03)break;
 }
+{float al_=1.-T;acc=acc*mix(1.,.85,bk_)+accS*mix(1.,.35+2.*pow(1.-al_,1.5),bk_);}
 float fade=smoothstep(.012,.07,vD.y)*smoothstep(70.,22.,t0);
 c=mix(c,acc/max(1.-T,1e-3),(1.-T)*fade*min(1.,uCu*1.6));
 }
@@ -138,7 +143,7 @@ c=mix(c,acc/max(1.-T,1e-3),(1.-T)*fade*min(1.,uCu*1.6));
 // 空全体を「向きのパノラマ」（横：方位、縦：地平から天頂までの高さ）の画に描きためて、ここではその向きの所を読む（下の G.skyCu）。
 // 星・月・太陽・巻雲などは、これまでどおり元の細かさで描く
 const SKY_FS_CUMULUS =
-  QUALITY.cloudSteps > 0 ? `if(uCuOn>.5&&vD.y>.005){vec2 u_=vec2(atan(vD.z,vD.x)*.1591549+.5,asin(min(vD.y,1.))*.6366198),e_=vec2(.5/${CU_PW}.,.5/${CU_PW / 4}.);vec4 q_=(texture2D(tCu,u_+e_)+texture2D(tCu,u_-e_)+texture2D(tCu,u_+vec2(e_.x,-e_.y))+texture2D(tCu,u_+vec2(-e_.x,e_.y)))*.25;c=mix(c,q_.rgb,q_.a);}` : SKY_FS_CUMULUS_FLAT;
+  QUALITY.cloudSteps > 0 ? `if(uCuOn>.5&&vD.y>.005){vec2 u_=vec2(atan(vD.z,vD.x)*.1591549+.5,asin(min(vD.y,1.))*.6366198),e_=vec2(.5/${CU_PW}.,.5/${CU_PW / 4}.);vec4 q_=(texture2D(tCu,u_+e_)+texture2D(tCu,u_-e_)+texture2D(tCu,u_+vec2(e_.x,-e_.y))+texture2D(tCu,u_+vec2(-e_.x,e_.y)))*.25;c=mix(c,q_.rgb,q_.a*(1.-.9*nt));}` : SKY_FS_CUMULUS_FLAT;
 // 光芒：反薄明光線・薄明光線・稲光
 const SKY_FS_RAYS = ` // 反薄明光線：夕方、太陽の反対側の空へ影の筋が集まる
  {float lw2=smoothstep(.18,.0,abs(uSunD.y+.02))*(1.-uDark)*clamp(uCu*1.5+uCloud*.6,0.,1.);if(lw2>.01){vec3 an_=-uSunD;vec3 sp2=normalize(vD-an_*dot(vD,an_));float a2=atan(dot(sp2,normalize(cross(an_,vec3(0.,1.,0.)))),sp2.y);float st2=smoothstep(.45,.75,nzF5(vec2(a2*7.,uT*.008)));c=mix(c,c*vec3(.8,.78,.88),st2*lw2*.35*smoothstep(.0,.08,vD.y)*smoothstep(.7,.1,vD.y));}}
@@ -204,6 +209,15 @@ c+=mw*nt*vec3(.05,.055,.08)*(1.-uDark);
 // 仕上げ：地平を地平色に溶かす
 const SKY_FS_FINISH = `c=mix(c,uHor,smoothstep(.2,0.,y)*.75);
 `;
+// 入道雲を重ねる順番：立体の入道雲は、光芒・夕焼けの色の層・星などを描いた「あと」に重ねる
+// （雲はそれらより手前にあるので、雲が隠す。先に描くと、光の筋が雲を透け、夕方の雲が空の色に溶けて板のように透けて見えた。2026年12月）。
+// 夜は、これまでと同じく雲を夜空に沈める（夜の色を9割かぶせていた分を、雲の濃さで。nt は SKY_FS_NIGHT で決まる）。
+// 月は夜空の色（SKY_FS_NIGHT）のあとに描く（先に描くと、夜の色が9割かぶさって、夜には月が見えなかった。2026年12月）。
+// 地平のにじみ（SKY_FS_FINISH）は、これまでどおり雲にもかける。これまでの平らな雲（低い画質）は、もとの順番のまま
+const SKY_ORDER =
+  QUALITY.cloudSteps > 0
+    ? [SKY_FS_RAYS, SKY_FS_TWILIGHT, SKY_FS_WEATHER, SKY_FS_OBJECTS, SKY_FS_NIGHT, SKY_FS_MOON, SKY_FS_CUMULUS, SKY_FS_RAINBOW].join("\n")
+    : [SKY_FS_CUMULUS, SKY_FS_RAYS, SKY_FS_RAINBOW, SKY_FS_TWILIGHT, SKY_FS_WEATHER, SKY_FS_OBJECTS, SKY_FS_NIGHT, SKY_FS_MOON].join("\n");
 const skyDome = new THREE.Mesh(
   new THREE.SphereGeometry(9000, 32, 16),
   new THREE.ShaderMaterial({
@@ -214,16 +228,9 @@ const skyDome = new THREE.Mesh(
     vertexShader: `varying vec3 vD;void main(){vD=normalize(position);vec4 p=modelViewMatrix*vec4(position,1.);gl_Position=projectionMatrix*p;gl_Position.z=gl_Position.w;}`,
     fragmentShader: `${SKY_FS_HEAD}void main(){
 ${SKY_FS_BASE}
-${SKY_FS_MOON}
 ${SKY_FS_SUN}
 ${SKY_FS_CLOUDS}
-${SKY_FS_CUMULUS}
-${SKY_FS_RAYS}
-${SKY_FS_RAINBOW}
-${SKY_FS_TWILIGHT}
-${SKY_FS_WEATHER}
-${SKY_FS_OBJECTS}
-${SKY_FS_NIGHT}
+${SKY_ORDER}
 ${SKY_FS_FINISH}
 gl_FragColor=vec4(c,1.);
 }`,

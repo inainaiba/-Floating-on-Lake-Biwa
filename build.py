@@ -291,7 +291,8 @@ def glsl_comments(src):
         out = []
         for line in t.split('\n'):
             k = line.find('//')
-            if k >= 0 and line[k - 1:k] != ':' and '${' not in line[k:] and '`' not in line[k:]:
+            # 「*//*」（隣り合う2つの /* */ コメントの継ぎ目）は行コメントではない（読み違えると、その行の残りが消える）
+            if k >= 0 and line[k - 1:k] not in (':', '*') and '${' not in line[k:] and '`' not in line[k:]:
                 line = line[:k].rstrip()
                 if not line.strip():
                     continue

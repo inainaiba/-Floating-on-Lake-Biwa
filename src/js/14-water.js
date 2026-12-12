@@ -104,6 +104,7 @@ const waterU = {
   uCSh: { value: 1 },
   uCl: { value: 0 },
   uMoonD: { value: new THREE.Vector3(0, 1, 0) },
+  uMnt: { value: 0 }, // 月の照り返しの強さ：日が沈んでからの暗さ（uSun は影のために高さを 0.05 より下げないので、夜の判定には使えない）
   uLead: { value: 0 },
   uTr: { value: Array.from({ length: 40 }, () => new THREE.Vector4(0, 0, 99, 0)) },
   uHL: { value: new THREE.Vector4() },
@@ -141,7 +142,7 @@ uniform float uCalm;
 uniform float uSD;
 uniform float uMist;uniform float uGap;uniform float uLowSun;
 uniform float uMp2;
-uniform float uCSh;uniform float uCl,uLead;uniform vec3 uMoonD;
+uniform float uCSh;uniform float uCl,uLead;uniform vec3 uMoonD;uniform float uMnt;
 ${GLSL_NOISE}
 uniform mat4 uTM;
 uniform float uWy;
@@ -270,9 +271,13 @@ const W_FS_REFLECT = `// ── 反射：空の色・太陽のきらめき・月
 vec3 R=reflect(-V,N);
 float rs=max(dot(R,uSun),0.);
 float mr=max(dot(R,uMoonD),0.)*step(.0,uMoonD.y);/* 月の映り込み（月が地平より上のときだけ） */
-float msp=(.25+.75*(1.-abs(uMp2-.5)*2.))*(pow(mr,300.)*1.4+pow(mr,40.)*.12*step(.75,fract(sin(dot(floor(vP0.xz*4.),vec2(4.1,7.3))+uT2*1.5)*99.)))*smoothstep(.0,-.15,uSun.y);
+float msp=(.25+.75*(1.-abs(uMp2-.5)*2.))*(pow(mr,300.)*1.4+pow(mr,40.)*.12*step(.75,fract(sin(dot(floor(vP0.xz*4.),vec2(4.1,7.3))+uT2*1.5)*99.)))*uMnt;
 float gh=fract(sin(dot(floor(vP0.xz*6.),vec2(4.1,7.3)))*99.);
+/* 日が低いとき、きらめきは太陽の真下へのびる細い道に集まる（手前ほど少し広がる） */
+float az_=dot(normalize(-V.xz+vec2(1e-5)),normalize(uSun.xz+vec2(1e-5)));
+float path_=mix(1.,smoothstep(mix(.988,.955,smoothstep(.03,.35,V.y)),.999,az_)*1.25,smoothstep(.35,.03,uSun.y));
 float glit=step(.72,gh)*smoothstep(.45,.1,length(fract(vP0.xz*6.)-.5))*pow(.5+.5*sin(uT2*(2.+gh*3.)+gh*40.),4.)*pow(rs,14.)*5.5*smoothstep(900.,10.,dc)+step(.9,fract(sin(dot(floor(vP0.xz*1.5),vec2(7.7,3.1)))*91.))*pow(.5+.5*sin(uT2*3.+gh*20.),6.)*pow(rs,40.)*3.*smoothstep(2500.,200.,dc);
+glit*=path_;
 float sp=glit+msp+pow(rs,900.)*2.*smoothstep(500.,30.,dc)*(.6+.8*fract(sin(dot(floor(vP0.xz*3.),vec2(4.1,7.3))+uT2*2.)*99.))+pow(rs,60.)*.6*smoothstep(.35,0.,uSun.y)+pow(rs,60.)*.22+pow(rs,8.)*.05
 +pow(rs,250.)*smoothstep(700.,3000.,dc)*1.6*step(.55,fract(sin(dot(floor(vP0.xz*.35/*区画OK：遠くのきらめき。画面では点*/),vec2(4.1,7.3))+floor(uT2*3.))*99.))*clamp(uSun.y*4.,0.,1.);
 vec3 skyR=mix(uSky*1.12,uSky*.78,pow(clamp(R.y,0.,1.),.5))+vec3(1.,.6,.35)*exp(-max(R.y,0.)*12.)*smoothstep(.05,-.15,uSun.y)*.3+vec3(.8,.85,1.)*step(.996,fract(sin(dot(floor(R.xz/(R.y+.25)*300.),vec2(12.9,78.2)))*43758.5))*smoothstep(.05,-.15,uSun.y)*smoothstep(.05,.25,R.y)*.6+vec3(.02,.03,.05)*smoothstep(.05,-.1,uSun.y);
