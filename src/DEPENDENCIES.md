@@ -431,6 +431,18 @@
   - 29-controls.js：`isFar`、`yaw`
   - 30-audio.js：`SND`、`panV`
 
+## 30c-voices.js
+- 作る：（なし）
+- 使う：
+  - 00-head.js：`G`、`onFrame`
+  - 01-settings.js：`S`
+  - 02-season.js：`LOOK`、`SEASON`
+  - 12-renderer.js：`camera`
+  - 18-buildings-3-build.js：`reedMask`
+  - 20-villages-layout.js：`luNearest`
+  - 29-controls.js：`isFar`
+  - 30-audio.js：`SND`、`panV`
+
 ## 31-ui.js
 - 作る：`$`、`MAT_ICONS`、`dots`、`hex`、`mats`、`pick`、`replayWanted`、`restBtn`、`resumeLake`、`runHints`、`showName`
 - 使う：
@@ -1242,6 +1254,7 @@
 - `G.trainNear`：24b-trains.js
 - `G.trains`：24b-trains.js
 - `G.ukimido`：24-shore-landmarks.js
+- `G.voices`：30c-voices.js
 - `G.wake`：19-boats.js
 - `G.wakeMesh`：19-boats.js
 - `G.watch`：31-ui.js
