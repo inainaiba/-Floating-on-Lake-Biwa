@@ -111,7 +111,7 @@ float H0=1.,H1=4.2,t0=H0/vD.y,t1=min(H1/vD.y,t0+20.);/* 雲の層を厚く：遠
 int CS=int(clamp(ceil((t1-t0)/${CU_HI ? "0.25" : "0.35"}),${CU_MIN}.,float(CSMAX)));
 float dtt=(t1-t0)/float(CS),T=1.;vec3 acc=vec3(0.),accS=vec3(0.);
 float cov=1.-uCu*.55;
-vec2 wnd=vec2(uT*.004,uT*.0015);
+vec2 wnd=vec2(uT*.004,uT*.0015);vec3 wo=vec3(wnd.x,0.,wnd.y)/.18;/* 瘤の模様も雲と一緒に流れる */
 vec3 sD=normalize(vec3(uSunD.x,max(uSunD.y,.03),uSunD.z));
 float jit=fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))));/* 画面の位置から決まる細かいずらし（縞を消し、ざらつきも目立たない） */
 vec3 sunCol=mix(vec3(1.,.62,.42),vec3(1.,.97,.92),smoothstep(.0,.35,uSunD.y))*smoothstep(-.12,.02,uSunD.y)*(1.-uDark*.7);
@@ -121,19 +121,27 @@ float bk_=smoothstep(.3,.92,dot(vD,sD))*smoothstep(.5,.12,uSunD.y);
 for(int i=0;i<CSMAX;i++){if(i>=CS)break;
  float tt=t0+dtt*(float(i)+jit);vec3 p=vD*tt;
  float hy=(p.y-H0)/(H1-H0);vec2 q=p.xz*.18+wnd;
- q+=vec2(nzN(q*1.3+7.),nzN(q*1.3+1.7))*.35;
+ vec2 wq=vec2(nzN(q*1.3+7.),nzN(q*1.3+1.7))*.35;q+=wq;
  float top=.15+.85*pow(nzN(q*.5+3.1),1.6);/* 塔の高さの差を大きく */
  // 高いところほど雲が細り、頭が丸くなる。底は平ら
  float th=cov+hy*hy*.32+max(0.,hy-top)*1.5;
- float d=smoothstep(th,th+.07,nzF4(q))*smoothstep(.0,.04,hy);
+ float F=nzF4(q);
+ if(F<th-.15)continue;/* 雲から離れた所は、瘤を求めずに先へ */
+ // 瘤：雲の面に小さなふくらみを重ね、上ほど大きく（頭はカリフラワーのよう）。なめらかな半球に見えないように
+ F+=cuLb(p+wo)*(.05+.1*smoothstep(.0,.6,hy));
+ float d=smoothstep(th,th+.05,F)*smoothstep(.0,.04,hy);
  if(d<.01)continue;
  // 縁を細かい凹凸で削って、もくもくした輪郭に（濃い芯は残す）
  d=clamp(d-(1.-d)*nzN(p.xz*2.6+vec2(hy*6.,-hy*3.)+wnd*2.)*.85-nzN(p.xz*6.+hy*9.)*.12,0.,1.);
- float ld=0.;for(int k=1;k<=3;k++){vec3 lp=p+sD*(float(k)*.35);ld+=smoothstep(cov,cov+.1,nzN(lp.xz*.18+wnd)*.92+.04)*step((lp.y-H0)/(H1-H0),.95);}
- float Ls=exp(-ld*1.2),pw=mix(1.-exp(-d*5.),1.,bk_);
- vec3 amb=mix(uHor*.85,uTop*1.15+.06,hy)*(1.-uDark*.6);
- vec3 col=amb*(.3+.7*smoothstep(.0,.6,hy));/* 底は暗く、日の当たる頭は明るく */
- float a=d*dtt*16.;acc+=T*col*a;accS+=T*sunCol*Ls*pw*1.7*a;T*=exp(-a);/* 雲は光をよく遮る：見えるのは表面に近い明るい所（細かい歩幅でも灰色に沈まない） */
+ // 日の光の届き方：日へ向けて3段。近い段は瘤ごとの陰、遠い段は雲の塊の陰。形は見ている所と同じ求め方で（陰と形がずれないように）
+ float ld=0.;for(int k=1;k<=3;k++){vec3 lp=p+sD*(float(k*k)*.13);float hl=(lp.y-H0)/(H1-H0);vec2 lq=lp.xz*.18+wnd+wq;float thl=cov+hl*hl*.32+max(0.,hl-top)*1.5;
+  ld+=smoothstep(thl,thl+.05,nzF4(lq)+cuLb(lp+wo)*(.05+.1*smoothstep(.0,.6,hl)))*step(hl,1.)*float(2*k-1)*.13;}
+ // 日が沈むと、地球の影が雲の下から上へ上っていく（頭だけが最後まで染まる）。影の側も真っ暗にはしない（雲の中で散る光）
+ float Ls=max(exp(-ld*2.6),.25*exp(-ld*.7))*smoothstep(-.012,.02,uSunD.y+.05*hy),pw=mix(1.-exp(-d*5.),1.,bk_);
+ vec3 amb=mix(uHor*.62+uTop*.28,uTop*1.15+.06,hy)*(1.-uDark*.6);/* 影の側は、空の上の青みを受ける */
+ float hiS=smoothstep(.15,.6,uSunD.y),gS=mix(1.,.4+.6*smoothstep(.0,.4,hy),hiS)*(.85-.35*hiS);/* 昼の雲は白く飛びやすい（画面の仕上げで明るくなる）ので、日の光を控えて陰を残す */
+ vec3 col=amb*(.42+.58*smoothstep(.0,.5,hy))*(1.-.3*hiS);/* 底は暗く、日の当たる頭は明るく（底の縁が黒い線に見えない程度に） */
+ float a=d*dtt*16.;acc+=T*col*a;accS+=T*sunCol*Ls*pw*gS*a;T*=exp(-a);/* 雲は光をよく遮る：見えるのは表面に近い明るい所（細かい歩幅でも灰色に沈まない）。日の光は、瘤の陰が白く飛ばない強さに。日が高いときは、雲の下ほど上の雲の陰になる（gS） */
  if(T<.03)break;
 }
 {float al_=1.-T;acc=acc*mix(1.,.85,bk_)+accS*mix(1.,.35+2.*pow(1.-al_,1.5),bk_);}
@@ -258,7 +266,13 @@ if (QUALITY.cloudSteps > 0) {
     depthTest: false,
     fog: false,
     vertexShader: `varying vec2 vUv;void main(){vUv=uv;gl_Position=vec4(position.xy,0.,1.);}`,
-    fragmentShader: `${SKY_FS_HEAD.replace("varying vec3 vD;", "varying vec2 vUv;vec3 vD;")}void main(){
+    // cuLb：雲の瘤の模様（立体の値ノイズ2段。-0.5〜0.5）。SKY_FS_CUMULUS_VOL で使う
+    fragmentShader: `${SKY_FS_HEAD.replace("varying vec3 vD;", "varying vec2 vUv;vec3 vD;")}
+float cuH(vec3 p){return fract(sin(dot(p,vec3(127.1,311.7,74.7)))*43758.5);}
+float cuN(vec3 p){vec3 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);
+return mix(mix(mix(cuH(i),cuH(i+vec3(1,0,0)),f.x),mix(cuH(i+vec3(0,1,0)),cuH(i+vec3(1,1,0)),f.x),f.y),mix(mix(cuH(i+vec3(0,0,1)),cuH(i+vec3(1,0,1)),f.x),mix(cuH(i+vec3(0,1,1)),cuH(i+1.),f.x),f.y),f.z);}
+float cuLb(vec3 p){return (cuN(p*2.2)*.67+cuN(p*5.1+9.)*.33)-.5;}
+void main(){
 float az=(vUv.x-.5)*6.2831853,el=vUv.y*1.5707963;vD=vec3(cos(el)*cos(az),sin(el),cos(el)*sin(az));
 vec3 cuC=vec3(0.);float cuA=0.;
 ${SKY_FS_CUMULUS_VOL.replace(fin, "cuC=mix(acc/max(1.-T,1e-3),uHor,smoothstep(12.,60.,t0)*.5);cuA=(1.-T)*fade*min(1.,uCu*1.6);/* 遠い雲ほど地平の霞に溶ける */")}

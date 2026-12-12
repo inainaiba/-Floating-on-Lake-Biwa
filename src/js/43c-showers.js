@@ -30,7 +30,7 @@ G.showers = (() => {
   }
   const vert = `varying vec2 vU;varying float vD;void main(){vU=uv;vec4 mv=modelViewMatrix*vec4(position,1.);vD=-mv.z;gl_Position=projectionMatrix*mv;}`,
     frag = `${GLSL_NOISE}
-uniform float uT,uA,uFl,uSeed,uBase,uHt,uW,uR,uLean,uAnv,uWarmA;uniform vec3 uLit,uDk,uFogC,uWarm;uniform vec2 uFog;varying vec2 vU;varying float vD;
+uniform float uT,uA,uFl,uSeed,uBase,uHt,uW,uR,uLean,uAnv,uWarmA,uSx;uniform vec3 uLit,uDk,uFogC,uWarm;uniform vec2 uFog;varying vec2 vU;varying float vD;
 void main(){
   float X=vU.x*2.-1.,Y=vU.y*uHt;
   // 雨脚：雲の底から水面まで。風下へ少し傾き、縁はほつれ、縦の筋が下へ流れる
@@ -46,9 +46,11 @@ void main(){
   float pr=mix(.9,.42,smoothstep(.0,.55,hc));
   pr=mix(pr,1.02,smoothstep(.74,.9,hc)*uAnv);
   // 塔の部分は、もくもくした瘤（大きなうねり）で縁を削る
-  float bump=(bp-.5)*.55+(nzN(vec2(X*5.+uSeed,Y*.012))-.5)*.25*(1.-smoothstep(.75,.9,hc));
+  float bump=(bp-.5)*.55+(nzN(vec2(X*5.+uSeed,Y*.012))-.5)*.25*(1.-smoothstep(.75,.9,hc))+(nzN(vec2(X*13.+uSeed*2.,Y*.03))-.5)*.1;
   float cl=smoothstep(pr+.04,pr-.26,abs(X)+bump)*smoothstep(-.06,.1,h+(bp-.5)*.18)*smoothstep(1.,.93,h+(bp-.5)*.12);
   vec3 c=mix(uDk,uLit*1.05,smoothstep(.02,.75,h)*(.55+.45*bp));
+  // 瘤ごとの陰影：瘤の上は明るく、瘤の間は少し沈む。日の当たる側（uSx：板の右向きと日の向き）を少し明るく。のっぺりした半球に見えないように
+  c*=.84+.26*nzF4(vec2(X*6.+uSeed*3.,Y*.016-uT*.002))+.12*X*uSx;
   // 夕方：雲の上だけが日に照らされて赤く染まる
   c=mix(c,uWarm,smoothstep(.35,.95,h)*uWarmA*(.6+.4*bp));
   // 雨脚の色：雲の底の暗さを受けた青灰色。水面の近くは、しぶきで少し白む
@@ -83,6 +85,7 @@ void main(){
           uAnv: { value: 1 },
           uWarmA: { value: 0 },
           uWarm: { value: new THREE.Color(1, 0.55, 0.35) },
+          uSx: { value: 0 },
           uLit: { value: new THREE.Color() },
           uDk: { value: new THREE.Color() },
           uFogC: { value: new THREE.Color() },
@@ -194,8 +197,9 @@ float a=uA*e*(.22+.12*pit+.08*nzN(vP*6.+uT*.4));if(a<.003)discard;gl_FragColor=v
     const on = MONTHS.includes(c.month) && !isFar && wx.rain < 0.3 && wx.snow < 0.1,
       dn = Math.floor(c.t / DAY),
       cp = camera.position;
-    // 雲の色：昼は空の地平の色に寄せた白、夕方は空の色を映し、夜は暗い（稲光のときだけ見える）
-    lit.copy(skyU.uHor.value).lerp(WH, 0.45).lerp(NIGHT, 1 - Math.min(1, day * 2.5));
+    // 雲の色：昼は空の地平の色に寄せた白、夕方は空の色を映して地平より少し沈み（白く光らないように）、夜は暗い（稲光のときだけ見える）
+    const hiS = Math.min(1, Math.max(0, ((G.sunY || 0) - 0.02) / 0.28));
+    lit.copy(skyU.uHor.value).lerp(WH, 0.45 * hiS).multiplyScalar(0.82 + 0.18 * hiS).lerp(NIGHT, 1 - Math.min(1, day * 2.5));
     dk.copy(lit).multiplyScalar(0.48).lerp(new THREE.Color(0x3a4252), 0.25 * Math.min(1, day * 2));
     cells.forEach((cc, k) => {
       if (cc.key !== dn) (cc.key = dn), (cc.q = cell(dn, k));
@@ -245,6 +249,11 @@ float a=uA*e*(.22+.12*pit+.08*nzN(vP*6.+uT*.4));if(a<.003)discard;gl_FragColor=v
       U.uW.value = W / 2;
       U.uR.value = R;
       U.uLean.value = 0.25 * (q.dx * Math.cos(m.rotation.y) - q.dy * Math.sin(m.rotation.y));
+      {
+        const sd = skyU.uSunD.value,
+          l = Math.hypot(sd.x, sd.z) || 1;
+        U.uSx.value = ((sd.x * Math.cos(m.rotation.y) - sd.z * Math.sin(m.rotation.y)) / l) * Math.min(1, Math.max(0, sd.y * 4 + 0.3));
+      }
       U.uAnv.value = Math.min(1, Math.max(0, (u - 0.2) / 0.3)); // 育ちきると、てっぺんが広がる
       {
         const sy = G.sunY || 0; // 太陽の高さ（sin）。低いほど雲の上が赤い
