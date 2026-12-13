@@ -208,7 +208,7 @@
   - 20-villages-layout.js（後ろの部品・関数なので可）：`cvTex`
 
 ## 19-boats.js
-- 作る：`BOAT_LIGHTS`、`FISH`、`MinHeap`、`P`、`PN`、`PORT`、`PORT_LL`、`PORT_SITES`、`ROUTES`、`ROUTE_OFF`、`WAKE_M`、`WAKE_N`、`WP`、`W_SENSE`、`astar`、`boatFree`、`boatLights`、`boatMeshes`、`boatState`、`clearLine`、`fishPorts`、`flash`、`initBoatLights`、`makeBoat`、`nearestIn`、`nextFlash`、`pPos`、`portLamps`、`precipGeo`、`rainMesh`、`routePos`、`sPos`、`snowGeo`、`snowMesh`、`updateBoats`、`updatePrecip`、`wake`、`wakeBob`、`wakeI`、`wakeP`
+- 作る：`BOAT_LIGHTS`、`FISH`、`MinHeap`、`P`、`PN`、`PORT`、`PORT_LL`、`PORT_SITES`、`ROUTES`、`ROUTE_OFF`、`WAKE_M`、`WAKE_N`、`WP`、`W_SENSE`、`astar`、`boatFree`、`boatLights`、`boatMeshes`、`boatState`、`clearLine`、`fishPorts`、`flash`、`initBoatLights`、`makeBoat`、`nearestIn`、`nextFlash`、`pPos`、`portLamps`、`precipGeo`、`rainMesh`、`routePos`、`sPos`、`snowGeo`、`snowMesh`、`turnAt`、`updateBoats`、`updatePrecip`、`wake`、`wakeBob`、`wakeI`、`wakeP`
 - 使う：
   - 00-head.js：`mergeStatic`、`placeLog`、`uploadTo`
   - 01-settings.js：`LAKE`、`S`
@@ -382,6 +382,19 @@
   - 14-water.js：`water`
   - 18-buildings-0-common.js：`ring`
   - 20-villages-layout.js：`landY`
+
+## 26c-oku-forest.js
+- 作る：（なし）
+- 使う：
+  - 01-settings.js：`S`
+  - 03-coords.js：`ll`
+  - 06-inner-lakes.js：`inInner`、`inLake`、`inRiver`
+  - 07-depth.js：`distShore`
+  - 10-start.js：`rndFor`
+  - 12-renderer.js：`MOBILE`、`QUALITY`
+  - 16-terrain-0-ground.js：`VEX`
+  - 17-trees.js：`cardForest`
+  - 20-villages-layout.js：`houseNear`、`luNearest`、`luPts`、`terrainAt`
 
 ## 27-sky-day.js
 - 作る：`SKY`、`SKY_C`、`SKY_C2`、`skyAt`
@@ -652,6 +665,18 @@
   - 16-terrain-3-isles.js：`ISLES`、`isleH`、`okiZone`
   - 17-trees.js：`cardForest`
   - 18-buildings-0-common.js：`gable`
+  - 19-boats.js：`PORT_SITES`
+
+## 41b-chikubu-port.js
+- 作る：（なし）
+- 使う：
+  - 00-head.js：`G`、`mergeStatic`、`placeLog`
+  - 01-settings.js：`S`
+  - 07-depth.js：`depth`
+  - 10-start.js：`rndFor`
+  - 12-renderer.js：`QUALITY`、`scene`
+  - 18-buildings-0-common.js：`gable`
+  - 19-boats.js：`PORT_SITES`
 
 ## 42-ambience.js
 - 作る：`IDLE`、`idleLook`
@@ -870,6 +895,16 @@
   - 30-audio.js：`SND`、`panV`
   - 30d-rain.js：`rainDrip`
 
+## 43m-matsukaze.js
+- 作る：（なし）
+- 使う：
+  - 00-head.js：`G`、`onFrame`
+  - 01-settings.js：`S`
+  - 02-season.js：`LOOK`
+  - 11-state.js：`B`
+  - 29-controls.js：`isFar`
+  - 30-audio.js：`SND`、`panV`
+
 ## 44-life.js
 - 作る：（なし）
 - 使う：
@@ -1042,7 +1077,7 @@
   - 03-coords.js：`ll`
   - 03b-meisho-sites.js：`meishoClear`
   - 05-lake.js：`outer`
-  - 06-inner-lakes.js：`inInner`、`inLake`
+  - 06-inner-lakes.js：`inInner`、`inLake`、`inRiver`
   - 07-depth.js：`distShore`
   - 10-start.js：`rnd`
   - 12-renderer.js：`scene`
@@ -1216,6 +1251,7 @@
 - `G.camFix`：53-frame.js
 - `G.camera`：53-frame.js
 - `G.cards`：17-trees.js
+- `G.chikubuPort`：41b-chikubu-port.js
 - `G.chunks`：00-head.js
 - `G.cinCheck`：44c-halls-2-cinema.js
 - `G.cinParts`：44c-halls-2-cinema.js
@@ -1258,6 +1294,7 @@
 - `G.lodC`：53-frame.js
 - `G.lodP`：53-frame.js
 - `G.lt`：49-frame-sky-light.js
+- `G.matsukaze`：43m-matsukaze.js
 - `G.meisho`：40b-meisho.js
 - `G.moments`：43-moments.js
 - `G.moonLit`：49-frame-sky-light.js
@@ -1271,6 +1308,7 @@
 - `G.paused`：53-frame.js
 - `G.perfMode`：53-frame.js
 - `G.piers`：45b-ohashi.js
+- `G.pines`：44-life.js
 - `G.plTx`：18-buildings-3-build.js
 - `G.pm`：29-controls.js
 - `G.prof`：53-frame.js
@@ -1286,6 +1324,7 @@
 - `G.riverCount`：26b-rivers.js
 - `G.rocks`：40-shore-rocks.js
 - `G.roofTex`：20-villages-layout.js
+- `G.routes`：19-boats.js
 - `G.rt`：52-frame-render.js
 - `G.scene`：53-frame.js
 - `G.settings`：31b-settings.js

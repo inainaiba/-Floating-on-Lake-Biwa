@@ -37,7 +37,12 @@ function audioInit() {
   };
   SND.master = ac.createGain();
   SND.master.gain.value = 0;
-  SND.master.connect(ac.destination);
+  // 雪の日の静けさ：積もる雪が音を吸い、高い音と響きが少しこもる（下の audioUpdate で、雪の強さに合わせて閉じる）
+  SND.snowF = ac.createBiquadFilter();
+  SND.snowF.type = "lowpass";
+  SND.snowF.frequency.value = 18000;
+  SND.snowF.Q.value = 0.5;
+  SND.master.connect(SND.snowF).connect(ac.destination);
   SND.master.gain.setTargetAtTime(0.9, ac.currentTime + 0.3, 1.5); // ゆっくりフェードイン
   // 波：低いノイズをゆっくり膨らませる
   const wv = src(SND.brown),
@@ -439,7 +444,11 @@ function audioUpdate(dt, c, W, boats, nearReed) {
     k = 0.25;
   // 音量は設定の画面から（31b-settings.js）。静けさの間（09-wind.js の hushOf）は、ほとんど聞こえないところまで引く
   const hu = hushOf(c.t) * (1 - Math.min(1, W.wx.rain || 0));
-  SND.master.gain.setTargetAtTime(SND.on ? 0.9 * CFG.vol * (1 - 0.85 * hu) : 0, now, hu > 0 ? 1.6 : 0.4);
+  // 雪の日は、全体が少し静かに、高い音がこもり（18kHz→5kHz）、響きが減る（雪が音を吸う）
+  const snow = Math.min(1, W.wx.snow || 0);
+  SND.master.gain.setTargetAtTime(SND.on ? 0.9 * CFG.vol * (1 - 0.85 * hu) * (1 - 0.12 * snow) : 0, now, hu > 0 ? 1.6 : 0.4);
+  SND.snowF.frequency.setTargetAtTime(18000 * Math.pow(5000 / 18000, snow), now, 2);
+  if (SND.revG) SND.revG.gain.setTargetAtTime(0.55 * (1 - 0.45 * snow), now, 2);
   if (!SND.on) return;
   const ws = Math.min(1, W.s / 8);
   // 音の余白：数分おきに、40秒〜1分半ほど、風・鳥・暮らしの音が引いて、波の音だけの静けさになる（ゆっくり出入りする）

@@ -271,8 +271,8 @@ G.boats = (() => {
       }
       if (ship.on) {
         ship.life -= dt;
-        ship.x += ship.dx * 3.5 * dt;
-        ship.z += ship.dz * 3.5 * dt;
+        ship.x += ship.dx * 2.5 * dt;
+        ship.z += ship.dz * 2.5 * dt;
         const gone = ship.life <= 0 || day < 0.1 || !inMain(ship.x / S, ship.z / S) || depth(ship.x / S, ship.z / S) < 3 || Math.hypot(ship.x - cx, ship.z - cz) > 2200;
         if (gone) {
           ship.on = false;

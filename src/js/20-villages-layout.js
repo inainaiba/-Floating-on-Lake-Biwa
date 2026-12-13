@@ -360,6 +360,7 @@ if (TOWNS && TOWNS.n) {
   }
   // 港の防波堤
   for (const p of Object.values(PORT)) {
+    if (p === PORT.chikubu) continue; // 竹生島は沖の防波堤がない（岸壁と浮き桟橋だけ。41b-chikubu-port.js）
     let a = 0,
       bd2 = 1e12;
     for (let t = 0; t < 6.28; t += 0.2) {
