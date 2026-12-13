@@ -428,7 +428,7 @@
 - 使う：
   - 00-head.js：`G`
   - 01-settings.js：`CFG`、`S`
-  - 02-season.js：`SEASON`
+  - 02-season.js：`LOOK`、`SEASON`
   - 07-depth.js：`distShore`
   - 09-wind.js：`hushOf`
   - 11-state.js：`B`

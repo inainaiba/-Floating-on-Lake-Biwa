@@ -480,7 +480,7 @@
       let len = 0;
       if (!hush && near > 0.01) {
         const lpF = (1800 + 8200 * Math.exp(-d / 700)) * (1 - 0.35 * Math.min(1, gray));
-        len = play(out(x * S, y * S, vol * near ** 1.5, lpF, rev));
+        len = play(out(x * S, y * S, vol * LOOK.voiceVol * near ** 1.5, lpF, rev)); // 声の大きさは 02-season.js の LOOK.voiceVol
       }
       V.next[key] = now + (key === "yoshi" || key === "hibari" ? len : 0) + gap() / Math.max(0.15, dn);
     }
