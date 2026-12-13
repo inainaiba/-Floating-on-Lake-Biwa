@@ -52,6 +52,32 @@ function treeFade(m, near, far) {
     }
     pts.push([x, y, h, R(), kind]);
   }
+  // 奥琵琶湖の入り江の森：大浦・菅浦・海津・塩津のあたりは、山が湖のすぐそばまで迫り、斜面は木に覆われている。
+  // 上の森は岸から250m以上離れた所にまばらなので、ここでは岸から2kmまでの斜面に密に足す（同じ木の束で描き、描画の回数を増やさない）。
+  // 田と畑（地図記号）と家のまわり、川の上には立てない。乱数は別の種から（上の森の並びを変えない）
+  {
+    const R2 = rndFor("oku-forest"),
+      [x0, y0] = ll(136.03, 35.565),
+      [x1, y1] = ll(136.25, 35.44),
+      CAP = MOBILE ? 4000 : 12000;
+    for (let n = 0, got = 0; n < CAP * 6 && got < CAP; n++) {
+      const x = x0 + (x1 - x0) * R2(),
+        y = y0 + (y1 - y0) * R2();
+      if (inLake(x, y) || inRiver(x, y) || inInner(x, y)) continue;
+      const h = terrainAt(x, y);
+      if (h < 14 || h > 700) continue; // 平らな田の谷には立てない。斜面から上
+      if (distShore(x, y, 2000) >= 2000) continue;
+      if (houseNear(x, y, 70, true)) continue;
+      let kind = R2() < 0.4 ? "cedar" : "broad";
+      if (luPts.length) {
+        if (h < 60 && luNearest(x, y, 200, [0, 1])) continue;
+        const f = luNearest(x, y, 1500, [2, 3, 4]);
+        if (f) kind = f[0] === 3 ? "cedar" : f[0] === 4 ? "bamboo" : "broad";
+      }
+      pts.push([x, y, h, R2(), kind]);
+      got++;
+    }
+  }
   for (const kd of ["cedar", "broad", "bamboo"]) {
     const sel = pts
       .filter((p) => (p[4] || (p[3] < 0.45 ? "cedar" : "broad")) === kd)

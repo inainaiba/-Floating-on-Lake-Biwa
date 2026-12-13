@@ -363,10 +363,11 @@
 - 作る：`treeFade`
 - 使う：
   - 01-settings.js：`S`
+  - 03-coords.js：`ll`
   - 05-lake.js：`inPoly`、`outer`
-  - 06-inner-lakes.js：`inLake`、`innerPolys`
+  - 06-inner-lakes.js：`inInner`、`inLake`、`inRiver`、`innerPolys`
   - 07-depth.js：`distShore`
-  - 10-start.js：`rnd`
+  - 10-start.js：`rnd`、`rndFor`
   - 12-renderer.js：`MOBILE`、`QUALITY`
   - 16-terrain-0-ground.js：`VEX`
   - 17-trees.js：`cardForest`
@@ -382,19 +383,6 @@
   - 14-water.js：`water`
   - 18-buildings-0-common.js：`ring`
   - 20-villages-layout.js：`landY`
-
-## 26c-oku-forest.js
-- 作る：（なし）
-- 使う：
-  - 01-settings.js：`S`
-  - 03-coords.js：`ll`
-  - 06-inner-lakes.js：`inInner`、`inLake`、`inRiver`
-  - 07-depth.js：`distShore`
-  - 10-start.js：`rndFor`
-  - 12-renderer.js：`MOBILE`、`QUALITY`
-  - 16-terrain-0-ground.js：`VEX`
-  - 17-trees.js：`cardForest`
-  - 20-villages-layout.js：`houseNear`、`luNearest`、`luPts`、`terrainAt`
 
 ## 27-sky-day.js
 - 作る：`SKY`、`SKY_C`、`SKY_C2`、`skyAt`
