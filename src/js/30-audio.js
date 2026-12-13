@@ -322,6 +322,7 @@ function trainSound(dt, list) {
   });
 }
 function bird(x, z, kind, vol) {
+  vol *= LOOK.voiceVol; // 生き物の声は控えめに（02-season.js）
   const ac = SND.ctx,
     t = ac.currentTime,
     o = ac.createOscillator(),
@@ -359,6 +360,7 @@ function bird(x, z, kind, vol) {
 }
 // ガンの鳴き声（43b-birds.js から）：鼻にかかった短い声が2つ3つ続く
 function gooseCall(x, z, vol) {
+  vol *= LOOK.voiceVol; // 生き物の声は控えめに（02-season.js）
   const ac = SND.ctx,
     t0 = ac.currentTime,
     out = pan(x, z);
@@ -387,6 +389,7 @@ function gooseCall(x, z, vol) {
 }
 // ユリカモメの声（43b-birds.js から）：「ギュイ」「キュー」と少しかすれた短い声
 function gullCall(x, z, vol) {
+  vol *= LOOK.voiceVol; // 生き物の声は控えめに（02-season.js）
   const ac = SND.ctx,
     t = ac.currentTime,
     o = ac.createOscillator(),
@@ -409,6 +412,7 @@ function gullCall(x, z, vol) {
 }
 // トビの声（43b-birds.js から）：高い空から「ピーヒョロロロ」
 function kiteCall(x, z, vol) {
+  vol *= LOOK.voiceVol; // 生き物の声は控えめに（02-season.js）
   const ac = SND.ctx,
     t = ac.currentTime,
     o = ac.createOscillator(),
