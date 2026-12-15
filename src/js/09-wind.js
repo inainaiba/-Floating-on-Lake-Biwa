@@ -36,13 +36,18 @@ function wind(c) {
     dn = Math.floor(c.t / DAY),
     rr = (((Math.sin(dn * 12.9898) * 43758.5453) % 1) + 1) % 1,
     deep = 0.8 + 0.15 * rr,
-    calmT = Math.max(bump(0.265), bump(0.775)) * deep;
-  const hiraHakko = c.month === 2 ? Math.max(0, 1 - Math.abs(c.phase - 0.6) / 0.07) : 0;
+    calmT0 = Math.max(bump(0.265), bump(0.775)) * deep;
+  // 比良八荒（3月の午後）：春の前の「荒れじまい」。昼すぎから比良の山から北西の風が吹き下ろし、湖に白波が立つ。
+  // 夕方前にふっと止み、そのあとしばらく湖が鏡のように凪ぐ（LOOK.hiraHakko で強さ、0 で無し）
+  const hk0 = c.month === 2 ? Math.max(0, Math.min((c.phase - 0.53) / 0.04, 1, (0.655 - c.phase) / 0.015)) : 0,
+    hiraHakko = hk0 * hk0 * (3 - 2 * hk0) * LOOK.hiraHakko,
+    hkAfter = c.month === 2 && LOOK.hiraHakko > 0 ? Math.max(0, Math.min((c.phase - 0.655) / 0.01, 1, (0.72 - c.phase) / 0.03)) : 0,
+    calmT = Math.max(calmT0, hkAfter * 0.96);
   const [d0, s1] = WIND[c.month],
     d = d0 * (1 - hiraHakko) + 300 * hiraHakko,
     s0 = s1 * (1 + 1.7 * hiraHakko),
     s = s0 * wxNow.wind * (1 - calmT) * (1 - 0.92 * hushOf(c.t) * (1 - Math.min(1, wxNow.rain || 0))),
-    g = 1 + 0.35 * Math.sin(c.t / 37) + 0.2 * Math.sin(c.t / 11.3),
+    g = 1 + (0.35 + 0.25 * hiraHakko) * Math.sin(c.t / 37) + (0.2 + 0.2 * hiraHakko) * Math.sin(c.t / 11.3), // 比良八荒は突風まじり
     a = ((d + 15 * Math.sin(c.t / 53)) * Math.PI) / 180;
   return {
     x: -Math.sin(a) * s * g,

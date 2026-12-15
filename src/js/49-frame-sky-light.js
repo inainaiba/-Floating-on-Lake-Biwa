@@ -177,7 +177,7 @@ function updateSkyLight(dt, t, c, W) {
     scene.fog.far *= 1 + ar * 0.7;
   }
   waterU.uFog.value.set(scene.fog.near, scene.fog.far);
-  waterU.uFoam.value = Math.max(0, wxNow.wave - 1.2) * 0.9;
+  waterU.uFoam.value = Math.max(0, wxNow.wave - 1.2) * 0.9 + 0.4 * (W.hk || 0); // 比良八荒の白波（09-wind.js）
   {
     // 時雨：11〜12月の昼、晴れ間に数分だけ通り過ぎる
     const dn = Math.floor(c.t / DAY),
