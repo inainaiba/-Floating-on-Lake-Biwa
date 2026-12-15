@@ -2,12 +2,11 @@
    ・ウグイス：3〜7月の昼（春がいちばん）、岸の森や竹やぶから「ホーー ホケキョ」、ときどき谷渡り
    ・ヒバリ：3〜6月の昼、岸の畑や田の上の空から、休みなく続く細かなさえずり
    ・オオヨシキリ：5〜7月の昼、ヨシ原から「ギョギョシ ギョギョシ ケケシ」。夏のヨシ原が鳥の住まいであることを、声で伝える
-   ・カエル：5〜6月の夜、水を張った田から、いくつもの声が重なって湖まで届く
    ・ヒグラシ：7〜8月の夕方と夜明け、岸の森から「カナカナカナ…」と、声が声を呼ぶように
    ・秋の虫：9〜10月の夜、岸の田畑の草むらから、スズムシ・コオロギ・カネタタキ
    声の出どころは、地図記号の田・森（20-villages-layout.js の luNearest）とヨシ原（reedMask）。姿は見せない。
    沖へ離れるほど小さく、高い音から先に消える。雨・強い風・音の余白（30-audio.js）の間は控える。
-   月ごとの多さは 02-season.js の SEASON.uguisu・skylark・reedWarbler・frogs・higurashi・insects、入切は LOOK.show.voices */
+   月ごとの多さは 02-season.js の SEASON.uguisu・skylark・reedWarbler・higurashi・insects、入切は LOOK.show.voices */
 {
   const V = { nextChk: 0, at: {}, next: {} };
   const clamp01 = (v) => Math.max(0, Math.min(1, v)),
@@ -146,36 +145,6 @@
       o.stop(t + 0.1);
     }
     return t - st;
-  }
-
-  // ---------- カエル：1匹は「クワッ クワッ」と短い声を続け、田のあちこちで重なって合唱になる
-  // 細かい脈（矩形波）を共鳴させた濁った声。4匹に1匹は低く長い「グルル」（トノサマガエルなど）
-  function frog(ac, st, dest, vol) {
-    const low = Math.random() < 0.25,
-      o = ac.createOscillator(),
-      bp = ac.createBiquadFilter(),
-      g = ac.createGain();
-    o.type = "square";
-    o.frequency.value = low ? rnd(32, 45) : rnd(95, 140);
-    bp.type = "bandpass";
-    bp.frequency.value = low ? rnd(700, 1000) : rnd(1700, 2500);
-    bp.Q.value = low ? 2.5 : 5;
-    g.gain.value = 0;
-    o.connect(bp).connect(g).connect(dest);
-    const rate = low ? rnd(1.6, 2.4) : rnd(3.5, 6),
-      n = low ? 2 + Math.floor(Math.random() * 4) : 5 + Math.floor(Math.random() * 14),
-      nd = low ? rnd(0.25, 0.4) : rnd(0.06, 0.1),
-      v = vol * (low ? 1.6 : 1);
-    for (let i = 0; i < n; i++) {
-      const t = st + i / rate;
-      g.gain.setValueAtTime(0, t);
-      g.gain.linearRampToValueAtTime(v * (0.55 + 0.45 * Math.min(1, i / 4)), t + 0.012);
-      g.gain.linearRampToValueAtTime(v * 0.5, t + nd * 0.75);
-      g.gain.linearRampToValueAtTime(0, t + nd);
-    }
-    o.start(st);
-    o.stop(st + n / rate + 0.1);
-    return n / rate;
   }
 
   // ---------- ヒグラシ：「カナ」の一節を繰り返す。はじめは速く強く、だんだん遅く弱くなって消える（4〜7秒）
@@ -419,7 +388,7 @@
   const lu = (p) => p && { x: p[1], y: p[2] };
   // 時刻の帯：a〜b で立ち上がり、c〜d で消える（夜をまたぐ帯は、0〜12時に24を足した時刻で）
   const band = (h, a, b, c, d) => clamp01((h - a) / (b - a)) * clamp01((d - h) / (d - c));
-  G.voices = { warbler, frog, higurashi, insect, uguisu, hibari, V }; // ?debug で音だけを確かめる窓口
+  G.voices = { warbler, higurashi, insect, uguisu, hibari, V }; // ?debug で音だけを確かめる窓口
 
   onFrame(161, (f) => {
     if (!SND.ctx || !SND.on || isFar || !LOOK.show.voices) return;
@@ -439,7 +408,6 @@
     // その時刻・季節の多さ（0〜1）
     const dens = {
       yoshi: SEASON.reedWarbler[m] * band(h, 4.2, 5, 18.3, 19.3) * (h < 10 ? 1 : 0.65) * dry * calm,
-      frog: SEASON.frogs[m] * Math.max(band(hn, 19, 19.8, 26.5, 28), gray > 0.5 && rain < 0.5 ? 0.12 : 0) * calm,
       higu: SEASON.higurashi[m] * Math.max(band(h, 17.4, 18.2, 19.1, 19.6), band(h, 4.1, 4.5, 5.1, 5.6), gray > 0.55 && h > 14 && h < 17.4 ? 0.25 : 0) * dry * calm,
       mushi: SEASON.insects[m] * band(hn, 17.8, 19, 27.8, 28.8) * dry * calm,
       ugu: SEASON.uguisu[m] * band(h, 4.7, 5.5, 17.6, 18.6) * (h < 11 ? 1 : 0.6) * dry * calm,
@@ -449,7 +417,6 @@
     if (now > V.nextChk) {
       V.nextChk = now + 2;
       V.at.yoshi = SEASON.reedWarbler[m] > 0 ? nearReed(cx, cy) : null;
-      V.at.frog = SEASON.frogs[m] > 0 ? lu(luNearest(cx, cy, 1600, [0])) : null;
       V.at.higu = SEASON.higurashi[m] > 0 ? lu(luNearest(cx, cy, 2200, [2, 3, 4])) : null;
       V.at.mushi = SEASON.insects[m] > 0 ? lu(luNearest(cx, cy, 900, [0, 1])) : null;
       V.at.ugu = SEASON.uguisu[m] > 0 ? lu(luNearest(cx, cy, 1500, [2, 3, 4])) : null;
@@ -459,7 +426,6 @@
     // 種類ごと：[近いほど大きい範囲（実寸m）, 音量, 散らばり（m）, 残響, 次までの間隔]
     for (const [key, d0, d1, vol, spread, rev, gap, play] of [
       ["yoshi", 60, 600, 0.11, 50, 0.35, () => rnd(5, 16), (g) => warbler(ac, now + 0.05, g, 1)],
-      ["frog", 150, 1600, 0.09, 220, 0.5, () => rnd(0.25, 0.9), (g) => frog(ac, now + 0.05, g, 1)],
       ["higu", 250, 2200, 0.05, 250, 0.7, () => rnd(2.5, 8), (g) => higurashi(ac, now + 0.05, g, 1)],
       ["mushi", 60, 900, 0.012, 160, 0.4, () => rnd(0.4, 1.6), (g) => insect(ac, now + 0.05, g, 1, Math.random() < 0.45 ? 0 : Math.random() < 0.7 ? 1 : 2)],
       ["ugu", 100, 1500, 0.03, 150, 0.6, () => rnd(5, 14), (g) => uguisu(ac, now + 0.05, g, 1)],
