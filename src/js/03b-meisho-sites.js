@@ -201,6 +201,8 @@ const SOSUI = { pts: [ll(135.8692, 35.0109), ll(135.864, 35.009), ll(135.8592, 3
   SENZEKI = ll(135.9119, 34.9486);
 // 八幡堀（43q-suigo.js）：日牟禮八幡宮の前から東へ、土蔵の並ぶ町の所（地理院の地図から）
 const HACHIMAN = { pts: [ll(136.085, 35.1392), ll(136.0935, 35.1385)], hw: 60 };
+// 山本山のオオワシの松（43r-owashi.js）：山本山の湖側のふもと、岸の際。まわり OWASHI[2]（実寸m）の木をどけて、湖から見えるように
+const OWASHI = [9961, -25399, 45];
 const CANALS = [];
 if (LOOK.show.outlets) CANALS.push(SOSUI);
 if (LOOK.show.suigo) CANALS.push(HACHIMAN);
@@ -218,6 +220,7 @@ function canalClear(x, y) {
 // 名所の建物の上か（木や家を置かない）。琵琶湖大橋のたもとの坂の上と、唐崎の一つ松の下も
 function meishoClear(x, y) {
   if (ohashiClear(x, y) || canalClear(x, y)) return true;
+  if (LOOK.show.owashi && (x - OWASHI[0]) ** 2 + (y - OWASHI[1]) ** 2 < OWASHI[2] * OWASHI[2]) return true;
   if (LOOK.show.karasaki) {
     const k = karasakiSpot();
     if ((x - k[0]) ** 2 + (y - k[1]) ** 2 < k[3] * k[3]) return true;

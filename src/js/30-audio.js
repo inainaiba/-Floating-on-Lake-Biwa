@@ -359,7 +359,8 @@ function bird(x, z, kind, vol) {
   o.connect(g).connect(pan(x, z)).connect(SND.master);
 }
 // ガンの鳴き声（43b-birds.js から）：鼻にかかった短い声が2つ3つ続く
-function gooseCall(x, z, vol) {
+// low：オオヒシクイ（湖北）。ガンより低く太い「グワァ」を、少し長く
+function gooseCall(x, z, vol, low) {
   vol *= LOOK.voiceVol; // 生き物の声は控えめに（02-season.js）
   const ac = SND.ctx,
     t0 = ac.currentTime,
@@ -367,24 +368,25 @@ function gooseCall(x, z, vol) {
   out.connect(SND.master);
   const n = 2 + Math.floor(Math.random() * 2);
   for (let i = 0; i < n; i++) {
-    const t = t0 + i * (0.18 + Math.random() * 0.08),
+    const t = t0 + i * ((low ? 0.34 : 0.18) + Math.random() * 0.08),
       o = ac.createOscillator(),
       f = ac.createBiquadFilter(),
       g = ac.createGain(),
-      f0 = 520 + Math.random() * 120;
+      f0 = low ? 300 + Math.random() * 60 : 520 + Math.random() * 120,
+      L = low ? 0.3 : 0.17;
     o.type = "sawtooth";
     o.frequency.setValueAtTime(f0, t);
     o.frequency.linearRampToValueAtTime(f0 * 1.25, t + 0.05);
-    o.frequency.linearRampToValueAtTime(f0 * 0.9, t + 0.16);
+    o.frequency.linearRampToValueAtTime(f0 * 0.9, t + L - 0.01);
     f.type = "bandpass";
-    f.frequency.value = 1300;
+    f.frequency.value = low ? 800 : 1300;
     f.Q.value = 2;
     g.gain.setValueAtTime(0, t);
     g.gain.linearRampToValueAtTime(vol, t + 0.02);
-    g.gain.exponentialRampToValueAtTime(0.0005, t + 0.17);
+    g.gain.exponentialRampToValueAtTime(0.0005, t + L);
     o.connect(f).connect(g).connect(out);
     o.start(t);
-    o.stop(t + 0.2);
+    o.stop(t + L + 0.03);
   }
 }
 // ユリカモメの声（43b-birds.js から）：「ギュイ」「キュー」と少しかすれた短い声

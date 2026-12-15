@@ -118,6 +118,8 @@ const LOOK = {
     outlets: true, // 湖の出口：瀬田川洗堰と、三保ヶ崎から京都へ向かう琵琶湖疏水（43p-outlets.js）
     reedCycle: true, // ヨシのめぐり：冬、刈った束を積んだ田舟と、家の脇の葦簀の編み場（45c-reed-cycle.js）
     suigo: true, // 近江八幡の水郷：土蔵と柳の八幡堀、西の湖の船着き場と舟の通り道の杭（43q-suigo.js）
+    owashi: true, // 山本山のオオワシ：冬、山本山の松に1羽。一日に一度、湖の上を一回りして戻る（43r-owashi.js）
+    ukisu: true, // カイツブリの浮巣：5〜7月、ヨシ原の縁に浮かぶ小さな巣（43s-ukisu.js）
     matsukaze: true, // 松風：風のある日、松並木・唐崎の松の近くで、松の梢を渡る風の音（43m-matsukaze.js）
   },
   months: {

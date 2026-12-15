@@ -26,7 +26,7 @@
 - 作る：`KX`、`KY`、`LAT0`、`LON0`、`ll`
 
 ## 03b-meisho-sites.js
-- 作る：`CANALS`、`HACHIMAN`、`MEISHO`、`OHASHI_EXT`、`OHASHI_HW`、`SENZEKI`、`SOSUI`、`canalClear`、`karasakiAt`、`karasakiSpot`、`meishoClear`、`ohashiClear`、`ohashiLine`
+- 作る：`CANALS`、`HACHIMAN`、`MEISHO`、`OHASHI_EXT`、`OHASHI_HW`、`OWASHI`、`SENZEKI`、`SOSUI`、`canalClear`、`karasakiAt`、`karasakiSpot`、`meishoClear`、`ohashiClear`、`ohashiLine`
 - 使う：
   - 01-settings.js：`LAKE`、`S`
   - 02-season.js：`LOOK`
@@ -951,6 +951,32 @@
   - 29-controls.js：`isFar`
   - 43p-outlets.js：`canalBuild`、`cbox`
 
+## 43r-owashi.js
+- 作る：（なし）
+- 使う：
+  - 00-head.js：`G`、`mergeStatic`、`onFrame`、`placeLog`
+  - 01-settings.js：`S`
+  - 02-season.js：`LOOK`
+  - 03b-meisho-sites.js：`OWASHI`
+  - 12-renderer.js：`scene`
+  - 20-villages-layout.js：`landY`
+  - 29-controls.js：`isFar`
+
+## 43s-ukisu.js
+- 作る：（なし）
+- 使う：
+  - 00-head.js：`G`、`onFrame`、`placeLog`
+  - 01-settings.js：`S`
+  - 02-season.js：`LOOK`
+  - 06-inner-lakes.js：`inMain`
+  - 07-depth.js：`depth`
+  - 10-start.js：`rndFor`
+  - 11-state.js：`B`
+  - 12-renderer.js：`scene`
+  - 14-water.js：`water`
+  - 16-terrain-4-reeds.js：`reedPts`
+  - 29-controls.js：`isFar`
+
 ## 44-life.js
 - 作る：（なし）
 - 使う：
@@ -1367,6 +1393,8 @@
 - `G.noRender`：53-frame.js
 - `G.ohashi`：45b-ohashi.js
 - `G.okishima`：41-islands.js
+- `G.owashi`：43r-owashi.js
+- `G.owashiU`：43r-owashi.js
 - `G.paused`：53-frame.js
 - `G.perfMode`：53-frame.js
 - `G.piers`：45b-ohashi.js
@@ -1417,6 +1445,8 @@
 - `G.trainNear`：24b-trains.js
 - `G.trains`：24b-trains.js
 - `G.ukimido`：24-shore-landmarks.js
+- `G.ukisu`：43s-ukisu.js
+- `G.ukisuM`：43s-ukisu.js
 - `G.voices`：30c-voices.js
 - `G.wake`：19-boats.js
 - `G.wakeMesh`：19-boats.js
