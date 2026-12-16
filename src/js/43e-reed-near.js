@@ -83,6 +83,11 @@
     const r = rs.find((q) => q.a < 0);
     if (r) (r.x = x), (r.z = z), (r.a = 0), (r.k = 3.2), (r.sp = 11);
   };
+  // 魚の跳ねた輪（秋の河口のビワマス：43n-fishing.js から）。小魚よりひとまわり大きい
+  G.fishRing = (x, z) => {
+    const r = rs.find((q) => q.a < 0);
+    if (r) (r.x = x), (r.z = z), (r.a = 0), (r.k = 1.7), (r.sp = 5.5);
+  };
   let at = null,
     kindNow = "",
     near = [],

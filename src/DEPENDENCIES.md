@@ -26,7 +26,7 @@
 - 作る：`KX`、`KY`、`LAT0`、`LON0`、`ll`
 
 ## 03b-meisho-sites.js
-- 作る：`MEISHO`、`OHASHI_EXT`、`OHASHI_HW`、`karasakiAt`、`karasakiSpot`、`meishoClear`、`ohashiClear`、`ohashiLine`
+- 作る：`CANALS`、`HACHIMAN`、`MEISHO`、`OHASHI_EXT`、`OHASHI_HW`、`OWASHI`、`SENZEKI`、`SOSUI`、`canalClear`、`karasakiAt`、`karasakiSpot`、`meishoClear`、`ohashiClear`、`ohashiLine`
 - 使う：
   - 01-settings.js：`LAKE`、`S`
   - 02-season.js：`LOOK`
@@ -893,6 +893,90 @@
   - 29-controls.js：`isFar`
   - 30-audio.js：`SND`、`panV`
 
+## 43n-fishing.js
+- 作る：（なし）
+- 使う：
+  - 00-head.js：`G`、`mergeStatic`、`onFrame`、`placeLog`
+  - 01-settings.js：`LAKE`、`S`
+  - 02-season.js：`LOOK`
+  - 06-inner-lakes.js：`inMain`
+  - 10-start.js：`rndFor`
+  - 11-state.js：`B`
+  - 12-renderer.js：`QUALITY`、`scene`
+  - 16-terrain-4-reeds.js：`reedPts`
+  - 18-buildings-0-common.js：`box`、`gable`、`rod`
+  - 20-villages-layout.js：`cvTex`、`landY`
+  - 29-controls.js：`isFar`
+  - 30-audio.js：`SND`、`nburst`、`panV`
+
+## 43o-hira-hakko.js
+- 作る：（なし）
+- 使う：
+  - 00-head.js：`G`、`onFrame`
+  - 01-settings.js：`S`
+  - 02-season.js：`LOOK`
+  - 03-coords.js：`ll`
+  - 10-start.js：`st`
+  - 11-state.js：`B`
+  - 29-controls.js：`isFar`
+  - 30-audio.js：`SND`、`panV`
+
+## 43p-outlets.js
+- 作る：`canalBuild`、`cbox`
+- 使う：
+  - 00-head.js：`G`、`mergeStatic`、`onFrame`、`placeLog`
+  - 01-settings.js：`S`
+  - 02-season.js：`LOOK`
+  - 03b-meisho-sites.js：`SENZEKI`
+  - 06-inner-lakes.js：`inLake`
+  - 12-renderer.js：`QUALITY`、`scene`
+  - 14-water.js：`water`
+  - 20-villages-layout.js：`landY`
+
+## 43q-suigo.js
+- 作る：（なし）
+- 使う：
+  - 00-head.js：`G`、`mergeStatic`、`onFrame`、`placeLog`
+  - 01-settings.js：`S`
+  - 02-season.js：`LOOK`
+  - 03-coords.js：`ll`
+  - 03b-meisho-sites.js：`HACHIMAN`
+  - 06-inner-lakes.js：`inInner`
+  - 10-start.js：`rndFor`
+  - 11-state.js：`B`
+  - 12-renderer.js：`QUALITY`、`scene`
+  - 16-terrain-4-reeds.js：`INNER_Y`
+  - 18-buildings-0-common.js：`gable`
+  - 20-villages-layout.js：`landY`
+  - 29-controls.js：`isFar`
+  - 43p-outlets.js：`canalBuild`、`cbox`
+
+## 43r-owashi.js
+- 作る：（なし）
+- 使う：
+  - 00-head.js：`G`、`mergeStatic`、`onFrame`、`placeLog`
+  - 01-settings.js：`S`
+  - 02-season.js：`LOOK`
+  - 03b-meisho-sites.js：`OWASHI`
+  - 12-renderer.js：`scene`
+  - 20-villages-layout.js：`landY`
+  - 29-controls.js：`isFar`
+
+## 43s-ukisu.js
+- 作る：（なし）
+- 使う：
+  - 00-head.js：`G`、`onFrame`、`placeLog`
+  - 01-settings.js：`S`
+  - 02-season.js：`LOOK`
+  - 06-inner-lakes.js：`inMain`
+  - 07-depth.js：`depth`
+  - 10-start.js：`rndFor`
+  - 11-state.js：`B`
+  - 12-renderer.js：`scene`
+  - 14-water.js：`water`
+  - 16-terrain-4-reeds.js：`reedPts`
+  - 29-controls.js：`isFar`
+
 ## 44-life.js
 - 作る：（なし）
 - 使う：
@@ -1042,6 +1126,19 @@
   - 16-terrain-4-reeds.js：`reedPts`
   - 19-boats.js：`ROUTES`
   - 20-villages-layout.js：`landY`、`streets`
+  - 29-controls.js：`isFar`
+
+## 45c-reed-cycle.js
+- 作る：（なし）
+- 使う：
+  - 00-head.js：`G`、`onFrame`、`placeLog`
+  - 01-settings.js：`S`
+  - 02-season.js：`LOOK`
+  - 06-inner-lakes.js：`inLake`、`inRiver`
+  - 10-start.js：`rndFor`
+  - 12-renderer.js：`QUALITY`、`scene`
+  - 16-terrain-4-reeds.js：`REED_SITES`
+  - 20-villages-layout.js：`bHash`、`cvTex`、`houses`、`landY`
   - 29-controls.js：`isFar`
 
 ## 46-shore-life.js
@@ -1251,6 +1348,8 @@
 - `G.dropRing`：43e-reed-near.js
 - `G.eri`：46-shore-life.js
 - `G.fest`：38c-festivals.js
+- `G.fishRing`：43e-reed-near.js
+- `G.fishing`：43n-fishing.js
 - `G.forest`：17-trees.js
 - `G.fountain`：37b-fountain.js
 - `G.frag`：43f-fragments.js
@@ -1266,6 +1365,7 @@
 - `G.hallSpot`：44c-halls-0-common.js
 - `G.halls`：44c-halls-8-frame.js
 - `G.harb`：25-harbors.js
+- `G.horagai`：43o-hira-hakko.js
 - `G.humor`：44c-halls-8-frame.js
 - `G.innerMeshes`：16-terrain-4-reeds.js
 - `G.ishiyama`：43k-ishiyama.js
@@ -1293,6 +1393,8 @@
 - `G.noRender`：53-frame.js
 - `G.ohashi`：45b-ohashi.js
 - `G.okishima`：41-islands.js
+- `G.owashi`：43r-owashi.js
+- `G.owashiU`：43r-owashi.js
 - `G.paused`：53-frame.js
 - `G.perfMode`：53-frame.js
 - `G.piers`：45b-ohashi.js
@@ -1303,6 +1405,7 @@
 - `G.rainSnd`：30d-rain.js
 - `G.rc`：52-frame-render.js
 - `G.reedBundleTx`：18-buildings-2-list-b.js
+- `G.reedCycle`：45c-reed-cycle.js
 - `G.reedLanterns`：43h-reed-lanterns.js
 - `G.resUp`：53-frame.js
 - `G.resetSky`：49-frame-sky-light.js
@@ -1315,6 +1418,7 @@
 - `G.routes`：19-boats.js
 - `G.rt`：52-frame-render.js
 - `G.scene`：53-frame.js
+- `G.senzeki`：43p-outlets.js
 - `G.settings`：31b-settings.js
 - `G.shTick`：52-frame-render.js
 - `G.shigure`：49-frame-sky-light.js
@@ -1325,8 +1429,11 @@
 - `G.slowHk`：53-frame.js
 - `G.smoke`：22c-village-smoke.js
 - `G.snapNow`：32-photo.js
+- `G.sosui`：43p-outlets.js
 - `G.stationLamps`：24-shore-landmarks.js
 - `G.street`：21-villages-walls-roofs.js
+- `G.suigo`：43q-suigo.js
+- `G.suigoPier`：43q-suigo.js
 - `G.sunY`：49-frame-sky-light.js
 - `G.swallows`：43j-swallows.js
 - `G.tFix`：53-frame.js
@@ -1338,6 +1445,8 @@
 - `G.trainNear`：24b-trains.js
 - `G.trains`：24b-trains.js
 - `G.ukimido`：24-shore-landmarks.js
+- `G.ukisu`：43s-ukisu.js
+- `G.ukisuM`：43s-ukisu.js
 - `G.voices`：30c-voices.js
 - `G.wake`：19-boats.js
 - `G.wakeMesh`：19-boats.js

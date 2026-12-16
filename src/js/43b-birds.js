@@ -1,4 +1,4 @@
-/* ---------- 水鳥と空の鳥：冬のカモの群れとユリカモメ、湖北のコハクチョウとガン（秋の夕方は堅田に雁が降りる）、竹生島のカワウ、
+/* ---------- 水鳥と空の鳥：冬のカモの群れとユリカモメ、湖北のコハクチョウとオオヒシクイ（秋の夕方は堅田に雁が降りる）、竹生島のカワウ、
    ヨシ際のカイツブリと岸のサギ、夏の田のシラサギ、空を舞うトビ。
    ・どこにどの群れがいるか、ねぐらへの行き帰りの時刻は、共有時計の日ごとに決まる（見る人みな同じ）
    ・建築が近づくと群れは飛び立ち、少し先の水面へ移る（カイツブリは潜る）。これは各自の画面だけ
@@ -94,6 +94,8 @@ G.birds = (() => {
     gull: { swim: "duck", cols: [0xf2f2ee, 0xe4e6e8], sz: 0.75, len: 0.85, span: 1.35, freq: 8, amp: 0.8, v: 8, alt: 9, flush: 0 },
     swan: { swim: "swan", cols: [0xf7f6f1, 0xefeee8], sz: 1, len: 1.6, span: 1.45, freq: 5.5, amp: 0.7, v: 12, alt: 14, flush: 55 },
     goose: { swim: "duck", cols: [0x6d5f4d, 0x5f5444, 0x7a6b58], sz: 1.45, len: 1.3, span: 1.3, freq: 7, amp: 0.8, v: 13, alt: 34, flush: 50 },
+    // オオヒシクイ（湖北で越冬。天然記念物）
+    hishikui: { swim: "duck", cols: [0x564737, 0x4d4031, 0x625140], sz: 1.75, len: 1.4, span: 1.4, freq: 5.8, amp: 0.85, v: 12, alt: 34, flush: 60 },
     corm: { swim: "corm", cols: [0x1c1c1e, 0x26252a], sz: 1, len: 1.2, span: 1.05, freq: 11, amp: 0.85, v: 12, alt: 7, flush: 34 },
     heron: { stand: true, cols: [0x8f969c, 0x868d93], sz: 1, len: 1.1, span: 1.35, freq: 4, amp: 1, v: 7, alt: 9, flush: 30 },
     egret: { stand: true, cols: [0xf3f3ee], sz: 0.9, len: 1.05, span: 1.3, freq: 4.2, amp: 1, v: 7, alt: 8, flush: 26 },
@@ -122,10 +124,10 @@ G.birds = (() => {
   }
   const SITE = {
     swan: lakeNear(136.205, 35.445, 120), // 湖北（コハクチョウ。湖北町の岸の沖）
-    roost: lakeNear(136.2, 35.485, 250), // 湖北のガンのねぐら（山本山の西の沖）
+    roost: lakeNear(136.2, 35.485, 250), // 湖北のオオヒシクイのねぐら（山本山の西の沖）
     katata: lakeNear(135.9216, 35.1099, 250), // 堅田（浮御堂の沖）：秋の夕方に雁が降りる
   };
-  const FIELDS = [ll(136.27, 35.47), ll(136.255, 35.5), ll(136.285, 35.44)]; // 湖北の田（ガンが昼に餌をとる）
+  const FIELDS = [ll(136.27, 35.47), ll(136.255, 35.5), ll(136.285, 35.44)]; // 湖北の田（オオヒシクイが昼に餌をとる）
   const chikubu = MEISHO[0];
   const CHIKUBU = [chikubu.ax, chikubu.ay];
   const chikubuIsle = ISLES.find((I) => Math.hypot((I.box[0] + I.box[2]) / 2 - CHIKUBU[0], (I.box[1] + I.box[3]) / 2 - CHIKUBU[1]) < 600);
@@ -256,7 +258,7 @@ G.birds = (() => {
     R();
     if ([10, 11, 0, 1].includes(m)) out.push(raft("swan", SITE.swan[0], SITE.swan[1], 26 + Math.floor(R() * 20), R, "swan"));
     if ([9, 10, 11, 0, 1].includes(m)) {
-      const g = raft("goose", SITE.roost[0], SITE.roost[1], 40 + Math.floor(R() * 30), R, "roost");
+      const g = raft("hishikui", SITE.roost[0], SITE.roost[1], 40 + Math.floor(R() * 30), R, "roost");
       g.night = true; // 昼は田へ出ている（夜明けに発ち、夕方に戻る）
       out.push(g);
     }
@@ -295,9 +297,9 @@ G.birds = (() => {
         const f = FIELDS[k % FIELDS.length],
           n = 9 + Math.floor(R() * 16),
           d = Math.hypot(f[0] - SITE.roost[0], f[1] - SITE.roost[1]) * S,
-          dur = d / SP.goose.v;
-        out.push({ sp: "goose", n, form: "v", a: SITE.roost, b: f, p0: 0.245 + k * 0.012 + R() * 0.01, dur, alt: 30 + R() * 25, up: true });
-        out.push({ sp: "goose", n, form: "v", a: f, b: SITE.roost, p0: 0.73 + k * 0.012 + R() * 0.01, dur, alt: 30 + R() * 25, down: true });
+          dur = d / SP.hishikui.v;
+        out.push({ sp: "hishikui", n, form: "v", a: SITE.roost, b: f, p0: 0.245 + k * 0.012 + R() * 0.01, dur, alt: 30 + R() * 25, up: true });
+        out.push({ sp: "hishikui", n, form: "v", a: f, b: SITE.roost, p0: 0.73 + k * 0.012 + R() * 0.01, dur, alt: 30 + R() * 25, down: true });
       }
     }
     // 堅田落雁：秋の夕方、北の空から列をなして堅田の沖へ降りる
@@ -556,9 +558,9 @@ G.birds = (() => {
           putFly(g.sp, x, wy + 0.3 + h + Math.sin(i * 2.1 + t) * 0.3, z, hd, upF < 1 ? 0.3 : dnF < 1 ? -0.2 : 0, colOf(g.sp, i), i * 1.3, dnF < 0.5 ? 0.35 : 1);
         }
         // ガンの声：近くを渡る編隊から
-        if (g.sp === "goose" && SND.ctx && SND.on && t > nextHonk && Math.hypot(lx - camera.position.x, lz - camera.position.z) < 350) {
+        if ((g.sp === "goose" || g.sp === "hishikui") && SND.ctx && SND.on && t > nextHonk && Math.hypot(lx - camera.position.x, lz - camera.position.z) < (g.sp === "hishikui" ? 600 : 350)) {
           nextHonk = t + 5 + R() * 9; // 鳴く回数は控えめに
-          gooseCall(lx, lz, 0.025 + R() * 0.02);
+          gooseCall(lx, lz, 0.025 + R() * 0.02, g.sp === "hishikui");
         }
       }
     for (const k in MESH) {
