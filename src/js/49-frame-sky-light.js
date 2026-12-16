@@ -224,7 +224,7 @@ function updateSkyLight(dt, t, c, W) {
     reedU.uBurnOn.value = rk === "burnt" ? 1 : 0;
     reedU.tAlt.value = REED_TEX.winter;
     reedU.uGold.value = rk === "autumn" || rk === "winter" ? 1 : rk === "summer" ? 0.35 : 0;
-    for (const r of [reeds, innerReeds]) {
+    for (const r of [reeds, innerReeds, ...(G.reedExtra || [])]) {
       r.material.map = REED_TEX[REED_CUT[c.month] > 0 ? "cut" : rk];
       r.position.y = r === reeds ? lvl * 1.2 : 0;
     }
@@ -240,7 +240,7 @@ function updateSkyLight(dt, t, c, W) {
           else if (SNOW[c.month] > 0.6) m.color.lerp(TC[6].setRGB(br, br, br * 1.05), 0.25);
         }
       }
-      for (const r of [reeds, innerReeds]) {
+      for (const r of [reeds, innerReeds, ...(G.reedExtra || [])]) {
         r.material.color.setScalar(br);
         if (day < 0.05) r.material.color.multiply(NIGHT_TINT);
       }

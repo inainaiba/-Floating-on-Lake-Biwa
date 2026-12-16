@@ -153,31 +153,33 @@ for (const m of MEISHO) {
     p.r = (Math.hypot(p.w, p.d) / 2 + 4) / S; // まわりをどける半径（実寸m。建物の対角の半分と、木の大きさの分）
   }
 }
-// 琵琶湖大橋と陸のたもとの坂（45b-ohashi.js）の通り道：中心線を陸へ OHASHI_EXT ずつ延ばし、幅 OHASHI_HW（実寸m）
+// 琵琶湖大橋・近江大橋と陸のたもとの坂（45b-ohashi.js）の通り道：中心線を陸へ OHASHI_EXT ずつ延ばし、幅 OHASHI_HW（実寸m）
 const OHASHI_EXT = 700,
   OHASHI_HW = 68;
 let ohashiLine = null;
 function ohashiClear(x, y) {
   if (ohashiLine === null) {
-    const e = LAKE.bridges
-      .filter((b) => b.name.includes("琵琶湖大橋"))
-      .flatMap((b) => [b.pts[0], b.pts[b.pts.length - 1]])
-      .sort((a, b) => a[0] - b[0]);
-    if (e.length < 2) ohashiLine = false;
-    else {
+    ohashiLine = [];
+    for (const nm of ["琵琶湖大橋", ...(LOOK.show.omiOhashi ? ["近江大橋"] : [])]) {
+      const e = LAKE.bridges
+        .filter((b) => b.name.includes(nm))
+        .flatMap((b) => [b.pts[0], b.pts[b.pts.length - 1]])
+        .sort((a, b) => a[0] - b[0]);
+      if (e.length < 2) continue;
       const a = e[0],
         b = e[e.length - 1],
         L = Math.hypot(b[0] - a[0], b[1] - a[1]),
         ux = (b[0] - a[0]) / L,
         uy = (b[1] - a[1]) / L;
-      ohashiLine = { a, ux, uy, L };
+      ohashiLine.push({ a, ux, uy, L });
     }
   }
-  if (!ohashiLine) return false;
-  const { a, ux, uy, L } = ohashiLine,
-    u = (x - a[0]) * ux + (y - a[1]) * uy,
-    v = Math.abs(-(x - a[0]) * uy + (y - a[1]) * ux);
-  return u > -OHASHI_EXT && u < L + OHASHI_EXT && v < OHASHI_HW;
+  for (const { a, ux, uy, L } of ohashiLine) {
+    const u = (x - a[0]) * ux + (y - a[1]) * uy,
+      v = Math.abs(-(x - a[0]) * uy + (y - a[1]) * ux);
+    if (u > -OHASHI_EXT && u < L + OHASHI_EXT && v < OHASHI_HW) return true;
+  }
+  return false;
 }
 // 唐崎の一つ松（43l-karasaki.js）の置き場所：唐崎神社の岸から陸へ少し入った所。[x, y, 沖への向き, まわりをどける半径（実寸m）]。
 // 湖岸の線（07-depth.js）を使うので、初めて聞かれたときに決める
@@ -203,6 +205,31 @@ const SOSUI = { pts: [ll(135.8692, 35.0109), ll(135.864, 35.009), ll(135.8592, 3
 const HACHIMAN = { pts: [ll(136.085, 35.1392), ll(136.0935, 35.1385)], hw: 60 };
 // 山本山のオオワシの松（43r-owashi.js）：山本山の湖側のふもと、岸の際。まわり OWASHI[2]（実寸m）の木をどけて、湖から見えるように
 const OWASHI = [9961, -25399, 45];
+// 2026年12月に足した名所（43t-meisho2.js）。位置は地理院の注記から（実寸m）
+//   沖の白石：北湖の沖に立つ4つの岩。膳所城跡：湖に突き出た本丸跡の石垣と桜。なぎさ：守山の第1なぎさ公園の花畑（冬の菜の花・夏のひまわり）。
+//   早崎：早崎内湖ビオトープ（田を内湖に戻した浅い水辺）。唐橋：瀬田の唐橋（瀬田川をまたぐ）
+const SHIRAISHI = ll(136.12404, 35.29351),
+  ZEZE = shoreSnapLater(135.8932, 34.9937),
+  NAGISA = shoreSnapLater(135.958, 35.114),
+  HAYAZAKI = ll(136.2095, 35.417),
+  KARAHASHI = ll(135.90618, 34.97309);
+// 岸の点は、湖岸の線（07-depth.js）ができてから決める
+function shoreSnapLater(lon, lat) {
+  const o = { ll: ll(lon, lat), p: null };
+  o.at = () => o.p || (o.p = shoreSnap(...o.ll));
+  return o;
+}
+// 家や木をどける丸（x, y, 半径。実寸m）。岩や橋脚のように、乗っている建物が当たる点は HIT_PTS（45b-ohashi.js が G.piers にまとめる）
+const HIT_PTS = [];
+function meisho2Clear(x, y) {
+  if (LOOK.show.zeze) {
+    const [zx, zy] = ZEZE.at();
+    if ((x - zx) ** 2 + (y - zy) ** 2 < 160 * 160) return true;
+  }
+  if (LOOK.show.hayazaki && (x - HAYAZAKI[0]) ** 2 + (y - HAYAZAKI[1]) ** 2 < 420 * 420) return true;
+  if (LOOK.show.karahashi && Math.abs(y - KARAHASHI[1]) < 30 && Math.abs(x - KARAHASHI[0]) < 260) return true;
+  return false;
+}
 const CANALS = [];
 if (LOOK.show.outlets) CANALS.push(SOSUI);
 if (LOOK.show.suigo) CANALS.push(HACHIMAN);
@@ -219,7 +246,7 @@ function canalClear(x, y) {
 }
 // 名所の建物の上か（木や家を置かない）。琵琶湖大橋のたもとの坂の上と、唐崎の一つ松の下も
 function meishoClear(x, y) {
-  if (ohashiClear(x, y) || canalClear(x, y)) return true;
+  if (ohashiClear(x, y) || canalClear(x, y) || meisho2Clear(x, y)) return true;
   if (LOOK.show.owashi && (x - OWASHI[0]) ** 2 + (y - OWASHI[1]) ** 2 < OWASHI[2] * OWASHI[2]) return true;
   if (LOOK.show.karasaki) {
     const k = karasakiSpot();

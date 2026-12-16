@@ -26,7 +26,7 @@
 - 作る：`KX`、`KY`、`LAT0`、`LON0`、`ll`
 
 ## 03b-meisho-sites.js
-- 作る：`CANALS`、`HACHIMAN`、`MEISHO`、`OHASHI_EXT`、`OHASHI_HW`、`OWASHI`、`SENZEKI`、`SOSUI`、`canalClear`、`karasakiAt`、`karasakiSpot`、`meishoClear`、`ohashiClear`、`ohashiLine`
+- 作る：`CANALS`、`HACHIMAN`、`HAYAZAKI`、`HIT_PTS`、`KARAHASHI`、`MEISHO`、`NAGISA`、`OHASHI_EXT`、`OHASHI_HW`、`OWASHI`、`SENZEKI`、`SHIRAISHI`、`SOSUI`、`ZEZE`、`canalClear`、`karasakiAt`、`karasakiSpot`、`meisho2Clear`、`meishoClear`、`ohashiClear`、`ohashiLine`、`shoreSnapLater`
 - 使う：
   - 01-settings.js：`LAKE`、`S`
   - 02-season.js：`LOOK`
@@ -978,6 +978,37 @@
   - 16-terrain-4-reeds.js：`reedPts`
   - 29-controls.js：`isFar`
 
+## 43t-meisho2.js
+- 作る：`M2DBG`、`lakeward`
+- 使う：
+  - 00-head.js：`G`、`mergeStatic`、`onFrame`、`placeLog`
+  - 01-settings.js：`S`
+  - 02-season.js：`LOOK`
+  - 03b-meisho-sites.js：`HIT_PTS`、`NAGISA`、`SHIRAISHI`、`ZEZE`
+  - 05-lake.js：`outer`
+  - 06-inner-lakes.js：`inLake`、`inRiver`
+  - 07-depth.js：`depth`、`distShore`
+  - 10-start.js：`rnd`、`rndFor`
+  - 12-renderer.js：`QUALITY`、`scene`
+  - 14-water.js：`water`
+  - 20-villages-layout.js：`cvTex`、`landY`
+  - 25-harbors.js：`lumpy`
+  - 29-controls.js：`isFar`
+
+## 43u-meisho3.js
+- 作る：（なし）
+- 使う：
+  - 00-head.js：`G`、`mergeStatic`、`onFrame`、`placeLog`
+  - 01-settings.js：`S`
+  - 02-season.js：`LOOK`
+  - 03b-meisho-sites.js：`HAYAZAKI`、`KARAHASHI`
+  - 06-inner-lakes.js：`inRiver`
+  - 10-start.js：`rndFor`
+  - 12-renderer.js：`scene`
+  - 16-terrain-4-reeds.js：`reedGeo`、`reedMat`
+  - 20-villages-layout.js：`landY`
+  - 29-controls.js：`isFar`
+
 ## 44-life.js
 - 作る：（なし）
 - 使う：
@@ -1117,10 +1148,12 @@
   - 16-terrain-4-reeds.js：`reedPts`
 
 ## 45b-ohashi.js
-- 作る：（なし）
+- 作る：`buildBridge`
 - 使う：
   - 00-head.js：`G`、`mergeStatic`、`onFrame`、`placeLog`
   - 01-settings.js：`LAKE`、`S`
+  - 02-season.js：`LOOK`
+  - 03b-meisho-sites.js：`HIT_PTS`
   - 06-inner-lakes.js：`inLake`
   - 12-renderer.js：`scene`
   - 14-water.js：`water`
@@ -1374,6 +1407,7 @@
 - `G.ishiyama`：43k-ishiyama.js
 - `G.isl`：41-islands.js
 - `G.kaizu`：39-kaizu.js
+- `G.karahashi`：43u-meisho3.js
 - `G.karasaki`：43l-karasaki.js
 - `G.kihan`：43i-kihan.js
 - `G.kosei`：24-shore-landmarks.js
@@ -1387,6 +1421,7 @@
 - `G.lt`：49-frame-sky-light.js
 - `G.matsukaze`：43m-matsukaze.js
 - `G.meisho`：40b-meisho.js
+- `G.meisho2`：43t-meisho2.js
 - `G.moments`：43-moments.js
 - `G.moonLit`：49-frame-sky-light.js
 - `G.morning`：49-frame-sky-light.js
@@ -1396,6 +1431,7 @@
 - `G.noRender`：53-frame.js
 - `G.ohashi`：45b-ohashi.js
 - `G.okishima`：41-islands.js
+- `G.omiOhashi`：45b-ohashi.js
 - `G.owashi`：43r-owashi.js
 - `G.owashiU`：43r-owashi.js
 - `G.paused`：53-frame.js
@@ -1409,6 +1445,7 @@
 - `G.rc`：52-frame-render.js
 - `G.reedBundleTx`：18-buildings-2-list-b.js
 - `G.reedCycle`：45c-reed-cycle.js
+- `G.reedExtra`：43u-meisho3.js
 - `G.reedLanterns`：43h-reed-lanterns.js
 - `G.resUp`：53-frame.js
 - `G.resetSky`：49-frame-sky-light.js

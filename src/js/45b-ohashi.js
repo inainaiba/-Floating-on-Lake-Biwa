@@ -4,8 +4,10 @@
    ・低い所でも、操作する建物・水上建築・遊覧船がくぐれる高さ（桁の下 CLEAR）。橋脚は、船の道や水上建築の漂う道が
      橋をまたぐ所を避けて立てる。操作する建物は橋脚に当たる（48-frame-move.js が G.piers を見る）
    ・夜は橋の灯りと、行き交う車の灯り（白い前照灯・赤い尾灯）が点になって流れる。人の姿は出さない */
-{
-  const segs = LAKE.bridges.filter((b) => b.name.includes("琵琶湖大橋")).map((b) => b.pts);
+// 近江大橋（2026年12月）：南湖の南、大津（膳所）と草津（矢橋）を結ぶ低い橋。同じ作りで、桁の下を低めに、船の通る高い所を中ほどに
+// opt：nm 地理院の線の名前・CLEAR 低い所の桁の下・HUMP 高い所の桁の下・HF 高い所の位置（湖の上の区間の割合）・WIDTH 幅・NC 車の灯りの数・label 確認用の名前
+function buildBridge(opt) {
+  const segs = LAKE.bridges.filter((b) => b.name.includes(opt.nm)).map((b) => b.pts);
   if (segs.length) {
     // 橋の中心線：線の端のうち、いちばん西といちばん東を結ぶ（上り・下りの2本の真ん中）
     const ends = segs.flatMap((p) => [p[0], p[p.length - 1]]).sort((a, b) => a[0] - b[0]),
@@ -17,9 +19,9 @@
       dy = (Bq[1] - A[1]) / LEN,
       px = -dy,
       py = dx;
-    const CLEAR = 15, // 低い所の桁の下（水面から。実物大）
-      HUMP = 26, // 船の通る所の桁の下（実物は約26m）
-      WIDTH = 20, // 上り・下りを合わせた幅
+    const CLEAR = opt.CLEAR, // 低い所の桁の下（水面から。実物大）
+      HUMP = opt.HUMP, // 船の通る所の桁の下（琵琶湖大橋の実物は約26m）
+      WIDTH = opt.WIDTH, // 上り・下りを合わせた幅
       TH = 1.8, // 桁の厚み
       N = 140;
     // 湖の上にある区間（t：西のたもと 0 〜 東のたもと 1）
@@ -34,7 +36,7 @@
         const u = Math.min(1, Math.max(0, (v - a) / (b - a)));
         return u * u * (3 - 2 * u);
       },
-      humpAt = t0 + (t1 - t0) * 0.2, // 西寄りの高い所
+      humpAt = t0 + (t1 - t0) * opt.HF, // 高い所（琵琶湖大橋は西寄り）
       groundAt = (t) => landY(A[0] + dx * LEN * t, A[1] + dy * LEN * t), // t は 0〜1 の外（線を延ばした陸の上）でもよい
       deckY = (t) => {
         // 桁の上の高さ（作品の y）：湖の上は CLEAR、西寄りはなだらかに HUMP まで。岸を越えると陸のたもとへ下りる
@@ -182,8 +184,8 @@
     }
     scene.add(grp);
     mergeStatic(grp);
-    G.piers = piers; // 48-frame-move.js：操作する建物は橋脚に当たる
-    placeLog("琵琶湖大橋の橋脚", "water", piers);
+    HIT_PTS.push(...piers); // 48-frame-move.js：操作する建物は橋脚に当たる（下の G.piers）
+    placeLog(opt.label + "の橋脚", "water", piers);
 
     // 夜の灯り：橋の街灯（両側に一定の間隔）と、行き交う車の灯り
     const lamps = [];
@@ -193,7 +195,7 @@
           cy = A[1] + dy * LEN * s;
         lamps.push((cx + (px * o) / S) * S, deckY(s) + 7, (cy + (py * o) / S) * S);
       }
-    const NC = 36, // 車の灯りの数（上りと下りの合計）
+    const NC = opt.NC, // 車の灯りの数（上りと下りの合計）
       cars = Array.from({ length: NC }, (_, i) => ({ dir: i % 2 ? 1 : -1, u: Math.random(), v: 0.75 + Math.random() * 0.5, lane: Math.random() < 0.5 ? 0 : 1 })),
       LP = new Float32Array(lamps),
       CP = new Float32Array(NC * 3),
@@ -239,7 +241,7 @@
       }
       carP.geometry.attributes.position.needsUpdate = true;
     });
-    G.ohashi = {
+    return {
       grp,
       piers,
       A,
@@ -263,3 +265,6 @@
     };
   }
 }
+G.ohashi = buildBridge({ nm: "琵琶湖大橋", CLEAR: 15, HUMP: 26, HF: 0.2, WIDTH: 20, NC: 36, label: "琵琶湖大橋" });
+if (LOOK.show.omiOhashi) G.omiOhashi = buildBridge({ nm: "近江大橋", CLEAR: 15, HUMP: 19, HF: 0.55, WIDTH: 18, NC: 26, label: "近江大橋" });
+G.piers = HIT_PTS; // 橋脚と沖の白石（43t-meisho2.js）。48-frame-move.js：操作する建物は当たる

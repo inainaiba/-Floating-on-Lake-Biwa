@@ -120,6 +120,12 @@ const LOOK = {
     suigo: true, // 近江八幡の水郷：土蔵と柳の八幡堀、西の湖の船着き場と舟の通り道の杭（43q-suigo.js）
     owashi: true, // 山本山のオオワシ：冬、山本山の松に1羽。一日に一度、湖の上を一回りして戻る（43r-owashi.js）
     ukisu: true, // カイツブリの浮巣：5〜7月、ヨシ原の縁に浮かぶ小さな巣（43s-ukisu.js）
+    shiraishi: true, // 沖の白石：北湖の沖に立つ4つの岩。上は鳥の糞で白く、カワウが羽を休める（43t-meisho2.js）
+    omiOhashi: true, // 近江大橋：南湖を東西に渡る低い橋と、夜の灯り（45b-ohashi.js）
+    nagisa: true, // 第1なぎさ公園（守山）：冬（1〜2月）の菜の花、夏（7月）のひまわり（43t-meisho2.js）
+    zeze: true, // 膳所城跡：湖に突き出た本丸跡の石垣と、桜（4月）（43t-meisho2.js）
+    hayazaki: true, // 早崎内湖ビオトープ：田を内湖に戻した浅い水辺。冬はコハクチョウが降りる（43t-meisho2.js）
+    karahashi: true, // 瀬田の唐橋：瀬田川をまたぐ橋。欄干の擬宝珠（43t-meisho2.js）
     matsukaze: true, // 松風：風のある日、松並木・唐崎の松の近くで、松の梢を渡る風の音（43m-matsukaze.js）
   },
   months: {
