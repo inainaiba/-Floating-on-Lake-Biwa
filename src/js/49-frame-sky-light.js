@@ -281,6 +281,8 @@ function updateSkyLight(dt, t, c, W) {
       su.uMoonT.value.copy(AS.moon);
       su.uMoonL.value = G.moonLit;
       su.uNt.value = Math.min(1, Math.max(0, (0.02 - G.sunY) / 0.12)); // 夜の度合い（日が沈むと1）
+      reedU.uNt.value = su.uNt.value;
+      reedU.uHaze.value.copy(terrMat.userData.haze.value);
       su.uCSh.value = waterU.uCSh.value;
     }
     terrMat.userData.sh.uniforms.uSpr.value = SEASON.greenery[c.month];

@@ -125,12 +125,13 @@ const REED_MONTH = [
   "winter",
 ];
 function reedGeom() {
-  const a = new THREE.PlaneGeometry(3.4, 4.2).translate(0, 2.1, 0),
-    b = a.clone().rotateY(Math.PI / 2),
-    pos = [...a.attributes.position.array, ...b.attributes.position.array],
-    uv = [...a.attributes.uv.array, ...b.attributes.uv.array],
-    nrm = [...a.attributes.normal.array, ...b.attributes.normal.array],
-    idx = [...a.index.array, ...[...b.index.array].map((i) => i + 4)];
+  // 3枚の板を60°おきに組む（2枚の十字だと、上から見て株が「＋」の形の綿の玉に見えた）。少し幅を広げ、隣の株と穂先がつながる帯に
+  const a = new THREE.PlaneGeometry(4.4, 4.2).translate(0, 2.1, 0),
+    pl = [a, a.clone().rotateY(Math.PI / 3), a.clone().rotateY((2 * Math.PI) / 3)],
+    pos = pl.flatMap((g) => [...g.attributes.position.array]),
+    uv = pl.flatMap((g) => [...g.attributes.uv.array]),
+    nrm = pl.flatMap((g) => [...g.attributes.normal.array]),
+    idx = pl.flatMap((g, k) => [...g.index.array].map((i) => i + k * 4));
   const g = new THREE.BufferGeometry();
   g.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3));
   g.setAttribute("uv", new THREE.Float32BufferAttribute(uv, 2));
@@ -150,11 +151,14 @@ const reedU = {
   uGold: { value: 0 }, // 穂が光をとらえる強さ（秋・冬）
   tAlt: { value: null },
   uSunD: { value: new THREE.Vector3(0.5, 0.7, 0.3) },
+  uNt: { value: 0 }, // 夜の度合いと地平の色（地形と同じ値。49-frame-sky-light.js）
+  uHaze: { value: new THREE.Color(0x9fb4c8) },
 };
 function reedMat() {
   const m = new THREE.MeshBasicMaterial({
     map: REED_TEX.summer,
     alphaTest: 0.45,
+    alphaToCoverage: true, // 株の縁をなめらかに（遠いヨシ原が角ばった塊に見えないよう。画面の多重サンプリングを使う）
     side: THREE.DoubleSide,
     fog: true,
   });
@@ -167,6 +171,8 @@ function reedMat() {
     sh.uniforms.uGold = reedU.uGold;
     sh.uniforms.uSunD = reedU.uSunD;
     sh.uniforms.tAlt = reedU.tAlt;
+    sh.uniforms.uNt = reedU.uNt;
+    sh.uniforms.uHaze = reedU.uHaze;
     sh.vertexShader = sh.vertexShader
       .replace("#include <common>", "#include <common>\nuniform float uT;uniform vec2 uW;varying vec2 vRW;varying float vRH;varying float vRY;varying float vGust;")
       .replace(
@@ -176,7 +182,7 @@ function reedMat() {
       );
     // 刈り取り後のヨシ原・焼け跡：刈り残し（焼け残り）の立ったヨシの群れ、株の高さのむら、まばらな所と水の見える すき間
     sh.fragmentShader = sh.fragmentShader
-      .replace("#include <common>", "#include <common>\nuniform float uCutT;uniform float uBurnOn;uniform vec4 uBurn[8];uniform float uGold;uniform vec3 uSunD;uniform sampler2D tAlt;varying vec2 vRW;varying float vRH;varying float vRY;varying float vGust;float rh_(vec2 p){return fract(sin(dot(p,vec2(12.9898,78.233)))*43758.5);}float rn_(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(rh_(i),rh_(i+vec2(1,0)),f.x),mix(rh_(i+vec2(0,1)),rh_(i+1.),f.x),f.y);}")
+      .replace("#include <common>", "#include <common>\nuniform float uCutT;uniform float uBurnOn;uniform vec4 uBurn[8];uniform float uGold;uniform vec3 uSunD;uniform sampler2D tAlt;uniform float uNt;uniform vec3 uHaze;varying vec2 vRW;varying float vRH;varying float vRY;varying float vGust;float rh_(vec2 p){return fract(sin(dot(p,vec2(12.9898,78.233)))*43758.5);}float rn_(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(rh_(i),rh_(i+vec2(1,0)),f.x),mix(rh_(i+vec2(0,1)),rh_(i+1.),f.x),f.y);}")
       .replace(
         "#include <map_fragment>",
         `#include <map_fragment>
@@ -187,7 +193,7 @@ bool alt=uBurnOn>0.||uCutT>0.;
 if(alt&&keep>.5){vec4 tA=texture2D(tAlt,vMapUv);diffuseColor=vec4(diffuse*tA.rgb,opacity*tA.a);}
 // 板の形を隠す：茎の列ごとに背丈をばらつかせ（上の縁を不揃いに）、板の左右の端ほど低くまばらにして、株の丸い形にする
 if(!alt||keep>.5){float cl=rh_(vec2(floor(vMapUv.x*40.),floor(vRW.x*.13+vRW.y*.17))),sd=smoothstep(0.,.45,min(vMapUv.x,1.-vMapUv.x));
- diffuseColor.a*=step(vRH,(.62+.38*cl)*(.5+.5*sd));
+ diffuseColor.a*=step(vRH,(.7+.3*cl)*(.74+.26*sd));
  diffuseColor.a*=step(cl*.9,sd*1.25);
  // 穂が光をとらえる：朝日・夕日を背にしたヨシ原の上の方（穂）が、金色に透けて光る。風の帯の所は少し明るい
  vec3 vd=normalize(vec3(vRW.x,vRY,vRW.y)-cameraPosition);vec3 sd_=normalize(uSunD);
@@ -202,6 +208,11 @@ else{float col=rh_(floor(vRW*2.3)+floor(vMapUv.x*36.));
   // 燃えている縁：焼け跡の株の根もとが赤く熾る
   diffuseColor.rgb+=vec3(1.,.38,.08)*emb*(.6+.4*sin(vRW.x*3.1+vRW.y*2.7))*1.4;}
 if(alt)diffuseColor.a*=step(rh_(vec2(floor(vMapUv.x*48.),floor(vRW.x*.2+vRW.y*.2))),smoothstep(0.,.3,min(vMapUv.x,1.-vMapUv.x))*1.25);`,
+      )
+      // 夜：岸の山並みと同じく、遠いヨシ原ほど夜空の地平の色に沈める（真っ黒な角ばった塊が湖面に浮かないよう）
+      .replace(
+        "#include <fog_fragment>",
+        "#include <fog_fragment>\nif(uNt>0.){float dn_=length(cameraPosition.xz-vRW);gl_FragColor.rgb=mix(gl_FragColor.rgb,linearToOutputTexel(vec4(uHaze*1.6,1.)).rgb,uNt*(.3+.45*smoothstep(150.,3000.,dn_)));}",
       );
   };
   return m;
@@ -226,8 +237,8 @@ const reeds = new THREE.InstancedMesh(reedGeo, reedMat(), reedPts.length * QUALI
   reedPts.forEach(([x, y], j) => {
     const e = Math.min(1, Math.max(0, (ns[j] / med - 0.2) / 0.7));
     for (let k = 0; k < QUALITY.reedPer; k++) {
-      const s = (0.8 + R() * 0.5) * (0.85 + 0.3 * vnoise(x / 700, y / 700)) * (0.7 + 0.3 * e); // 背丈をそろえて、群落の帯に
-      m.makeRotationY(R() * 3.14).premultiply(new THREE.Matrix4().makeScale(s, s * (0.85 + R() * 0.3) * (0.55 + 0.45 * e), s));
+      const s = (0.88 + R() * 0.3) * (0.85 + 0.3 * vnoise(x / 700, y / 700)) * (0.7 + 0.3 * e); // 背丈をそろえて、群落の帯に
+      m.makeRotationY(R() * 3.14).premultiply(new THREE.Matrix4().makeScale(s, s * (0.92 + R() * 0.16) * (0.55 + 0.45 * e), s));
       m.setPosition(x * S + (R() - 0.5) * 16, 0, y * S + (R() - 0.5) * 16);
       reeds.setMatrixAt(i++, m);
     }

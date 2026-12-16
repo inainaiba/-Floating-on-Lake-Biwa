@@ -104,13 +104,16 @@
     }
     scene.add(g);
     const OFF = new THREE.Color(0x333333);
+    // 夜の堤：真っ黒の帯にはしないが、明るい灰色の板が湖面に浮かないよう、湖面ほどの暗さの青灰に。月の明るい夜だけ少し白く
     const WE_DAY = new THREE.Color(0x1c1c1a),
-      WE_NIGHT = new THREE.Color(0x6e6c66);
+      WE_NIGHT = new THREE.Color(0x2a2f38),
+      WE_MOON = new THREE.Color(0x4a5058),
+      WE_N = new THREE.Color();
     onFrame(126, (f) => {
       const lit = Math.min(1, Math.max(0, (0.2 - f.day) / 0.1)),
         bl = 0.55 + 0.45 * Math.sign(Math.sin(f.t * 1.6)); // ゆっくり明滅
       for (const m of lamps) m.color.lerpColors(OFF, m.userData.night, lit * bl);
-      wallM.emissive.lerpColors(WE_DAY, WE_NIGHT, lit); // 夜の堤は月明かりにほの白く
+      wallM.emissive.lerpColors(WE_DAY, WE_N.lerpColors(WE_NIGHT, WE_MOON, Math.min(1, G.moonLit || 0)), lit);
     });
   }
   // 港の小舟：とがった舳先・内側の床・船べりの線・船尾の船外機。半分ほどは青い幌（ほろ）付き。

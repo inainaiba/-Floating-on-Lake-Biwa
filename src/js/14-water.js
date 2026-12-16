@@ -277,7 +277,7 @@ float gh=fract(sin(dot(floor(vP0.xz*6.),vec2(4.1,7.3)))*99.);
 float az_=dot(normalize(-V.xz+vec2(1e-5)),normalize(uSun.xz+vec2(1e-5)));
 float path_=mix(1.,smoothstep(mix(.988,.955,smoothstep(.03,.35,V.y)),.999,az_)*1.25,smoothstep(.35,.03,uSun.y));
 float glit=step(.72,gh)*smoothstep(.45,.1,length(fract(vP0.xz*6.)-.5))*pow(.5+.5*sin(uT2*(2.+gh*3.)+gh*40.),4.)*pow(rs,14.)*5.5*smoothstep(900.,10.,dc)+step(.9,fract(sin(dot(floor(vP0.xz*1.5),vec2(7.7,3.1)))*91.))*pow(.5+.5*sin(uT2*3.+gh*20.),6.)*pow(rs,40.)*3.*smoothstep(2500.,200.,dc);
-glit*=path_;
+glit*=path_*mix(1.,.25,smoothstep(30.,150.,cameraPosition.y)); // 高い所から見下ろすと、湖一面の白い粒になるので減らす
 float sp=glit+pow(rs,900.)*2.*smoothstep(500.,30.,dc)*(.6+.8*fract(sin(dot(floor(vP0.xz*3.),vec2(4.1,7.3))+uT2*2.)*99.))+pow(rs,60.)*.6*smoothstep(.35,0.,uSun.y)+pow(rs,60.)*.22+pow(rs,8.)*.05
 +pow(rs,250.)*smoothstep(700.,3000.,dc)*1.6*step(.55,fract(sin(dot(floor(vP0.xz*.35/*区画OK：遠くのきらめき。画面では点*/),vec2(4.1,7.3))+floor(uT2*3.))*99.))*clamp(uSun.y*4.,0.,1.);
 /* 太陽のきらめきは、日が沈んだら消す（uSun は影のために高さを 0.05 より下げないので、夜も地平の下の太陽の方角へ光っていた）。月の照り返しは残す */
@@ -309,7 +309,11 @@ skyR*=1.-cpw*.3;
 // 泡と波紋
 const W_FS_FOAM = `// ── 泡：白波・岸の波打ち際・雨の波紋・遠くの白波 ──
 float wfoam=smoothstep(.12,.8,wf)*(.35+.65*fract(sin(dot(floor(vP0.xz*5.),vec2(7.,3.)))*91.));
-float foam=wfoam*.55+uFoam*smoothstep(.12,.3,1.-N.y)*.8+smoothstep(.06,.12,1.-N.y)*uFoam*.25;
+// 強い風の白波：波頭の白い塊は切れ切れにし（fb_）、風下へ細く伸びる泡の筋（fs_）を足す。ぼけた大きな白い塊が水面に貼った雲のように見えないよう
+float fs_=0.,fb_=1.;{vec2 wd=normalize(uWd+1e-4);vec2 wq=vec2(dot(vP0.xz,wd),dot(vP0.xz,vec2(-wd.y,wd.x)));vec2 q=vec2(wq.x*.02-uT2*.05,wq.y*.22+nzN(wq*.012)*1.6);
+fs_=(1.-smoothstep(.0,.05,abs(nzN(q)-.5)))*smoothstep(.5,.8,nzN(vec2(wq.x*.07-uT2*.12,wq.y*.22)+5.))*smoothstep(700.,60.,dc);
+fb_=.35+.65*smoothstep(.45,.8,nzN(vec2(wq.x*.05,wq.y*.5)+2.));}
+float foam=wfoam*.55+uFoam*(smoothstep(.12,.3,1.-N.y)*.8+smoothstep(.06,.12,1.-N.y)*.25)*fb_*.6+uFoam*fs_*.22;
 float swn=sin(dot(vP0.xz,vec2(.6,.8))*.9-uT*1.4+sin(vP0.x*.21)*2.)*.5+.5;
 float fn=.5+.5*sin(vP0.x*.9+sin(vP0.z*.7)*2.+uT*.7);
 float shoreF=(.35+1.6*smoothstep(.0,.25,texture2D(uDepth,uv-normalize(uWd+1e-4)*25./uBox.zw).r*255./6.-dep)*(1.-uCalm))*smoothstep(.15,0.,dep)*smoothstep(.75,1.,swn)*(.4+.6*fn)*.7*(.35+uFoam*.6)*smoothstep(700.,30.,dc);
@@ -347,7 +351,9 @@ float graz=pow(1.-max(V.y,0.),3.);
 N=normalize(mix(N,vec3(0.,1.,0.),graz*.3*smoothstep(60.,400.,dc)));
 body=mix(body,body*vec3(.75,.85,.95),graz*.5);
 // 深い所を真下に見下ろすと、水の奥へ光が抜けて わずかに暗く青緑に（舟べりから覗く湖の深さ）
-body*=mix(vec3(1.),vec3(.8,.88,.88),smoothstep(.2,.8,V.y)*smoothstep(2.,8.,dep));`;
+body*=mix(vec3(1.),vec3(.8,.88,.88),smoothstep(.2,.8,V.y)*smoothstep(2.,8.,dep));
+// 湖の水は鮮やかな水色ではなく、緑がかった灰色の青：全体をわずかに鎮め、浅い所ほど落ち着かせる（プールのように見えないよう）
+{float shq=exp(-dep/4.);body=mix(body,vec3(dot(body,vec3(.3,.59,.11)))*vec3(.92,1.04,.98),.15+.3*shq);body*=.92-.24*shq;}`;
 // 山や建物の映り込み
 const W_FS_MIRROR = `// ── 山や建物の映り込み（静かな日ほど鮮明に）──
 vec4 tp=uTM*vec4(vP.x,uWy,vP.z,1.);
