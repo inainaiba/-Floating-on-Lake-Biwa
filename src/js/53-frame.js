@@ -1,5 +1,9 @@
 // 描く間隔の調整（画面の書き換えの間隔 ref ミリ秒、k 回に1回描く。c は前に描いてからの回数）
-const PACE = { g: [], n: 0, ref: 16.7, k: 1, c: 0, prev: 0, low: 0, high: 0 };
+const PACE = { g: [], n: 0, ref: 16.7, k: 1, c: 0, prev: 0, low: 0, high: 0, idle: 0, input: 0 };
+// 静かなときは描く数を半分に（30〜36コマ）：触らずに8秒たつと、漂う景色を半分の速さで描いて、端末の熱と電池を抑える。
+//   触れる・ホイール・キーで、すぐ元の速さに戻る（操作の最初のコマから60コマ）
+for (const ev of ["pointerdown", "pointermove", "wheel", "keydown", "touchstart"])
+  addEventListener(ev, () => (PACE.input = performance.now()), { passive: true, capture: true });
 // 誤りの受け止め：どこかの景物で誤りが起きても、ほかの景物と描画は続け、次のコマも描く（1つの誤りで作品全体が止まらないように）。
 // 同じ誤りはコンソールに1度だけ出す（確認の撮影 tools/check.py は、コンソールの誤りを拾って失敗にする）
 const FRAME_ERR = new Set();
@@ -38,13 +42,16 @@ function frameStep(now) {
         PACE.k = Math.max(1, Math.round(15 / PACE.ref));
       }
     }
-    if (++PACE.c < PACE.k && now - last < PACE.ref * PACE.k * 1.5) return;
+    const idle = !G.perfMode && STATE === "lake" && now - Math.max(PACE.input, G.lastDrag || 0) > 8000 ? 1 : 0;
+    if (idle !== PACE.idle) (PACE.idle = idle), (fpsN = 0), (fpsT = 0), (PACE.c = 0); // 切り替わりで、描く速さの数え直し
+    const kk = PACE.k * (idle ? 2 : 1);
+    if (++PACE.c < kk && now - last < PACE.ref * kk * 1.5) return;
     PACE.c = 0;
   }
   // 動きの量：コマの間隔のぶれ（ブラウザの時刻の揺れ）をそのまま動きにすると揺れて見えるので、
   // ふだんの間隔に近いときは、決まった間隔（書き換えの間隔 × 飛ばす数）で進める。本当に遅れたコマだけ、実際の時間で追いつく
   const gap = now - last,
-    step = PACE.ref * PACE.k,
+    step = PACE.ref * PACE.k * (fixed ? 1 : PACE.idle ? 2 : 1),
     dt = fixed ? 1 / 30 : Math.min(0.1, (gap > step * 0.6 && gap < step * 1.45 ? step : gap) / 1000),
     rs0 = resScale;
   last = now;
@@ -55,7 +62,7 @@ function frameStep(now) {
     //   下げるのは「目標の7割に届かない」が2回続いたとき（半分に届かないときはすぐ）、上げるのは「目標の95%を超える」が2回続いたときだけ。
     //   目標は描く速さ（書き換えの速さ ÷ 飛ばす数。60〜72コマ）。確認用 ?debug のときは、撮影の条件をそろえるため変えない（?debug&perf は除く）
     const f = fpsN / fpsT,
-      goal = Math.min(72, Math.max(60, 1000 / step)), // 描く速さの目標（重くて書き換えに追いつかない間も、60 より下にはしない）
+      goal = PACE.idle ? Math.min(36, Math.max(30, 1000 / step)) : Math.min(72, Math.max(60, 1000 / step)), // 描く速さの目標（重くて書き換えに追いつかない間も、60 より下にはしない。静かなときは30）
       old = resScale;
     if (f < goal * 0.5 || (f < goal * 0.7 && PACE.low)) (resScale = Math.max(0.5, resScale - (f < goal * 0.5 ? 0.15 : 0.08))), (G.resUp = 0), (PACE.low = 0), (PACE.high = 0);
     else if (f < goal * 0.7) (PACE.low = 1), (PACE.high = 0);

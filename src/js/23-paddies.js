@@ -1,7 +1,8 @@
 // 田んぼ（季節で色が変わる。春は水が張られて空を映す）
 const paddyM = new THREE.MeshLambertMaterial({ color: 0xffffff });
+// 板の大きさは田の並びの間隔（81×46m）に合わせる。小さいと、田の間に地面の筋が通って高い所から方眼紙に見えた
 const paddyI = new THREE.InstancedMesh(
-  new THREE.PlaneGeometry(16, 9).rotateX(-Math.PI / 2),
+  new THREE.PlaneGeometry(20.6, 11.8).rotateX(-Math.PI / 2),
   paddyM,
   paddies.length,
 );
@@ -43,7 +44,7 @@ paddyM.map = cvTex(64, 32, (g, w, h) => {
       new THREE.Vector3(p.x * S, landY(p.x, p.y) + 0.03 + h2 * 0.03, p.y * S), // 隣と重なる所で、ちらつかないよう高さを少しずつ変える
       q,
       // 隣の田と少し重ねて、田の間に地面の暗いすき間（升目の枠に見える）を作らない。境は畦の色で見せる
-      new THREE.Vector3(1.02 + h1 * 0.22, 1, 1.04 + h2 * 0.2),
+      new THREE.Vector3(1.0 + h1 * 0.06, 1, 1.0 + h2 * 0.06),
     );
     paddyI.setMatrixAt(i, M);
   });
@@ -59,7 +60,7 @@ paddyM.onBeforeCompile = (sh) => {
     .replace("#include <common>", "#include <common>\nvarying float vWet;varying vec2 vWp;\n" + GLSL_NOISE)
     .replace(
       "#include <map_fragment>",
-      "#include <map_fragment>\nif(vWet>.01){float cl=nzF4(vWp*.0045+vec2(3.1,1.7));float rp=nzN(vWp*.9);diffuseColor.rgb*=mix(1.,.88+.24*cl+.05*rp,vWet);}",
+      "#include <map_fragment>\n{float fd_=smoothstep(40.,220.,length(cameraPosition.xz-vWp));diffuseColor.rgb=mix(diffuseColor.rgb,diffuse*texture2D(map,vec2(.5)).rgb,fd_*.95)*(1.+fd_*(nzN(vWp*.004+1.3)-.5)*.22);}\nif(vWet>.01){float cl=nzF4(vWp*.0045+vec2(3.1,1.7));float rp=nzN(vWp*.9);diffuseColor.rgb*=mix(1.,.88+.24*cl+.05*rp,vWet);}",
     );
 };
 paddyM.customProgramCacheKey = () => "paddy-wet";
@@ -101,7 +102,9 @@ function paddySeason(m, sky) {
   for (let i = 0; i < paddies.length; i++) {
     const p = paddies[i],
       k = p.v,
-      h = (((Math.sin(p.x * 0.0123 + p.y * 0.0371) * 43758.5453) % 1) + 1) % 1;
+      h0 = (((Math.sin(p.x * 0.0123 + p.y * 0.0371) * 43758.5453) % 1) + 1) % 1,
+      // 田植えや稲刈りは、集落のまとまりごとに進む（1枚ずつばらばらだと、高い所から見て市松の方眼紙に見えた）
+      h = Math.min(0.999, Math.max(0, (vnoise(p.x / 380, p.y / 380) - 0.5) * 1.7 + 0.5 + (h0 - 0.5) * 0.35));
     let wet = 0;
     if (p.field) c.copy(fc);
     else {
@@ -117,7 +120,7 @@ function paddySeason(m, sky) {
     // 田ごとに明るさと色味を少しずつ変える（水を張った田も、泥の濃さや水の深さで違う。そろいすぎると板が並んで見える）
     const h3 = (((Math.sin(p.x * 0.0291 - p.y * 0.0173) * 24634.6345) % 1) + 1) % 1;
     if (wet) c.offsetHSL((h3 - 0.5) * 0.03, (h3 - 0.5) * 0.12, 0);
-    paddyI.setColorAt(i, c.multiplyScalar(wet ? 0.86 + k * 0.26 : 0.85 + k * 0.3));
+    paddyI.setColorAt(i, c.multiplyScalar(wet ? 0.9 + k * 0.16 : 0.88 + k * 0.2));
   }
   paddyI.instanceColor.needsUpdate = true;
   paddyI.geometry.attributes.aWet.needsUpdate = true;

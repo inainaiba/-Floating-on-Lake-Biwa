@@ -34,9 +34,34 @@ G.life = (() => {
     }
     return new THREE.CanvasTexture(c);
   })();
+  // 形は、向きの決まった縦の板3枚（60°ずつ）と水平の板1枚を重ねたもの。いつもこちらを向く板（Sprite）だと、
+  // 視点を回すと雲の形が一緒に回って見えたため。真横から見える板ほど薄くして、板の縁を見せない
+  const cloudG = (() => {
+    const parts = [0, 1, 2].map((k) => new THREE.PlaneGeometry(1, 1).rotateY((k * Math.PI) / 3));
+    parts.push(new THREE.PlaneGeometry(1, 2.4).rotateX(-Math.PI / 2));
+    const g = new THREE.BufferGeometry(),
+      at = (n) => new THREE.BufferAttribute(new Float32Array(parts.flatMap((q) => [...q.attributes[n].array])), n === "uv" ? 2 : 3);
+    for (const n of ["position", "normal", "uv"]) g.setAttribute(n, at(n));
+    g.setIndex(parts.flatMap((q, k) => [...q.index.array].map((v) => v + k * 4)));
+    return g;
+  })();
+  const cloudM0 = new THREE.MeshBasicMaterial({ map: ctx, color: 0xf2f4f6, transparent: true, depthWrite: false, opacity: 0, side: THREE.DoubleSide });
+  cloudM0.onBeforeCompile = (sh) => {
+    sh.vertexShader = sh.vertexShader
+      .replace("#include <common>", "#include <common>\nvarying float vFd;")
+      .replace("#include <project_vertex>", "#include <project_vertex>\nvFd=smoothstep(.12,.6,abs(dot(normalize(mat3(modelViewMatrix)*normal),normalize(-mvPosition.xyz))));");
+    sh.fragmentShader = sh.fragmentShader
+      .replace("#include <common>", "#include <common>\nvarying float vFd;")
+      .replace("#include <map_fragment>", "#include <map_fragment>\ndiffuseColor.a*=vFd*.55;");
+  };
+  cloudM0.customProgramCacheKey = () => "mtcloud";
   const clouds = [];
   for (let i = 0; i < 40; i++) {
-    const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: ctx, color: 0xf2f4f6, transparent: true, depthWrite: false, opacity: 0 }));
+    const s = new THREE.Mesh(cloudG, cloudM0.clone());
+    s.material.onBeforeCompile = cloudM0.onBeforeCompile;
+    s.material.customProgramCacheKey = cloudM0.customProgramCacheKey;
+    s.rotation.y = R() * 6.28;
+    s.renderOrder = 2;
     s.visible = false;
     scene.add(s);
     clouds.push({ s, ok: false, ph: R() * 6 });
@@ -57,7 +82,7 @@ G.life = (() => {
         if (hgt > 35) {
           cl.s.position.set(x, hgt * (0.55 + Math.random() * 0.25), z);
           const w = 260 + Math.random() * 320;
-          cl.s.scale.set(w, w * 0.32, 1);
+          cl.s.scale.set(w, w * 0.32, w);
           cl.ok = true;
           break;
         }

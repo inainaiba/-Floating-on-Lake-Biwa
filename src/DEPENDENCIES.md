@@ -314,6 +314,7 @@
   - 02-season.js：`SEASON`
   - 10-start.js：`rnd`
   - 12-renderer.js：`scene`
+  - 16-terrain-0-ground.js：`vnoise`
   - 20-villages-layout.js：`bHash`、`cvTex`、`landY`、`paddies`
 
 ## 24-shore-landmarks.js
@@ -1183,11 +1184,12 @@
   - 31-ui.js：`restBtn`
 
 ## 49-frame-sky-light.js
-- 作る：`KC`、`KC_`、`NIGHT_TINT`、`TC`、`TV`、`updateSkyLight`
+- 作る：`KC`、`KC_`、`NIGHT_TINT`、`OTSU_C`、`TC`、`TV`、`updateSkyLight`
 - 使う：
   - 00-head.js：`G`
   - 01-settings.js：`LAKE`、`RM`、`S`
   - 02-season.js：`LOOK`、`SEASON`
+  - 03-coords.js：`ll`
   - 04-clock.js：`DAY`、`astro`
   - 08-weather.js：`LEVEL`、`WXQ`
   - 09-wind.js：`flow`

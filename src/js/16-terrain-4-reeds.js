@@ -127,7 +127,8 @@ const REED_MONTH = [
 function reedGeom() {
   // 3枚の板を60°おきに組む（2枚の十字だと、上から見て株が「＋」の形の綿の玉に見えた）。少し幅を広げ、隣の株と穂先がつながる帯に
   const a = new THREE.PlaneGeometry(4.4, 4.2).translate(0, 2.1, 0),
-    pl = [a, a.clone().rotateY(Math.PI / 3), a.clone().rotateY((2 * Math.PI) / 3)],
+    // 低画質では2枚の十字にして、描く量を2/3に
+    pl = QUALITY.reedPlanes === 2 ? [a, a.clone().rotateY(Math.PI / 2)] : [a, a.clone().rotateY(Math.PI / 3), a.clone().rotateY((2 * Math.PI) / 3)],
     pos = pl.flatMap((g) => [...g.attributes.position.array]),
     uv = pl.flatMap((g) => [...g.attributes.uv.array]),
     nrm = pl.flatMap((g) => [...g.attributes.normal.array]),
