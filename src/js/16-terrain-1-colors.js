@@ -8,6 +8,7 @@ vec3 nrm=normalize(cross(dFdx(vec3(vXZ.x,vH,vXZ.y)),dFdy(vec3(vXZ.x,vH,vXZ.y))))
 if(nrm.y<0.)nrm=-nrm;
 // 山ひだの細部：標高データ（200m間隔）より細かい沢を、斜面の落ちる向きに伸びた筋として描く（作品の中で幅約140・60・28の3段。実寸で約560m・240m・110m）。
 // 沢の底ほど暗く（rocc）、平地には付けず、遠くて細かすぎる所（ちらつく距離）では消す
+float fwT=length(fwidth(vXZ)); // 画面の1画素が覆う地面の幅：細かい模様は、これより細かくなる距離で平均の色へ溶かす（遠い山が砂嵐のように見えないよう）
 vec3 wn=normalize(vWN); // 頂点の間でなめらかにつないだ向き（三角形ごとの向きを使うと、筋が三角形の境で途切れる）
 float rocc=0.,rmt=smoothstep(20.,80.,vH)*smoothstep(.12,.45,length(wn.xz)); // 傾きが約7°〜27°（高さの強調込み）で効き始める
 if(rmt>0.){float fw=length(fwidth(vXZ));vec2 dn=normalize(wn.xz+1e-4),pp=vec2(-dn.y,dn.x);
@@ -24,7 +25,7 @@ diffuseColor.rgb*=.78+.5*smoothstep(.0,.6,1.-slope)*.25+.12;
 // 岩肌（急な斜面）
 const TERR_FS_ROCK = `// 岩肌（急な斜面）
 {float rn=nzN(vXZ*.08);
-vec3 rock=mix(vec3(.38,.37,.34),vec3(.55,.53,.49),rn)*(.85+.3*fract(sin(dot(floor(vXZ*.7),vec2(3.1,8.7)))*61.));
+vec3 rock=mix(vec3(.38,.37,.34),vec3(.55,.53,.49),rn)*(.85+.3*mix(fract(sin(dot(floor(vXZ*.7),vec2(3.1,8.7)))*61.),.5,smoothstep(.25,.7,fwT*.7)));
 diffuseColor.rgb=mix(diffuseColor.rgb,rock,smoothstep(.42,.75,slope)*(.45+.4*rn)*smoothstep(10.,40.,vH));
 }diffuseColor.rgb*=.5+.75*clamp(dot(nrmE,normalize(vec3(.55,.6,.4))),0.,1.);
 float mic=.5+.5*sin(vXZ.x*3.1+sin(vXZ.y*2.7)*2.)*sin(vXZ.y*2.9+sin(vXZ.x*3.3));
@@ -61,6 +62,7 @@ vec2 cq=vXZ*.45,ci=floor(cq),cf=fract(cq);
 cf=cf*cf*(3.-2.*cf);
 float ca=fract(sin(dot(ci,vec2(12.7,47.3)))*2753.1),cb=fract(sin(dot(ci+vec2(1,0),vec2(12.7,47.3)))*2753.1),cc_=fract(sin(dot(ci+vec2(0,1),vec2(12.7,47.3)))*2753.1),cd=fract(sin(dot(ci+1.,vec2(12.7,47.3)))*2753.1);
 float cn=mix(mix(ca,cb,cf.x),mix(cc_,cd,cf.x),cf.y);
+cn=mix(cn,.5,smoothstep(.25,.7,fwT*.45));
 `;
 // 森（杉林・樹冠・新緑と深緑）
 const TERR_FS_FOREST = `// 森
@@ -69,6 +71,7 @@ vec2 c2q=vXZ*1.3,c2i=floor(c2q),c2f=fract(c2q);
 c2f=c2f*c2f*(3.-2.*c2f);
 float h2a=fract(sin(dot(c2i,vec2(9.1,3.7)))*517.3),h2b=fract(sin(dot(c2i+vec2(1,0),vec2(9.1,3.7)))*517.3),h2c=fract(sin(dot(c2i+vec2(0,1),vec2(9.1,3.7)))*517.3),h2d=fract(sin(dot(c2i+1.,vec2(9.1,3.7)))*517.3);
 float cn2=mix(mix(h2a,h2b,c2f.x),mix(h2c,h2d,c2f.x),c2f.y);
+cn2=mix(cn2,.5,smoothstep(.25,.7,fwT*1.3));
 cn=mix(cn,cn2,.4);
 {float cedar=smoothstep(.42,.78,pn*.6+cn2*.4)*smoothstep(15.,60.,vH);
 vec3 wc=mix(vec3(.13,.21,.1),vec3(.3,.38,.18),cn*cn);
@@ -108,7 +111,9 @@ vec2 aq=vXZ*.35,ai=floor(aq),af=fract(aq);
 af=af*af*(3.-2.*af);
 float a1=fract(sin(dot(ai,vec2(12.9,78.2)))*43758.5),a2=fract(sin(dot(ai+vec2(1,0),vec2(12.9,78.2)))*43758.5),a3=fract(sin(dot(ai+vec2(0,1),vec2(12.9,78.2)))*43758.5),a4=fract(sin(dot(ai+1.,vec2(12.9,78.2)))*43758.5);
 float nz=mix(mix(a1,a2,af.x),mix(a3,a4,af.x),af.y);
-diffuseColor.rgb=mix(diffuseColor.rgb,mix(mix(vec3(.62,.22,.07),vec3(.78,.5,.1),fract(nz*7.)),vec3(.55,.12,.06),step(.85,fract(nz*13.))),uAut*.85*smoothstep(.45,.62,nz)*smoothstep(${(20 * S * VEX).toFixed(2)},${(120 * S * VEX).toFixed(2)},vH)*smoothstep(1.-uAut*1.1,1.15-uAut*1.1,1.-clamp(vH/${(700 * S * VEX).toFixed(2)},0.,1.)+(dot(nrmE,normalize(vec3(.55,.6,.4)))-.5)*.25));
+float afr=smoothstep(.25,.7,fwT*.35);
+nz=mix(nz,.5+(nzN(vXZ*.02+3.1)-.5)*.2+(nzN(vXZ*.08+8.3)-.5)*.3*(1.-smoothstep(.3,.8,fwT*.08)),afr); // 遠くでは細かな点をならし、ゆるやかな濃淡だけ残す
+diffuseColor.rgb=mix(diffuseColor.rgb,mix(mix(vec3(.62,.22,.07),vec3(.78,.5,.1),mix(fract(nz*7.),.45,afr)),vec3(.55,.12,.06),mix(step(.85,fract(nz*13.)),.15,afr)),uAut*.85*smoothstep(.45,.62,nz)*smoothstep(${(20 * S * VEX).toFixed(2)},${(120 * S * VEX).toFixed(2)},vH)*smoothstep(1.-uAut*1.1,1.15-uAut*1.1,1.-clamp(vH/${(700 * S * VEX).toFixed(2)},0.,1.)+(dot(nrmE,normalize(vec3(.55,.6,.4)))-.5)*.25));
 `;
 // 冬枯れと雪
 const TERR_FS_WINTER = `// 冬枯れと雪

@@ -248,7 +248,8 @@ G.city = (() => {
       }
     });
   // 陰の面がつぶれないよう、壁の色に比べた明るさを少し足す（以前の建物の自己照明と同じくらい）
-  const CITY_FILL = "totalEmissiveRadiance += diffuseColor.rgb * .14;";
+  const CITY_FILL = "totalEmissiveRadiance += diffuseColor.rgb * .14 * (1. - .7 * uNk);"; // 夜は弱める（白い壁が光って、暗い窓と白黒の市松に見えないよう）
+  const CITY_NK = { value: 0 }; // 夜の度合い
   const WIN_ON = { value: 1 }; // 灯る窓の割合（下の update で時刻から）
   const M = new THREE.Matrix4(),
     Qq = new THREE.Quaternion(),
@@ -282,12 +283,13 @@ vec2 cu_=abs(normal.y)>.5?vec2(.02,.02):vec2(uv.x*(abs(normal.x)>.5?sz_:sx_)/${(
 vMapUv=cu_;vEmissiveMapUv=cu_;vSd_=floor(instanceMatrix[3].xz);`,
       ).replace("#include <common>", "#include <common>\nvarying vec2 vSd_;");
       sh.uniforms.uOn = WIN_ON;
+      sh.uniforms.uNk = CITY_NK;
       // 灯る窓の割合（WIN_ON）：窓ひとつ（柱の間×階）ごとに、建物の位置から決まる乱数で灯すかを決める（夕方はまばら、宵に多く、夜更けに減る）
       sh.fragmentShader = sh.fragmentShader
-        .replace("#include <common>", "#include <common>\nvarying vec2 vSd_;uniform float uOn;")
+        .replace("#include <common>", "#include <common>\nvarying vec2 vSd_;uniform float uOn;uniform float uNk;")
         .replace(
           "#include <emissivemap_fragment>",
-          "#include <emissivemap_fragment>\ntotalEmissiveRadiance*=step(fract(sin(dot(floor(vEmissiveMapUv*vec2(4.,2.))+vSd_*1.37,vec2(12.9898,78.233)))*43758.5),uOn);\n" + CITY_FILL,
+          "#include <emissivemap_fragment>\n{float r_=fract(sin(dot(floor(vEmissiveMapUv*vec2(4.,2.))+vSd_*1.37,vec2(12.9898,78.233)))*43758.5);totalEmissiveRadiance*=step(r_,uOn)*(.45+.55*fract(r_*7.13))*mix(vec3(1.),vec3(.92,.97,1.08),step(.8,fract(r_*3.7)));}\n" + CITY_FILL,
         );
     };
     m.customProgramCacheKey = () => "city-" + ty;
@@ -353,7 +355,10 @@ vMapUv=cu_;vEmissiveMapUv=cu_;vSd_=floor(instanceMatrix[3].xz);`,
         t.repeat.set(10, h / 3.5 / 8);
       }
       m.onBeforeCompile = (sh) => {
-        sh.fragmentShader = sh.fragmentShader.replace("#include <emissivemap_fragment>", "#include <emissivemap_fragment>\n" + CITY_FILL);
+        sh.uniforms.uNk = CITY_NK;
+        sh.fragmentShader = sh.fragmentShader
+          .replace("#include <common>", "#include <common>\nuniform float uNk;")
+          .replace("#include <emissivemap_fragment>", "#include <emissivemap_fragment>\n" + CITY_FILL);
       };
       m.customProgramCacheKey = () => "city-prince";
       mats.push(m);
@@ -381,7 +386,8 @@ vMapUv=cu_;vEmissiveMapUv=cu_;vSd_=floor(instanceMatrix[3].xz);`,
         sm = (a, b, v) => Math.min(1, Math.max(0, (v - a) / (b - a))),
         h = hr < 12 ? hr + 24 : hr; // 正午から翌日の正午までを続けて数える
       WIN_ON.value = 0.3 + 0.55 * sm(16.5, 19.5, h) - 0.6 * sm(22, 26, h) + 0.2 * sm(28.5, 30, h);
-      for (const m of mats) m.emissiveIntensity = 1.1 * k;
+      CITY_NK.value = k;
+      for (const m of mats) m.emissiveIntensity = 0.85 * k; // 窓ごとに明るさを変え（上の r_）、全体は少し控えめに：白黒の市松模様に見えないよう
     },
   };
 })();
