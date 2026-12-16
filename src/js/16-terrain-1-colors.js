@@ -53,10 +53,12 @@ float ha=fract(sin(dot(pi,vec2(17.1,31.7)))*4375.5),hb=fract(sin(dot(pi+vec2(1,0
 float pn=mix(mix(ha,hb,pf.x),mix(hc,hd,pf.x),pf.y);
 float pn2=fract(sin(dot(floor(vXZ*.2/*区画OK：畑の区画ごとの色*/),vec2(7.3,11.9)))*1531.7);
 vec3 low=mix(vec3(.36,.45,.25),vec3(.5,.47,.32),pn);
-{vec2 fq=vXZ*.25;
-float fl=step(.08,fract(fq.x))*step(.08,fract(fq.y));
-vec3 fc=mix(low,low*vec3(1.08,1.04,.9),step(.5,fract(sin(dot(floor(fq),vec2(3.3,7.7)))*91.)));
-diffuseColor.rgb=mix(diffuseColor.rgb,mix(fc*.82,fc,fl)*(.9+pn2*.2),(1.-smoothstep(1.,6.,vH))*.75);
+// 平地の畑の区画：升目をゆがめて大きさをばらつかせ、境の線は淡く、遠くでは消す。浜のすぐ後ろ（松林や公園の地面）には付けない（敷石の方眼に見えたため）
+{vec2 fq=vXZ*.25+vec2(nzN(vXZ*.021),nzN(vXZ*.021+5.3))*2.2;
+float fsh=smoothstep(.95,1.6,vH)*(1.-smoothstep(.12,.4,fwT*.25)); // 浜のすぐ後ろと、遠くでは升目を出さない
+float fl=mix(1.,step(.08,fract(fq.x))*step(.08,fract(fq.y)),fsh);
+vec3 fc=mix(low,low*vec3(1.08,1.04,.9),step(.5,fract(sin(dot(floor(fq),vec2(3.3,7.7)))*91.))*fsh);
+diffuseColor.rgb=mix(diffuseColor.rgb,mix(fc*.9,fc,fl)*(.9+pn2*.2),(1.-smoothstep(1.,6.,vH))*.75);
 }diffuseColor.rgb*=.95+pn*.1;
 vec2 cq=vXZ*.45,ci=floor(cq),cf=fract(cq);
 cf=cf*cf*(3.-2.*cf);

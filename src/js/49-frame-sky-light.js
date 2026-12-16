@@ -13,6 +13,7 @@ const KC_ = new Map(),
   TC = Array.from({ length: 8 }, () => new THREE.Color()),
   TV = Array.from({ length: 6 }, () => new THREE.Vector3()),
   NIGHT_TINT = new THREE.Color(0.8, 0.88, 1.1);
+const OTSU_C = ll(135.8884, 35.0062); // 大津の町の中心（街明かりで天の川が薄れる）
 function updateSkyLight(dt, t, c, W) {
   // 波・空・光
   G.W = W;
@@ -131,12 +132,24 @@ function updateSkyLight(dt, t, c, W) {
     {
       // 雲に映る街明かりの方角：大きな町（22b-town-glow.js）を、家の数と近さで重みづけして合わせる
       const v = skyU.uCity.value.set(0, 0, 0);
+      let lp = 0;
       for (const t of (G.towns ? G.towns.list : []).slice(0, 8)) {
         const dx = t.x * S - camera.position.x,
           dz = t.y * S - camera.position.z,
           d = Math.hypot(dx, dz) + 200;
         v.x += (dx / d) * (t.n / d);
         v.z += (dz / d) * (t.n / d);
+        lp += t.n / d / d;
+      }
+      // 街明かりで天の川が薄れる：大津（京都の明かりも背に受ける）の近くでは、ほとんど見えない。町の近くでも少し薄く
+      {
+        const [ox, oy] = OTSU_C,
+          dk = Math.hypot(ox * S - camera.position.x, oy * S - camera.position.z) / S / 9000,
+          pol = Math.max(1 / (1 + dk * dk), Math.min(1, Math.max(0, (lp - 1e-4) / 1.6e-3)) * 0.6);
+        skyU.uMw.value *= 1 - 0.85 * pol;
+        // 薄明（日没後・日の出前）の明るい空には天の川は見えない。太陽が地平の下およそ6°〜18°（天文薄明の終わり）で現れる
+        const tw = Math.min(1, Math.max(0, (-sunDirSky.y - 0.1) / 0.21));
+        skyU.uMw.value *= tw * tw * (3 - 2 * tw);
       }
       if (v.lengthSq() < 1e-12) v.set(0, 0, 1);
       v.normalize();
@@ -211,7 +224,7 @@ function updateSkyLight(dt, t, c, W) {
     reedU.uBurnOn.value = rk === "burnt" ? 1 : 0;
     reedU.tAlt.value = REED_TEX.winter;
     reedU.uGold.value = rk === "autumn" || rk === "winter" ? 1 : rk === "summer" ? 0.35 : 0;
-    for (const r of [reeds, innerReeds]) {
+    for (const r of [reeds, innerReeds, ...(G.reedExtra || [])]) {
       r.material.map = REED_TEX[REED_CUT[c.month] > 0 ? "cut" : rk];
       r.position.y = r === reeds ? lvl * 1.2 : 0;
     }
@@ -227,7 +240,7 @@ function updateSkyLight(dt, t, c, W) {
           else if (SNOW[c.month] > 0.6) m.color.lerp(TC[6].setRGB(br, br, br * 1.05), 0.25);
         }
       }
-      for (const r of [reeds, innerReeds]) {
+      for (const r of [reeds, innerReeds, ...(G.reedExtra || [])]) {
         r.material.color.setScalar(br);
         if (day < 0.05) r.material.color.multiply(NIGHT_TINT);
       }

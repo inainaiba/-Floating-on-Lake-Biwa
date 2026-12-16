@@ -207,8 +207,23 @@ gl_FragColor=vec4(b/w*1.6,1.);}`,
     const lazyRf = G.tFix == null || G.rfSkipTest; // rfSkipTest：確認用（時計を止めたまま、1コマおきの描き方を確かめる）
     // 空を仰いで、画面の下の端も水平より上を向いているとき（水面が画面にない）は、映り込みを描かない
     const skyOnly = lazyRf && rdir.y > Math.sin((camera.fov / 2 + 3) * THREE.MathUtils.DEG2RAD);
+    // 真下近くを見下ろして、画面の上の端も水平より35°以上下を向いているとき：水面に映るのは高い空だけなので、映り込みの景物は描かず、
+    //   映り込みの画像を空（透明）にしておく（水面の空の色は、水面の材質が自分で出す）
+    const downOnly = lazyRf && -rdir.y > Math.sin((camera.fov / 2 + 35) * THREE.MathUtils.DEG2RAD);
+    if (downOnly && !G.rfEmpty && G.rf.width > 1) {
+      const cc0 = renderer.getClearColor(G._cc0 || (G._cc0 = new THREE.Color())),
+        ca0 = renderer.getClearAlpha();
+      renderer.setRenderTarget(G.rf);
+      renderer.setClearColor(0, 0);
+      renderer.clear();
+      renderer.setRenderTarget(null);
+      renderer.setClearColor(cc0, ca0);
+      G.rfEmpty = true;
+      RL.w = 0; // 見下ろすのをやめたら、すぐ描き直す
+    }
     const doRefl =
       !skyOnly &&
+      !downOnly &&
       (!lazyRf ||
         (G.shTick || 0) % 2 === 0 || // この後で1つ進むので、ここで偶数なら「奇数のコマ」
         RL.w !== G.rf.width ||
@@ -216,6 +231,7 @@ gl_FragColor=vec4(b/w*1.6,1.);}`,
         RL.p.distanceToSquared(camera.position) > 0.25 ||
         RL.d.dot(rdir) < 0.99978); // 約1.2度
     if (doRefl) {
+    G.rfEmpty = false;
     RL.p.copy(camera.position);
     RL.d.copy(rdir);
     RL.fov = camera.fov;
@@ -329,7 +345,7 @@ gl_FragColor=vec4(b/w*1.6,1.);}`,
     L[5] = q.z;
     L[6] = q.w;
     const still = mv < 0.02 && Math.hypot(B.vx || 0, B.vy || 0) < 0.02,
-      every = G.tFix != null ? 1 : sunAngle < -0.08 ? 6 : still ? 4 : 2; // 偶数だけ（映り込みを描く奇数のコマと重ねない）。確認用に時計を止めているときは毎コマ（撮る瞬間で影が変わらないように）
+      every = G.tFix != null ? 1 : sunAngle < -0.08 ? (still ? 60 : (G.moonLit || 0) > 0.5 ? 6 : 12) : still ? 4 : 2; // 夜（月明かりの淡い影だけ）は、止まっている間は約1秒に1回、月の暗い夜は12コマに1回 // 偶数だけ（映り込みを描く奇数のコマと重ねない）。確認用に時計を止めているときは毎コマ（撮る瞬間で影が変わらないように）
     G.shTick = (G.shTick || 0) + 1;
     if (G.shTick % every === 0) renderer.shadowMap.needsUpdate = true;
   }

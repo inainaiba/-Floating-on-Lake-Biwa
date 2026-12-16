@@ -207,7 +207,10 @@ float tw_=.55+.45*sin(uT*(3.+fract(h1*53.)*5.)+h1*90.);tw_=mix(1.,tw_,1.-smooths
 float st=tw_*step(mix(.992,.984,uWin),h1)*(.3+.7*fract(h1*91.))*smoothstep(.25,.0,length(f1))+step(mix(.997,.993,uWin),h2)*(1.3+uWin*.8)*smoothstep(.22,.0,length(f2));
  // 天の川：天の北極（北の空、高さ35°）のまわりを、夜の時刻と季節でゆっくり回る
  vec3 pol_=normalize(vec3(0.,.574,-.819)),m0_=normalize(vec3(.55,.35,-.75));vec3 mwd=m0_*cos(uMwA)+cross(pol_,m0_)*sin(uMwA)+pol_*dot(pol_,m0_)*(1.-cos(uMwA));
-float mw=exp(-pow(dot(vD,mwd)*4.,2.))*(.55+.45*nzF5(vD.xz*9.+vD.y*4.))*uMw*(.75+.5*smoothstep(.35,.75,nzF5(vD.xz*22.+3.)));
+// むらは帯に沿った座標で取る（水平の座標で取ると、地平線の近くで縦の筋やオーロラのように伸びた）。中ほどに暗い筋（暗黒星雲）
+// 帯に沿う向き（mq_ の2成分のうち、よく変わる方）と、帯を横切る向き（mu_）の2次元でむらを取る
+vec3 ma_=normalize(cross(mwd,pol_)),mb_=cross(mwd,ma_);vec2 mq_=vec2(dot(vD,ma_),dot(vD,mb_));float mu_=dot(vD,mwd);float mwt_=mq_.x*mq_.x/(dot(mq_,mq_)+1e-4);
+float mw=exp(-pow(mu_*4.,2.))*(.55+.45*mix(nzF5(vec2(mq_.x,mu_)*7.),nzF5(vec2(mq_.y,mu_)*7.+5.),mwt_))*uMw*(.75+.5*smoothstep(.35,.75,mix(nzF5(vec2(mq_.x,mu_)*20.+3.),nzF5(vec2(mq_.y,mu_)*20.+8.),mwt_)))*(1.-.45*exp(-pow((mu_-.03*(nzN(mq_*5.)-.5))*22.,2.))*smoothstep(.3,.7,nzN(mq_*3.+1.)));
  st+=step(.97,h1)*mw*.9*smoothstep(.25,.0,length(f1));
 c+=vec3(.55,.6,.8)*mw*.06*nt*(1.-uDark);
  c=mix(c,mix(mix(vec3(.035,.045,.085),vec3(.08,.14,.32),uMoonL),mix(vec3(.004,.006,.018),vec3(.01,.02,.08),uMoonL),pow(y,.6)),nt*.9);

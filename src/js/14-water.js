@@ -358,12 +358,14 @@ body*=mix(vec3(1.),vec3(.8,.88,.88),smoothstep(.2,.8,V.y)*smoothstep(2.,8.,dep))
 const W_FS_MIRROR = `// ── 山や建物の映り込み（静かな日ほど鮮明に）──
 vec4 tp=uTM*vec4(vP.x,uWy,vP.z,1.);
 vec2 ruv=tp.xy/tp.w+N.xz*vec2(.04,.08)*(1.3-uCalm*.95)*(.35+.65*smoothstep(1400.,40.,dc)); // 凪ではくっきり、波があるとゆがむ
+// 画素ごとに取る位置を少しずらして、映り込みの切り抜きの縁（ヨシ・木・町並み）の階段をにじませる（黒い四角の塊に見えたため）
+ruv+=(vec2(fract(sin(dot(gl_FragCoord.xy,vec2(12.9898,78.233)))*43758.5),fract(sin(dot(gl_FragCoord.xy,vec2(39.35,11.13)))*24634.6))-.5)*vec2(.007,.005)*mix(.4,1.,smoothstep(30.,300.,dc));
 vec4 rf=vec4(0.);
 for(int k=-3;
 k<=3;
 k++)for(int j=-1;
 j<=1;
-j++)rf+=texture2D(uRefl,ruv+vec2(float(j)*.003,float(k)*.0018*(1.+(1.-uCalm)*.9))*(1.-uCalm*.85)*mix(.35,1.,smoothstep(15.,140.,dc))); // 凪では鏡、波があると縦に伸びてにじむ
+j++)rf+=texture2D(uRefl,ruv+vec2(float(j)*.003,float(k)*.0018*(1.+(1.-uCalm)*.9))*max(1.-uCalm*.85,.5*uMnt)*mix(.35,1.,smoothstep(15.,140.,dc))); // 凪では鏡（夜は少し縦ににじむ）、波があると縦に伸びてにじむ
 rf/=21.;
 // 夜の灯りの映り込み：明るい灯りほど水面に縦長の筋になって揺れる
 {float nt=uMnt;if(nt>.01){vec3 sk=vec3(0.),sa=vec3(0.);for(int k=-12;k<=12;k++){float fk=float(k);vec4 s=texture2D(uRefl,ruv+vec2(sin(fk*1.7+uT2*1.6)*.0026*(1.-uCalm*.55),fk*.0075));vec3 v=(s.rgb/max(s.a,.001))*s.a*(1.-abs(fk)/13.);sk=max(sk,v);sa+=v;}
@@ -372,6 +374,8 @@ sk=mix(sk,sa/9.,.35);rf.rgb+=max(sk-.33,0.)*1.3*nt*rf.a;}}
 float fogR=1.-smoothstep(uFog.x*.5,uFog.y*.55,dc);
 float lr=dot(rf.rgb/max(rf.a,.001),vec3(.3,.59,.11)),lfg=dot(uFogC,vec3(.3,.59,.11));
 float keep=max(smoothstep(lfg-.03,lfg-.18,lr),smoothstep(lfg+.04,lfg+.25,lr));
+// 夜は、空より暗い映り込み（木並み・町並みの影）を少し淡く。明るい空の映り込みに、切り抜きの形が黒くくっきり浮かないよう
+keep*=1.-.4*uMnt*smoothstep(.0,-.08,lr-dot(skyR,vec3(.3,.59,.11)));
 skyR=mix(skyR,mix(rf.rgb/max(rf.a,.001),uFogC,1.-fogR),smoothstep(.0,.6,rf.a)*.9*fogR*keep*(.55+.45*smoothstep(25.,350.,dc)));
 for(int i=0;
 i<8;

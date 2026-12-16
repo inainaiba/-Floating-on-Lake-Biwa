@@ -237,7 +237,7 @@
         up = new THREE.Vector3(0, 1, 0);
       for (const v of V) {
         const d = new THREE.Vector3(...v).normalize(),
-          g = new THREE.CylinderGeometry(0.28, 0.55, 1.5, 6).translate(0, 0.75, 0);
+          g = new THREE.CylinderGeometry(0.3, 0.52, 1.5, 9).translate(0, 0.75, 0); // 脚は丸く（六角で面ごとに塗ると、角ばった塊に見えた）
         g.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(up, d));
         list.push(g.toNonIndexed());
       }
@@ -252,7 +252,8 @@
       return g;
     })();
     const NT = 14,
-      T = new THREE.InstancedMesh(tetraG, new THREE.MeshLambertMaterial({ color: 0xaeaca4, emissive: 0x1a1a18, flatShading: true }), tet.length * NT),
+      tetM = new THREE.MeshLambertMaterial({ color: 0xa8a69d, emissive: 0x22221f }),
+      T = new THREE.InstancedMesh(tetraG, tetM, tet.length * NT),
       tc = new THREE.Color();
     let n = 0;
     tet.forEach(([x, y]) => {
@@ -267,9 +268,22 @@
           new THREE.Vector3(1, 1, 1).multiplyScalar(0.85 + R() * 0.2),
         );
         T.setMatrixAt(n, M);
-        T.setColorAt(n++, tc.setScalar(0.82 + R() * 0.22)); // 古いものほど黒ずむ
+        T.setColorAt(n++, tc.setScalar(0.86 + R() * 0.14)); // 古いものほど黒ずむ
       }
     });
+    // 水際の濡れと藻：湖面から少し上までは黒ずんで、緑がかる。上の方は、乾いたコンクリートの淡いまだら
+    tetM.onBeforeCompile = (sh) => {
+      sh.vertexShader = sh.vertexShader
+        .replace("#include <common>", "#include <common>\nvarying vec3 vTw;")
+        .replace("#include <worldpos_vertex>", "#include <worldpos_vertex>\nvTw=(modelMatrix*instanceMatrix*vec4(transformed,1.)).xyz;");
+      sh.fragmentShader = sh.fragmentShader
+        .replace("#include <common>", "#include <common>\nvarying vec3 vTw;")
+        .replace(
+          "#include <color_fragment>",
+          "#include <color_fragment>\n{float wt_=1.-smoothstep(.15,.7,vTw.y);diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*vec3(.55,.6,.52),wt_);diffuseColor.rgb*=.93+.07*sin(vTw.x*7.1+vTw.z*5.3)*sin(vTw.y*6.7-vTw.x*3.1);}",
+        );
+    };
+    tetM.customProgramCacheKey = () => "tetra";
     scene.add(T);
     // 舟小屋：縦の羽目板の壁に大きな引き戸、錆の浮いたトタンの波板屋根（片流れ）
     const shedWall = cvTex(128, 32, (g, w, h) => {

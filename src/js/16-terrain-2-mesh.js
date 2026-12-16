@@ -212,23 +212,35 @@ G.nearPatch = (() => {
   scene.add(m);
   let cx = 1e9,
     cy = 1e9;
-  function build(x0, y0) {
+  // 作り直しは数コマに分ける（一度にすると約10ms かかり、漂っている最中にコマが引っかかった）。
+  //   新しい高さと色は控えの配列に作り、出来上がったコマで一度に入れ替える（それまでは前の網目を描く）
+  const pos2 = new Float32Array(pos.count * 3),
+    col2 = new Float32Array(pos.count * 3),
+    ROWS = Math.ceil((N + 1) / 4); // 1コマで作る行の数（4コマ＋尾根と谷・入れ替えで2コマ）
+  function* build(x0, y0) {
     let any = false;
-    for (let k = 0; k < pos.count; k++) {
-      const i = k % (N + 1),
-        j = Math.floor(k / (N + 1)),
-        x = x0 + (i - N / 2) * st,
-        y = y0 + (j - N / 2) * st,
-        e = Math.min(i, j, N - i, N - j),
-        hc = terrGrid(x, y, terrHD),
-        hf = nearAt(x, y);
-      if (hf !== null) any = true;
-      const t = Math.min(1, Math.max(0, (e - 1) / BL)),
-        h = hf === null ? hc : hc + (hf - hc) * t * t * (3 - 2 * t);
-      hh[k] = h;
-      pos.setXYZ(k, (i - N / 2) * st * S, h * S * VEX - (e === 0 ? 1.5 : 0), (j - N / 2) * st * S);
-      const c = terrColor(h);
-      col.set([c.r, c.g, c.b], k * 3);
+    for (let j0 = 0; j0 <= N; j0 += ROWS) {
+      for (let j = j0; j <= Math.min(N, j0 + ROWS - 1); j++)
+        for (let i = 0; i <= N; i++) {
+          const k = j * (N + 1) + i,
+            x = x0 + (i - N / 2) * st,
+            y = y0 + (j - N / 2) * st,
+            e = Math.min(i, j, N - i, N - j),
+            hc = terrGrid(x, y, terrHD),
+            hf = nearAt(x, y);
+          if (hf !== null) any = true;
+          const t = Math.min(1, Math.max(0, (e - 1) / BL)),
+            h = hf === null ? hc : hc + (hf - hc) * t * t * (3 - 2 * t);
+          hh[k] = h;
+          pos2[k * 3] = (i - N / 2) * st * S;
+          pos2[k * 3 + 1] = h * S * VEX - (e === 0 ? 1.5 : 0);
+          pos2[k * 3 + 2] = (j - N / 2) * st * S;
+          const c = terrColor(h);
+          col2[k * 3] = c.r;
+          col2[k * 3 + 1] = c.g;
+          col2[k * 3 + 2] = c.b;
+        }
+      yield;
     }
     // 尾根と谷（粗い地形と同じ考え方。30m間隔なので、約90m・270m先と比べる）
     const at = (i, j) => Math.max(0, hh[Math.min(N, Math.max(0, j)) * (N + 1) + Math.min(N, Math.max(0, i))]);
@@ -240,23 +252,34 @@ G.nearPatch = (() => {
       if (h > 0) for (const r of [3, 9]) v += (h - (at(i - r, j) + at(i + r, j) + at(i, j - r) + at(i, j + r)) / 4) / (r === 3 ? 5 : 15);
       cv[k] = Math.max(-1, Math.min(1, v));
     }
+    yield;
+    pos.array.set(pos2);
+    col.set(col2);
     pos.needsUpdate = geo.attributes.color.needsUpdate = geo.attributes.aCv.needsUpdate = true;
     geo.computeVertexNormals();
     m.position.set(x0 * S, 0, y0 * S);
     m.visible = any;
     NEAR_U.value.set(x0 * S, y0 * S, (N / 2 - 1) * st * S, any ? 1 : 0);
   }
+  let job = null;
   return {
     mesh: m,
-    // x, y：カメラの真下（実寸m）。網目の点にそろえ、240m以上ずれたら作り直す
+    // x, y：カメラの真下（実寸m）。網目の点にそろえ、240m以上ずれたら作り直す。
+    //   ふだんは数コマに分けて作る。初めてのときと、遠くへ飛んだとき（約720m以上）は、その場で作り終える
     update(x, y) {
+      if (job && job.next().done) job = null;
       const q = st * 8,
         nx = Math.round(x / q) * q,
         ny = Math.round(y / q) * q;
       if (Math.abs(nx - cx) < 240 && Math.abs(ny - cy) < 240) return;
+      const jump = Math.abs(nx - cx) > 720 || Math.abs(ny - cy) > 720;
       cx = nx;
       cy = ny;
-      build(nx, ny);
+      job = build(nx, ny);
+      if (jump) {
+        while (!job.next().done);
+        job = null;
+      }
     },
   };
 })();
