@@ -31,7 +31,7 @@ const reedPts = [];
           py = a[1] + ((b[1] - a[1]) * s) / L;
         if (Math.hypot(px - cx, py - cy) > r + 1500) continue;
         for (let n = 0; n < 3; n++) {
-          const q = 20 + R() * 260,
+          const q = 20 + 260 * R() ** 1.7, // 岸寄りほど密に、沖へまばらに（一様だと、どこも同じ間隔で株が散らばり、綿の玉を撒いたように見えた）
             sg = inLake(px + nx * 60, py + ny * 60) ? 1 : -1,
             x = px + nx * q * sg + (R() - 0.5) * 20,
             y = py + ny * q * sg + (R() - 0.5) * 20;
@@ -126,7 +126,7 @@ const REED_MONTH = [
 ];
 function reedGeom() {
   // 3枚の板を60°おきに組む（2枚の十字だと、上から見て株が「＋」の形の綿の玉に見えた）。少し幅を広げ、隣の株と穂先がつながる帯に
-  const a = new THREE.PlaneGeometry(4.4, 4.2).translate(0, 2.1, 0),
+  const a = new THREE.PlaneGeometry(5.2, 4.2).translate(0, 2.1, 0),
     // 低画質では2枚の十字にして、描く量を2/3に
     pl = QUALITY.reedPlanes === 2 ? [a, a.clone().rotateY(Math.PI / 2)] : [a, a.clone().rotateY(Math.PI / 3), a.clone().rotateY((2 * Math.PI) / 3)],
     pos = pl.flatMap((g) => [...g.attributes.position.array]),
@@ -195,12 +195,13 @@ if(alt&&keep>.5){vec4 tA=texture2D(tAlt,vMapUv);diffuseColor=vec4(diffuse*tA.rgb
 // 板の形を隠す：茎の列ごとに背丈をばらつかせ（上の縁を不揃いに）、板の左右の端ほど低くまばらにして、株の丸い形にする
 if(!alt||keep>.5){float cl=rh_(vec2(floor(vMapUv.x*40.),floor(vRW.x*.13+vRW.y*.17))),sd=smoothstep(0.,.45,min(vMapUv.x,1.-vMapUv.x));
  diffuseColor.a*=step(vRH,(.7+.3*cl)*(.74+.26*sd));
- diffuseColor.a*=step(cl*.9,sd*1.25);
+ diffuseColor.a*=step(cl*.7,sd*1.6+.1); // 板の端は少しだけまばらに（強いと、株ごとに丸く刈り込んだ玉に見えた）
  // 穂が光をとらえる：朝日・夕日を背にしたヨシ原の上の方（穂）が、金色に透けて光る。風の帯の所は少し明るい
  vec3 vd=normalize(vec3(vRW.x,vRY,vRW.y)-cameraPosition);vec3 sd_=normalize(uSunD);
  float bl=pow(max(dot(vd,sd_),0.),4.)*smoothstep(.5,.02,sd_.y)*smoothstep(-.06,.04,sd_.y),top=smoothstep(.5,.95,vRH);
  diffuseColor.rgb+=vec3(1.,.72,.36)*bl*top*uGold*.85+vec3(1.,.92,.75)*top*uGold*.07*smoothstep(0.,.3,sd_.y);
- diffuseColor.rgb*=1.+vGust*.16*top;}
+ diffuseColor.rgb*=(1.+vGust*.16*top)*(.9+.2*pn); // 群落の中の、株の古さや密さによる淡い濃淡
+}
 else{float col=rh_(floor(vRW*2.3)+floor(vMapUv.x*36.));
   diffuseColor.a*=step(vRH,(.08+.16*col)*(.55+.9*pn));
   diffuseColor.a*=smoothstep(.3,.42,pn+col*.1);
@@ -213,7 +214,7 @@ if(alt)diffuseColor.a*=step(rh_(vec2(floor(vMapUv.x*48.),floor(vRW.x*.2+vRW.y*.2
       // 夜：岸の山並みと同じく、遠いヨシ原ほど夜空の地平の色に沈める（真っ黒な角ばった塊が湖面に浮かないよう）
       .replace(
         "#include <fog_fragment>",
-        "#include <fog_fragment>\nif(uNt>0.){float dn_=length(cameraPosition.xz-vRW);gl_FragColor.rgb=mix(gl_FragColor.rgb,linearToOutputTexel(vec4(uHaze*1.6,1.)).rgb,uNt*(.3+.45*smoothstep(150.,3000.,dn_)));}",
+        "#include <fog_fragment>\nif(uNt>0.){float dn_=length(cameraPosition.xz-vRW);gl_FragColor.rgb=mix(gl_FragColor.rgb,linearToOutputTexel(vec4(uHaze*1.6,1.)).rgb,uNt*(.5+.45*smoothstep(60.,900.,dn_)));}",
       );
   };
   return m;

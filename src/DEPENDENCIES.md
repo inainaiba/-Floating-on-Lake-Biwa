@@ -1306,6 +1306,7 @@
 - `G.VIS`：11-state.js
 - `G.W`：49-frame-sky-light.js
 - `G._cc`：52-frame-render.js
+- `G._cc0`：52-frame-render.js
 - `G._clipP`：52-frame-render.js
 - `G._clipQ`：52-frame-render.js
 - `G._clipV`：52-frame-render.js
@@ -1413,6 +1414,7 @@
 - `G.resetSky`：49-frame-sky-light.js
 - `G.resetTrail`：50-frame-float.js
 - `G.rf`：52-frame-render.js
+- `G.rfEmpty`：52-frame-render.js
 - `G.ringBell`：43g-prayer.js
 - `G.riverCount`：26b-rivers.js
 - `G.rocks`：40-shore-rocks.js

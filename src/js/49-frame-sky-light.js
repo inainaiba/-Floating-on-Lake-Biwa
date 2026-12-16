@@ -147,6 +147,9 @@ function updateSkyLight(dt, t, c, W) {
           dk = Math.hypot(ox * S - camera.position.x, oy * S - camera.position.z) / S / 9000,
           pol = Math.max(1 / (1 + dk * dk), Math.min(1, Math.max(0, (lp - 1e-4) / 1.6e-3)) * 0.6);
         skyU.uMw.value *= 1 - 0.85 * pol;
+        // 薄明（日没後・日の出前）の明るい空には天の川は見えない。太陽が地平の下およそ6°〜18°（天文薄明の終わり）で現れる
+        const tw = Math.min(1, Math.max(0, (-sunDirSky.y - 0.1) / 0.21));
+        skyU.uMw.value *= tw * tw * (3 - 2 * tw);
       }
       if (v.lengthSq() < 1e-12) v.set(0, 0, 1);
       v.normalize();
