@@ -1,4 +1,4 @@
-// 水上建築 1〜7：浮かぶ学校・漏斗の舞台・葦の屋根・白い幕の環・劇場・泡・水上の塔
+// 水上建築 1〜7：浮かぶ学校・漏斗の舞台・葦の屋根・白い幕の環・劇場・泡・見晴らしの浮き台
 BUILDINGS.push(
   {
     name: "浮かぶ学校",
@@ -60,50 +60,64 @@ BUILDINGS.push(
   },
   {
     name: "漏斗の舞台",
-    line: "川に浮かぶ白い漏斗の舞台",
-    p: { draft: 0.4, wind: 1.2, align: 0.3, rock: 0.7, rudder: 0.7, mass: 0.4 },
+    line: "双胴の浮きに載る低い漏斗の舞台",
+    p: { draft: 0.5, wind: 1.0, align: 0.3, rock: 0.45, rudder: 0.7, mass: 0.5 },
     make(m) {
+      // 浮きは床より外へ張り出した2本の太い胴（双胴）と、間を渡す細い浮き。骨組みは低く、膜は軽く
       const g = new THREE.Group(),
         blue = new THREE.MeshStandardMaterial({ color: 0x2f5fa8, roughness: 0.6 }),
         fab = new THREE.MeshStandardMaterial({ color: 0xf7f6f1, emissive: 0x000000, roughness: 0.85, transparent: true, opacity: 0.9, side: THREE.DoubleSide });
       glassMats.push(fab);
-      for (let i = -3; i <= 3; i++) {
-        const c = new THREE.Mesh(new THREE.CylinderGeometry(0.33, 0.33, 8.4, 14), blue);
+      for (const s of [-1, 1]) {
+        const c = new THREE.Mesh(new THREE.CylinderGeometry(0.62, 0.62, 9.4, 18), blue);
         c.rotation.z = Math.PI / 2;
-        c.position.set(0, 0.15, i * 0.95);
+        c.position.set(0, 0.12, s * 3.75);
+        g.add(c);
+        for (const e of [-1, 1]) {
+          const cap = new THREE.Mesh(new THREE.SphereGeometry(0.62, 14, 8), blue);
+          cap.scale.set(0.7, 1, 1);
+          cap.position.set(e * 4.7, 0.12, s * 3.75);
+          g.add(cap);
+        }
+      }
+      for (let i = -2; i <= 2; i++) {
+        const c = new THREE.Mesh(new THREE.CylinderGeometry(0.3, 0.3, 8.4, 12), blue);
+        c.rotation.z = Math.PI / 2;
+        c.position.set(0, 0.2, i * 1.25);
         g.add(c);
       }
-      for (let i = -17; i <= 17; i++) g.add(box(8.8, 0.08, 0.18, m.wood, 0, 0.62, i * 0.2));
-      // 柱：細い柱を密に。梁は二重の細材
-      const px = [-4.2, -2.8, -1.4, 0, 1.4, 2.8, 4.2];
-      for (const x of px) for (const z of [-3.2, 3.2]) g.add(rod([x, 0.7, z], [x, 8.6, z], x === -4.2 || x === 4.2 ? 0.07 : 0.045, m.wood));
-      for (const z of [-3.2, -1.6, 0, 1.6, 3.2]) for (const x of [-4.2, 4.2]) g.add(rod([x, 0.7, z], [x, 8.6, z], 0.045, m.wood));
-      for (const y of [3.4, 3.6, 8.4, 8.6])
+      for (let i = -21; i <= 21; i++) g.add(box(8.8, 0.08, 0.18, m.wood, 0, 0.62, i * 0.2));
+      // 柱：細い柱を密に。梁は二重の細材（高さは床の幅より低く）
+      const H = 6.2,
+        px = [-4.2, -2.8, -1.4, 0, 1.4, 2.8, 4.2];
+      for (const x of px) for (const z of [-3.2, 3.2]) g.add(rod([x, 0.7, z], [x, H, z], x === -4.2 || x === 4.2 ? 0.07 : 0.045, m.wood));
+      for (const z of [-3.2, -1.6, 0, 1.6, 3.2]) for (const x of [-4.2, 4.2]) g.add(rod([x, 0.7, z], [x, H, z], 0.045, m.wood));
+      for (const y of [2.6, 2.8, H - 0.2, H])
         for (const s of [-1, 1]) {
           g.add(box(8.5, 0.05, 0.05, m.wood, 0, y, s * 3.2));
           g.add(box(0.05, 0.05, 6.5, m.wood, s * 4.2, y, 0));
         }
       // 方杖：細い斜材
       for (const x of px.slice(1, -1))
-        for (const s of [-1, 1]) g.add(rod([x - 0.6, 8.4, s * 3.2], [x + 0.6, 7.4, s * 3.2], 0.025, m.wood));
+        for (const s of [-1, 1]) g.add(rod([x - 0.6, H - 0.2, s * 3.2], [x + 0.6, H - 1.1, s * 3.2], 0.025, m.wood));
       // 漏斗の膜：上から吊る。内側に灯りを入れて膜ごと光る
       const f = new THREE.Mesh(new THREE.CylinderGeometry(1, 0.6, 1, 4, 6, true), fab);
       f.rotation.y = Math.PI / 4;
-      f.scale.set(5.9, 3.2, 4.4);
-      f.position.y = 6.8;
+      f.scale.set(5.9, 2.3, 4.4);
+      f.position.y = H - 1.35;
       g.add(f);
       // 膜を吊る細いケーブル
-      for (const x of [-2.1, 0, 2.1]) for (const s of [-1, 1]) g.add(rod([x, 8.4, s * 3.2], [x * 0.7, 5.3, s * 1.5], 0.012, m.dark));
+      for (const x of [-2.1, 0, 2.1]) for (const s of [-1, 1]) g.add(rod([x, H - 0.2, s * 3.2], [x * 0.7, H - 2.5, s * 1.5], 0.012, m.dark));
       const lid = new THREE.Mesh(new THREE.PlaneGeometry(8.5, 6.4), fab);
       lid.rotation.x = -Math.PI / 2;
-      lid.position.y = 8.62;
+      lid.position.y = H + 0.02;
       g.add(lid);
       // 舞台の床の縁と客席の段
       for (let k = 0; k < 3; k++) g.add(box(7.6 - k * 0.6, 0.12, 0.6, m.wood, 0, 0.75 + k * 0.25, -2.6 + k * 0.6));
       return g;
     },
     L: 9,
-    lamp: [0, 5.4, 0],
+    lamp: [0, 4.0, 0],
   },
   {
     name: "葦の屋根",
@@ -313,65 +327,80 @@ BUILDINGS.push(
     lamp: [0, 3, 0],
   },
   {
-    name: "水上の塔",
-    line: "湖に立つ見晴らしの塔",
-    p: { draft: 0.6, wind: 1.4, align: 0.1, rock: 0.7, rudder: 0.6, mass: 0.6 },
+    name: "見晴らしの浮き台",
+    line: "広い浮き台に据えた低い見晴らし台",
+    p: { draft: 0.7, wind: 0.9, align: 0.1, rock: 0.35, rudder: 0.6, mass: 0.8 },
     make(m) {
+      // 背の高い塔は水の上では倒れやすいので、台を広く（12m角）、見晴らしは2層・高さ8m台に抑える。
+      // 台の下は周りに並べた太い浮き樽と、真ん中の重い浮き箱（重心を低く）
       const g = new THREE.Group(),
-        gl = new THREE.MeshStandardMaterial({ color: 0xd6e2e6, roughness: 0.15, transparent: true, opacity: 0.28, side: THREE.DoubleSide, depthWrite: false });
-      for (let i = -24; i <= 24; i++) g.add(box(10, 0.08, 0.19, m.wood, 0, 0.62, i * 0.2));
-      // 4本の主柱を、細い4本組の柱にして、細い斜材で組む
-      for (const x of [-1.8, 1.8])
-        for (const z of [-1.8, 1.8]) for (const dx of [-0.08, 0.08]) for (const dz of [-0.08, 0.08]) g.add(rod([x + dx, 0.7, z + dz], [x + dx, 16.8, z + dz], 0.035, m.wood));
-      for (let y = 1; y < 16.5; y += 1.9)
+        gl = new THREE.MeshStandardMaterial({ color: 0xd6e2e6, roughness: 0.15, transparent: true, opacity: 0.28, side: THREE.DoubleSide, depthWrite: false }),
+        drum = new THREE.MeshStandardMaterial({ color: 0x3a4a52, roughness: 0.7 });
+      for (const [x, z] of ringPts(5.3, 12, Math.PI / 12)) {
+        const d = new THREE.Mesh(new THREE.CylinderGeometry(0.75, 0.75, 1.1, 16), drum);
+        d.position.set(x, 0.0, z);
+        g.add(d);
+      }
+      g.add(box(5.2, 0.9, 5.2, drum, 0, 0.05));
+      for (let i = -30; i <= 30; i++) g.add(box(12, 0.08, 0.19, m.wood, 0, 0.62, i * 0.2));
+      // 4本の主柱を、細い4本組の柱にして、細い斜材で組む（裾を広げた四角錐台）
+      const top = 8.6,
+        b0 = 2.4,
+        b1 = 1.6,
+        at = (y) => b0 + ((b1 - b0) * (y - 0.7)) / (top - 0.7);
+      for (const sx of [-1, 1])
+        for (const sz of [-1, 1]) for (const dx of [-0.08, 0.08]) for (const dz of [-0.08, 0.08]) g.add(rod([sx * b0 + dx, 0.7, sz * b0 + dz], [sx * b1 + dx, top, sz * b1 + dz], 0.035, m.wood));
+      for (let y = 0.9; y < top - 0.5; y += 1.9) {
+        const r0 = at(y),
+          r1 = at(y + 1.9);
         for (const s of [-1, 1]) {
-          g.add(rod([-1.8, y, s * 1.8], [1.8, y + 1.9, s * 1.8], 0.02, m.wood));
-          g.add(rod([1.8, y, s * 1.8], [-1.8, y + 1.9, s * 1.8], 0.02, m.wood));
-          g.add(rod([s * 1.8, y, -1.8], [s * 1.8, y + 1.9, 1.8], 0.02, m.wood));
-          g.add(rod([s * 1.8, y, 1.8], [s * 1.8, y + 1.9, -1.8], 0.02, m.wood));
-          g.add(box(3.7, 0.04, 0.04, m.wood, 0, y, s * 1.8));
-          g.add(box(0.04, 0.04, 3.7, m.wood, s * 1.8, y, 0));
+          g.add(rod([-r0, y, s * r0], [r1, y + 1.9, s * r1], 0.02, m.wood));
+          g.add(rod([r0, y, s * r0], [-r1, y + 1.9, s * r1], 0.02, m.wood));
+          g.add(rod([s * r0, y, -r0], [s * r1, y + 1.9, r1], 0.02, m.wood));
+          g.add(rod([s * r0, y, r0], [s * r1, y + 1.9, -r1], 0.02, m.wood));
+          g.add(box(2 * r0 + 0.1, 0.04, 0.04, m.wood, 0, y, s * r0));
+          g.add(box(0.04, 0.04, 2 * r0 + 0.1, m.wood, s * r0, y, 0));
         }
+      }
       // 中段の広がった床とガラスのスカート
-      g.add(box(7.6, 0.12, 7.6, m.wood, 0, 5.4));
-      const sk = new THREE.Mesh(new THREE.CylinderGeometry(2.6 * 1.414, 4.6 * 1.414, 3.4, 4, 1, true), gl);
+      g.add(box(7.6, 0.12, 7.6, m.wood, 0, 3.4));
+      const sk = new THREE.Mesh(new THREE.CylinderGeometry(2.4 * 1.414, 3.8 * 1.414, 2.2, 4, 1, true), gl);
       sk.rotation.y = Math.PI / 4;
-      sk.position.y = 7.2;
+      sk.position.y = 4.6;
       g.add(sk);
-      for (let k = -8; k <= 8; k++)
+      for (let k = -6; k <= 6; k++)
         for (const s of [-1, 1]) {
-          const u = k / 8;
-          g.add(rod([u * 4.6, 5.5, s * 4.6], [u * 2.6, 8.9, s * 2.6], 0.018, m.wood));
-          g.add(rod([s * 4.6, 5.5, u * 4.6], [s * 2.6, 8.9, u * 2.6], 0.018, m.wood));
+          const u = k / 6;
+          g.add(rod([u * 3.8, 3.5, s * 3.8], [u * 2.4, 5.7, s * 2.4], 0.018, m.wood));
+          g.add(rod([s * 3.8, 3.5, u * 3.8], [s * 2.4, 5.7, u * 2.4], 0.018, m.wood));
         }
-      g.add(box(3.9, 0.12, 3.9, m.wood, 0, 8.9));
-      g.add(box(3.9, 0.12, 3.9, m.wood, 0, 12.4));
-      // 頂部の見晴らし台：細い方立のガラス箱。夜は塔の頂が灯る
-      const cage = new THREE.Mesh(new THREE.BoxGeometry(4, 4.2, 4), gl);
-      cage.position.y = 14.6;
+      g.add(box(4.9, 0.12, 4.9, m.wood, 0, 5.7));
+      // 頂部の見晴らし台：細い方立のガラス箱。夜は頂が灯る
+      const cage = new THREE.Mesh(new THREE.BoxGeometry(3.6, 2.6, 3.6), gl);
+      cage.position.y = 7.15;
       g.add(cage);
-      for (let k = -5; k <= 5; k++)
+      for (let k = -4; k <= 4; k++)
         for (const s of [-1, 1]) {
-          g.add(box(0.03, 4.2, 0.03, m.wood, k * 0.39, 14.6, s * 2));
-          g.add(box(0.03, 4.2, 0.03, m.wood, s * 2, 14.6, k * 0.39));
+          g.add(box(0.03, 2.6, 0.03, m.wood, k * 0.45, 7.15, s * 1.8));
+          g.add(box(0.03, 2.6, 0.03, m.wood, s * 1.8, 7.15, k * 0.45));
         }
-      g.add(box(4.3, 0.1, 4.3, m.wood, 0, 16.75));
-      glowBox(g, m, 3.4, 0.1, 3.4, 0, 16.6, 0);
-      glowBox(g, m, 1.2, 1.2, 1.2, 0, 15.6, 0).geometry = new THREE.CylinderGeometry(0.45, 0.45, 1.1, 16);
+      g.add(box(4.1, 0.1, 4.1, m.wood, 0, top + 0.05));
+      glowBox(g, m, 3.0, 0.1, 3.0, 0, top - 0.15, 0);
+      glowBox(g, m, 1.2, 1.2, 1.2, 0, 7.6, 0).geometry = new THREE.CylinderGeometry(0.4, 0.4, 0.9, 16);
       // 細い階段
-      for (let y = 1; y < 12.4; y += 0.3) g.add(box(0.7, 0.03, 0.18, m.wood, 1.8 - (Math.floor(y / 3) % 2) * 3.6, y, -1.5 + ((y % 3) / 3) * 3));
+      for (let y = 1; y < 5.7; y += 0.3) g.add(box(0.7, 0.03, 0.18, m.wood, 2.0 - (Math.floor(y / 3) % 2) * 4.0, y, -1.5 + ((y % 3) / 3) * 3));
       // 床の手すり
       for (const s of [-1, 1]) {
-        g.add(box(9.6, 0.04, 0.04, m.wood, 0, 1.6, s * 4.8));
-        g.add(box(0.04, 0.04, 9.6, m.wood, s * 4.8, 1.6, 0));
-        for (let k = -4.8; k <= 4.801; k += 0.6) {
-          g.add(box(0.03, 0.9, 0.03, m.wood, k, 1.15, s * 4.8));
-          g.add(box(0.03, 0.9, 0.03, m.wood, s * 4.8, 1.15, k));
+        g.add(box(11.6, 0.04, 0.04, m.wood, 0, 1.6, s * 5.8));
+        g.add(box(0.04, 0.04, 11.6, m.wood, s * 5.8, 1.6, 0));
+        for (let k = -5.8; k <= 5.801; k += 0.6) {
+          g.add(box(0.03, 0.9, 0.03, m.wood, k, 1.15, s * 5.8));
+          g.add(box(0.03, 0.9, 0.03, m.wood, s * 5.8, 1.15, k));
         }
       }
       return g;
     },
-    L: 10,
-    lamp: [0, 15.6, 0],
+    L: 12,
+    lamp: [0, 7.6, 0],
   },
 );
