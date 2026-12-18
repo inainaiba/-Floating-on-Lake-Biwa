@@ -179,20 +179,31 @@ scene.add(windows);
     }
   }
   if (pos.length) {
+    // 道の高さは細かい地形（landY）。カメラのまわりの細かい網目の外では、山は粗い地形で描かれるので、
+    // 木（17-trees.js の aGdy）と同じく、粗い地形の高さまでの差（aGdy）を描くときに足す。
+    // 足さないと、岸近くの急な山（海津・菅浦など）を越える道が、遠くから見て山の上に布のように浮いて見えた
     const g = new THREE.BufferGeometry(),
-      v = new Float32Array((pos.length / 2) * 3);
+      v = new Float32Array((pos.length / 2) * 3),
+      gd = new Float32Array(pos.length / 2);
     for (let i = 0, j = 0; i < pos.length; i += 2, j += 3) {
-      v[j] = pos[i] * S;
-      v[j + 1] = landY(pos[i], pos[i + 1]) + 0.08;
-      v[j + 2] = pos[i + 1] * S;
+      const x = pos[i],
+        y = pos[i + 1];
+      v[j] = x * S;
+      v[j + 1] = landY(x, y) + 0.08;
+      v[j + 2] = y * S;
+      if (nearAt(x, y) !== null) gd[j / 3] = 0.6 + Math.max(0, terrGrid(x, y, terrHD)) * S * VEX + 0.08 - v[j + 1];
     }
     g.setAttribute("position", new THREE.BufferAttribute(v, 3));
+    g.setAttribute("aGdy", new THREE.BufferAttribute(gd, 1));
     g.computeVertexNormals();
-    scene.add(
-      new THREE.Mesh(
-        g,
-        new THREE.MeshLambertMaterial({ color: 0x6f6d66, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -2 }),
-      ),
-    );
+    const rm = new THREE.MeshLambertMaterial({ color: 0x6f6d66, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -2 });
+    rm.onBeforeCompile = (sh) => {
+      sh.uniforms.uNear = NEAR_U;
+      sh.vertexShader = sh.vertexShader
+        .replace("#include <common>", "#include <common>\nuniform vec4 uNear;attribute float aGdy;")
+        .replace("#include <begin_vertex>", "#include <begin_vertex>\ntransformed.y+=aGdy*(1.-uNear.w*step(max(abs(position.x-uNear.x),abs(position.z-uNear.y)),uNear.z));");
+    };
+    rm.customProgramCacheKey = () => "road";
+    scene.add(new THREE.Mesh(g, rm));
   }
 }

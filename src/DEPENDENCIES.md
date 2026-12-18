@@ -284,7 +284,8 @@
   - 06-inner-lakes.js：`inLake`、`inRiver`
   - 07-depth.js：`distShore`
   - 12-renderer.js：`scene`
-  - 16-terrain-0-ground.js：`VEX`
+  - 16-terrain-0-ground.js：`VEX`、`nearAt`、`terrGrid`、`terrHD`
+  - 16-terrain-2-mesh.js：`NEAR_U`
   - 20-villages-layout.js：`houses`、`landY`、`roads`、`streets`
 
 ## 22b-town-glow.js
