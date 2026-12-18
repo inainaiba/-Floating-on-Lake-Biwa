@@ -241,7 +241,7 @@
   - 19-boats.js：`PORT`
 
 ## 21-villages-walls-roofs.js
-- 作る：`MODERN_ROOF`、`MODERN_WALL`、`TOWN_SW`、`ZERO_M`、`atlasMat`、`noRnd`、`plainHouse`、`roofMH`、`roofs`、`roofs2`、`skirt`、`townCut`、`townNear`、`townU`、`wallAt`、`wallAt2`、`wallGA`、`wallGB`、`wallM2`、`wallVar`、`walls`、`walls2`
+- 作る：`MODERN_ROOF`、`MODERN_WALL`、`TOWN_MATS`、`TOWN_SW`、`ZERO_M`、`atlasMat`、`noRnd`、`plainHouse`、`roofMH`、`roofs`、`roofs2`、`skirt`、`townCut`、`townNear`、`townU`、`wallAt`、`wallAt2`、`wallGA`、`wallGB`、`wallM2`、`wallVar`、`walls`、`walls2`
 - 使う：
   - 00-head.js：`G`、`NEAR_TREE_MAT`、`TRUE_RANDOM`
   - 01-settings.js：`S`
@@ -251,6 +251,7 @@
   - 10-start.js：`rnd`
   - 12-renderer.js：`QUALITY`、`scene`
   - 16-terrain-0-ground.js：`VEX`
+  - 16-terrain-2-mesh.js：`NEAR_U`
   - 17-trees.js：`cardForest`
   - 18-buildings-3-build.js：`inReeds`
   - 20-villages-layout.js：`ROOF_COLS`、`cvTex`、`houses`、`landY`、`roads`、`roofGab`、`roofHip`、`roofM`、`wallG`
@@ -273,9 +274,9 @@
 - 使う：
   - 01-settings.js：`S`
   - 12-renderer.js：`scene`
-  - 16-terrain-0-ground.js：`VEX`
-  - 20-villages-layout.js：`houses`、`roofSnowU`
-  - 21-villages-walls-roofs.js：`noRnd`、`townCut`
+  - 16-terrain-0-ground.js：`VEX`、`nearAt`、`terrGrid`、`terrHD`
+  - 20-villages-layout.js：`houses`、`landY`、`roofSnowU`
+  - 21-villages-walls-roofs.js：`TOWN_MATS`、`noRnd`、`townCut`
 
 ## 22-village-lights-roads.js
 - 作る：`wUp`、`winGeo`、`winU`、`windows`、`wp`
