@@ -122,17 +122,25 @@ const MODERN_WALL = [0xe9e6df, 0xdcd9d2, 0xcfd3d6, 0xe6dcc6, 0xdac9bc, 0xb9b0a5,
 // 境目は家ごとに ±15% ずらして、輪の形の切り替わりが見えないようにする（同じ家は近い形と簡略形で同じ境目）
 const TOWN_SW = 800,
   townU = { uTSw: { value: TOWN_SW }, uTCam: { value: new THREE.Vector2(1e9, 1e9) } };
+// 家の高さの補い（aGdy、21c-town-far.js の終わりで1軒ずつ決める）：家は細かい地形の高さに建つが、カメラのまわりの
+// 細かい網目の外では山は粗い地形で描かれるので、木（17-trees.js）と同じく粗い地形の高さまでの差を足す。
+// 足さないと、菅浦などの急な斜面の家が、遠くから見て山の上に浮いて見えた
+const TOWN_MATS = new Set();
 function townCut(m, far = false) {
   const base = m.onBeforeCompile,
     key = m.hasOwnProperty("customProgramCacheKey") ? m.customProgramCacheKey() : String(base);
+  TOWN_MATS.add(m);
   m.onBeforeCompile = (sh, r) => {
     base.call(m, sh, r);
     Object.assign(sh.uniforms, townU);
+    sh.uniforms.uNear = NEAR_U;
     sh.vertexShader = sh.vertexShader
-      .replace("#include <common>", "#include <common>\nuniform float uTSw;uniform vec2 uTCam;")
+      .replace("#include <common>", "#include <common>\nuniform float uTSw;uniform vec2 uTCam;uniform vec4 uNear;attribute float aGdy;")
       .replace(
         "#include <project_vertex>",
-        "#include <project_vertex>\n{vec4 o_=modelMatrix*instanceMatrix*vec4(0.,0.,0.,1.);float h_=fract(sin(dot(floor(o_.xz*4.),vec2(12.9898,78.233)))*43758.5453);" +
+        "#include <project_vertex>\n{vec4 g_=modelMatrix*instanceMatrix*vec4(0.,0.,0.,1.);float n_=uNear.w*step(max(abs(g_.x-uNear.x),abs(g_.z-uNear.y)),uNear.z);" +
+          "mvPosition.xyz+=(viewMatrix*vec4(0.,aGdy*(1.-n_),0.,0.)).xyz;gl_Position=projectionMatrix*mvPosition;}\n" +
+          "{vec4 o_=modelMatrix*instanceMatrix*vec4(0.,0.,0.,1.);float h_=fract(sin(dot(floor(o_.xz*4.),vec2(12.9898,78.233)))*43758.5453);" +
           `if((distance(o_.xz,uTCam)-uTSw*(.85+.3*h_))${far ? "<" : ">"}0.)gl_Position=vec4(0.,0.,2.,1.);}`,
       );
   };
