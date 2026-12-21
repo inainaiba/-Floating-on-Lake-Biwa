@@ -4,7 +4,8 @@
 // 玄関の灯りなど、ひと晩じゅう点いている窓も少し。冬の朝は、早起きの台所が日の出前に灯る
 const winGeo = new THREE.BufferGeometry(),
   wp = [],
-  wUp = [];
+  wUp = [],
+  wGd = []; // 家と同じ量だけ高さを合わせる（16-terrain-2b-fit.js）
 /*窓は家の正面に*/ for (const h of houses)
   if ((((h.x * 7 + h.y * 3) % 10) + 10) % 10 < 8) {
     const fx = -Math.sin(h.rot),
@@ -17,9 +18,11 @@ const winGeo = new THREE.BufferGeometry(),
         h.y * S + Math.sin(h.rot) * h.w * o + fz * h.d * 0.51,
       );
       wUp.push(up);
+      wGd.push(gdy(h.x, h.y));
     }
   }
 winGeo.setAttribute("position", new THREE.Float32BufferAttribute(wp, 3));
+winGeo.setAttribute("aGdy", new THREE.Float32BufferAttribute(wGd, 1));
 {
   // aLit：x＝灯る暗さ（昼の明るさがこれより下がると灯る）、y＝消える時刻（時。24を超えると翌日の夜中）、z＝朝に灯る時刻（灯らない窓は99）
   const n = wp.length / 3,
@@ -83,6 +86,7 @@ windows.material.onBeforeCompile = (sh) => {
   );
 };
 windows.material.customProgramCacheKey = () => "village-windows";
+fitGround(windows.material);
 scene.add(windows);
 // 岸沿いの道
 {
@@ -179,31 +183,19 @@ scene.add(windows);
     }
   }
   if (pos.length) {
-    // 道の高さは細かい地形（landY）。カメラのまわりの細かい網目の外では、山は粗い地形で描かれるので、
-    // 木（17-trees.js の aGdy）と同じく、粗い地形の高さまでの差（aGdy）を描くときに足す。
-    // 足さないと、岸近くの急な山（海津・菅浦など）を越える道が、遠くから見て山の上に布のように浮いて見えた
+    // 岸近くの急な山（海津・菅浦など）を越える道が、遠くから見て山の上に布のように浮かないよう、材質に fitGround を付ける
     const g = new THREE.BufferGeometry(),
-      v = new Float32Array((pos.length / 2) * 3),
-      gd = new Float32Array(pos.length / 2);
+      v = new Float32Array((pos.length / 2) * 3);
     for (let i = 0, j = 0; i < pos.length; i += 2, j += 3) {
       const x = pos[i],
         y = pos[i + 1];
       v[j] = x * S;
       v[j + 1] = landY(x, y) + 0.08;
       v[j + 2] = y * S;
-      if (nearAt(x, y) !== null) gd[j / 3] = 0.6 + Math.max(0, terrGrid(x, y, terrHD)) * S * VEX + 0.08 - v[j + 1];
     }
     g.setAttribute("position", new THREE.BufferAttribute(v, 3));
-    g.setAttribute("aGdy", new THREE.BufferAttribute(gd, 1));
     g.computeVertexNormals();
     const rm = new THREE.MeshLambertMaterial({ color: 0x6f6d66, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -2 });
-    rm.onBeforeCompile = (sh) => {
-      sh.uniforms.uNear = NEAR_U;
-      sh.vertexShader = sh.vertexShader
-        .replace("#include <common>", "#include <common>\nuniform vec4 uNear;attribute float aGdy;")
-        .replace("#include <begin_vertex>", "#include <begin_vertex>\ntransformed.y+=aGdy*(1.-uNear.w*step(max(abs(position.x-uNear.x),abs(position.z-uNear.y)),uNear.z));");
-    };
-    rm.customProgramCacheKey = () => "road";
-    scene.add(new THREE.Mesh(g, rm));
+    scene.add(new THREE.Mesh(g, fitGround(rm)));
   }
 }

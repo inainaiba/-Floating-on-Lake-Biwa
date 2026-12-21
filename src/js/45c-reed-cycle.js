@@ -17,7 +17,7 @@ if (LOOK.show.reedCycle) {
     for (const y of [h * 0.3, h * 0.7]) g.fillRect(0, y, w, 2);
   });
   tx.wrapS = tx.wrapT = THREE.RepeatWrapping;
-  const mat = new THREE.MeshLambertMaterial({ map: tx, color: 0xffffff, emissive: 0x15110a, side: THREE.DoubleSide });
+  const mat = fitGround(new THREE.MeshLambertMaterial({ map: tx, color: 0xffffff, emissive: 0x15110a, side: THREE.DoubleSide }));
   const M = new THREE.Matrix4(),
     Q = new THREE.Quaternion(),
     E = new THREE.Euler(),
@@ -58,7 +58,7 @@ if (LOOK.show.reedCycle) {
     spots.push([x, y, h.rot + Math.PI / 2 + (R() - 0.5) * 0.4]);
   }
   placeLog("葦簀の編み場", "land", spots.map(([x, y]) => [x, y]));
-  const frameM = new THREE.MeshLambertMaterial({ color: 0x5e4a38 });
+  const frameM = fitGround(new THREE.MeshLambertMaterial({ color: 0x5e4a38 }));
   // 枠：柱2本（高さ2.4m・幅3m）と横木。まとめて1つの形に
   const fg = (() => {
     const parts = [new THREE.BoxGeometry(0.1, 2.4, 0.1).translate(-1.5, 1.2, 0), new THREE.BoxGeometry(0.1, 2.4, 0.1).translate(1.5, 1.2, 0), new THREE.BoxGeometry(3.3, 0.09, 0.09).translate(0, 2.3, 0)];
@@ -81,7 +81,7 @@ if (LOOK.show.reedCycle) {
     const uv = tg.attributes.uv;
     for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) * 2.5, uv.getY(i));
   }
-  const looseM = new THREE.MeshLambertMaterial({ map: tx, color: 0xffffff, emissive: 0x15110a, side: THREE.DoubleSide, alphaTest: 0.5, transparent: false });
+  const looseM = fitGround(new THREE.MeshLambertMaterial({ map: tx, color: 0xffffff, emissive: 0x15110a, side: THREE.DoubleSide, alphaTest: 0.5, transparent: false }));
   // 編んでいない所は、縦の筋のすき間を抜く
   looseM.onBeforeCompile = (sh) => {
     sh.fragmentShader = sh.fragmentShader.replace("#include <alphatest_fragment>", "if (fract(vMapUv.x * 14.) > .55) discard;\n#include <alphatest_fragment>");

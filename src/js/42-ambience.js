@@ -31,8 +31,8 @@ G.ambience = (() => {
   };
   const boats = [mkBoat(), mkBoat(), mkBoat()];
   // はさ掛け：稲刈り後（9〜10月）、田のわきに稲を干す木の架け
-  const hzM = new THREE.MeshLambertMaterial({ color: 0xb8954a }),
-    poleM = new THREE.MeshLambertMaterial({ color: 0x4a3a2a });
+  const hzM = fitGround(new THREE.MeshLambertMaterial({ color: 0xb8954a })),
+    poleM = fitGround(new THREE.MeshLambertMaterial({ color: 0x4a3a2a }));
   const hz = paddies.filter((_, i) => i % 4 === 1);
   const rack = new THREE.InstancedMesh(new THREE.BoxGeometry(7, 1.3, 0.5).translate(0, 1.4, 0), hzM, Math.max(1, hz.length));
   const poles = new THREE.InstancedMesh(new THREE.BoxGeometry(0.12, 2.3, 0.12).translate(0, 1.15, 0), poleM, Math.max(1, hz.length * 3));

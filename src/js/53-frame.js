@@ -284,7 +284,7 @@ if (Q.has("debug")) {
   G.S = S;
   G.prof = {};
   G.scene = scene;
-  G.dbg = { house, houses, inLake, inMain, inRiver, isleH, terrainAt, distShore, landY, PLACE_LOG, scene, terr, water };
+  G.dbg = { house, houses, inLake, inMain, inRiver, isleH, terrainAt, distShore, landY, gdy, FIT_MATS, PLACE_LOG, scene, terr, water };
   window.__setH = (k, yw, pt, ds) => {
     const h = houses[k];
     B.x = h.x; B.y = h.y; camX = h.x * S; camZ = h.y * S;
@@ -340,6 +340,7 @@ if (Q.has("debug")) {
     yaw = yawT = yw; pitch = pt; dist = distT = ds;
   };
 }
+fitAll(); // 地面に置いた物の高さ合わせ（16-terrain-2b-fit.js）。区画に分ける前に
 // 湖全体に散らばる動かない景物を、区画ごとの子に分ける（00-head.js の chunkify。画面の外の区画を描かない）
 if (G.wakeMesh) G.wakeMesh.userData.noChunk = true; // 航跡は毎フレーム動く
 {

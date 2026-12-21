@@ -64,12 +64,13 @@ paddyM.onBeforeCompile = (sh) => {
     );
 };
 paddyM.customProgramCacheKey = () => "paddy-wet";
+fitGround(paddyM);
 scene.add(paddyI);
 const ghI = new THREE.InstancedMesh(
   new THREE.CylinderGeometry(1.6, 1.6, 14, 10, 1, false, 0, Math.PI)
     .rotateZ(Math.PI / 2)
     .rotateY(Math.PI / 2),
-  new THREE.MeshLambertMaterial({ color: 0xe8ecee, transparent: true, opacity: 0.85 }),
+  fitGround(new THREE.MeshLambertMaterial({ color: 0xe8ecee, transparent: true, opacity: 0.85 })),
   paddies.length,
 );
 {

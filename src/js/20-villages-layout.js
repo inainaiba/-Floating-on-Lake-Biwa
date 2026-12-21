@@ -31,9 +31,15 @@ const VILLAGES = [
 // 地面の高さの窓口（実寸の x, y → 作品内の高さ y）。陸・島・湖の振り分けはここだけで行う
 //   landY   ：陸の地面（湖の外の地形）
 //   groundH ：どこでも使える地面。島なら島の丘、湖なら水面(0)、陸なら landY
+//   groundM ：陸の地面の高さ（実寸m）。低画質は細かい地形を描かないので、描く粗い網目の高さに合わせる（置き場所の判定は terrainAt で、画質によらず同じ）
 function landY(x, y) {
-  return 0.6 + terrainAt(x, y) * S * VEX;
+  return 0.6 + groundM(x, y) * S * VEX;
 }
+function groundM(x, y) {
+  return QUALITY.nearPatch ? terrainAt(x, y) : Math.max(0, meshM(x, y));
+}
+// 家の土台の高さ（実寸m）：ほかの物は地面の少し上（landY の 0.6。田や道が起伏に埋もれないため）に置くが、家は地面にじかに据える（0.05 上）
+const houseM = (x, y) => Math.max(0, groundM(x, y) - 0.55 / (S * VEX));
 function groundH(x, y) {
   const ih = isleH(x, y);
   if (ih !== null) return ih;
@@ -145,7 +151,7 @@ function houseOk(hs) {
         v = j / 3 - 1;
       if (inRiver(x + u * hw * c - v * hd * sn, y + u * hw * sn + v * hd * c)) return false;
     }
-  hs.ground = th;
+  hs.ground = houseM(x, y);
   return true;
 }
 if (TOWNS && TOWNS.n) {
@@ -294,7 +300,7 @@ if (TOWNS && TOWNS.n) {
         d: 6 + R() * 3.5 + (north ? 0.8 : 0),
         h: 3.1 + (R() < (south ? 0.65 : north ? 0.25 : 0.4) ? 2.7 : 0) + R() * 0.5,
         roof: R(),
-        ground: th,
+        ground: houseM(x, y),
       };
       // 家の四隅（と少しの余白）まで陸に収まるときだけ建てる（内湖や湖にはみ出さない）
       {

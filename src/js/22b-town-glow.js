@@ -60,36 +60,36 @@ G.towns = (() => {
   dotG.setAttribute("aK", new THREE.Float32BufferAttribute(kk, 2));
   const dots = new THREE.Points(
     dotG,
-    new THREE.ShaderMaterial({
+    fitShader(new THREE.ShaderMaterial({
       uniforms,
       transparent: true,
       depthWrite: false,
       blending: THREE.AdditiveBlending,
-      vertexShader: `attribute vec2 aK;uniform float uScale;varying float vA;varying vec3 vC;
-void main(){vec4 mv=modelViewMatrix*vec4(position,1.);gl_Position=projectionMatrix*mv;
+      vertexShader: `${FIT_GLSL}attribute vec2 aK;uniform float uScale;varying float vA;varying vec3 vC;
+void main(){vec4 mv=modelViewMatrix*vec4(position+vec3(0.,fitY(position.xz),0.),1.);gl_Position=projectionMatrix*mv;
 float d=-mv.z;gl_PointSize=clamp(uScale*1.6/max(d,1.),1.,3.);
 // 近くは窓の灯りに任せ、遠いほど霞む
 vA=aK.x*smoothstep(120.,450.,d)*mix(1.,.35,smoothstep(800.,6000.,d))*(1.-smoothstep(7000.,11000.,d));
 vC=mix(vec3(1.,.72,.42),vec3(1.,.9,.75),step(.8,aK.y));}`,
       fragmentShader: `uniform sampler2D tDot;uniform float uOp;varying float vA;varying vec3 vC;
 void main(){float a=texture2D(tDot,gl_PointCoord).a;gl_FragColor=vec4(vC*a*vA*uOp,1.);}`,
-    }),
+    })),
   );
 
   // にじみ：カメラに向いた横長の板（幅は家の広がりから、高さは幅の約2割）。下の縁が少し地面に沈むように置く
-  const glowM = new THREE.ShaderMaterial({
+  const glowM = fitShader(new THREE.ShaderMaterial({
     uniforms,
     transparent: true,
     depthWrite: false,
     blending: THREE.AdditiveBlending,
-    vertexShader: `attribute float aN;varying vec2 vU;varying float vA;
-void main(){vec3 c=(instanceMatrix*vec4(0.,0.,0.,1.)).xyz;float w=length(instanceMatrix[0].xyz);
+    vertexShader: `${FIT_GLSL}attribute float aN;varying vec2 vU;varying float vA;
+void main(){vec3 c=(instanceMatrix*vec4(0.,0.,0.,1.)).xyz;float w=length(instanceMatrix[0].xyz);c.y+=fitY(c.xz);
 vec4 mv=modelViewMatrix*vec4(c,1.);mv.xy+=position.xy*vec2(w,w*.22);gl_Position=projectionMatrix*mv;
 float d=-mv.z;vU=position.xy*2.;
 vA=aN*smoothstep(250.,900.,d)*mix(1.,.4,smoothstep(1500.,7000.,d))*(1.-smoothstep(8000.,12000.,d));}`,
     fragmentShader: `uniform float uOp;varying vec2 vU;varying float vA;
 void main(){float r=dot(vU,vU);float a=exp(-r*3.2)*(1.-smoothstep(.8,1.,r));gl_FragColor=vec4(vec3(1.,.64,.34)*a*vA*uOp*.3,1.);}`,
-  });
+  }));
   const glow = new THREE.InstancedMesh(new THREE.PlaneGeometry(1, 1), glowM, Math.max(1, list.length)),
     aN = new Float32Array(Math.max(1, list.length)),
     M = new THREE.Matrix4(),

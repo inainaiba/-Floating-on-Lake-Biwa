@@ -16,6 +16,7 @@
   const n = cols.length * PER,
     P = new Float32Array(n * 3),
     A = new Float32Array(n * 4), // 粒の位相・本ごとの乱数・夕方に立つ時刻・夕方に消える時刻
+    Gd = new Float32Array(n), // 家と同じ量だけ高さを合わせる（16-terrain-2b-fit.js）
     Bm = new Float32Array(n * 2); // 朝に立つ時刻・朝に消える時刻（立たない家は 0,0）
   cols.forEach(([h, r], k) => {
     const x = h.x * S + Math.cos(h.rot) * h.w * 0.25,
@@ -28,12 +29,14 @@
     for (let j = 0; j < PER; j++) {
       const i = k * PER + j;
       P.set([x, y, z], i * 3);
+      Gd[i] = gdy(h.x, h.y);
       A.set([j / PER + Math.random() * 0.05, r, eveOn, eveOff], i * 4);
       Bm.set([mOn, mOff], i * 2);
     }
   });
   const g = new THREE.BufferGeometry();
   g.setAttribute("position", new THREE.BufferAttribute(P, 3));
+  g.setAttribute("aGdy", new THREE.BufferAttribute(Gd, 1));
   g.setAttribute("aS", new THREE.BufferAttribute(A, 4));
   g.setAttribute("aM", new THREE.BufferAttribute(Bm, 2));
   const puff = cvTex(64, 64, (c, w, hh) => {
@@ -53,12 +56,12 @@
     uCol: { value: new THREE.Color(0xcfd2d4) },
     uMap: { value: puff },
   };
-  const m = new THREE.ShaderMaterial({
+  const m = fitShader(new THREE.ShaderMaterial({
     uniforms: U,
     transparent: true,
     depthWrite: false,
     fog: false,
-    vertexShader: `uniform float uT;uniform float uHour;uniform float uAmt;uniform float uMorn;uniform vec2 uWind;
+    vertexShader: `${FIT_GLSL}uniform float uT;uniform float uHour;uniform float uAmt;uniform float uMorn;uniform vec2 uWind;
 attribute vec4 aS;attribute vec2 aM;varying float vA;
 void main(){
   float h=uHour;
@@ -69,6 +72,7 @@ void main(){
   float age=fract(uT*.032+aS.x+aS.y*7.3);
   float ws=length(uWind);
   vec3 p=position;
+  p.y+=fitY(position.xz);
   // 立ちのぼり、風下へ曲がる。風が強いほど低く横に流れる。ゆるい揺らぎ
   p.y+=age*15.*mix(1.,.45,min(ws/5.,1.));
   p.xz+=uWind*pow(age,1.7)*5.+vec2(sin(uT*.6+aS.y*20.+age*5.),cos(uT*.5+aS.y*13.+age*4.))*age*.8;
@@ -81,7 +85,7 @@ void main(){
 }`,
     fragmentShader: `uniform sampler2D uMap;uniform vec3 uCol;varying float vA;
 void main(){vec4 t=texture2D(uMap,gl_PointCoord);if(t.a*vA<.004)discard;gl_FragColor=vec4(uCol,t.a*vA);}`,
-  });
+  }));
   const smoke = new THREE.Points(g, m);
   smoke.frustumCulled = false;
   smoke.renderOrder = 2;

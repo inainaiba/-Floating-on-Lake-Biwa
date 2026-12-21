@@ -108,10 +108,10 @@ vMapUv=abs(normal.y)>.5?vec2(.5):vec2(uv.x*(abs(normal.x)>.5?sz_:sx_)/3.,uv.y*sy
     mt = list.filter((h) => h.kind === "shed" || h.kind === "factory");
   // ---- 鉄筋の建物：壁・屋上の床（パラペットの内側）・パラペット・屋上の設備 ----
   const RC_COL = [0xe8e5de, 0xdcd8cf, 0xcfcac0, 0xd9cfbf, 0xc4bcae, 0xbfc3c4, 0xa99c8c, 0xe2d6c2],
-    rcW = new THREE.InstancedMesh(box.clone(), rcMat, Math.max(1, rc.length)),
+    rcW = new THREE.InstancedMesh(box.clone(), fitGround(rcMat), Math.max(1, rc.length)),
     aV = new Float32Array(Math.max(1, rc.length)),
-    par = new THREE.InstancedMesh(box, new THREE.MeshLambertMaterial({ color: 0xffffff }), Math.max(1, rc.length)),
-    roofIn = new THREE.InstancedMesh(box, new THREE.MeshLambertMaterial({ color: 0x8a8c8a }), Math.max(1, rc.length)),
+    par = new THREE.InstancedMesh(box, fitGround(new THREE.MeshLambertMaterial({ color: 0xffffff })), Math.max(1, rc.length)),
+    roofIn = new THREE.InstancedMesh(box, fitGround(new THREE.MeshLambertMaterial({ color: 0x8a8c8a })), Math.max(1, rc.length)),
     tops = [];
   rc.forEach((h, i) => {
     const v = bHash(h.x + 3, h.y - 5),
@@ -142,7 +142,7 @@ vMapUv=abs(normal.y)>.5?vec2(.5):vec2(uv.x*(abs(normal.x)>.5?sz_:sx_)/3.,uv.y*sy
   });
   rcW.geometry.setAttribute("aV", new THREE.InstancedBufferAttribute(aV, 1));
   rcW.count = par.count = roofIn.count = rc.length;
-  const topI = new THREE.InstancedMesh(box, new THREE.MeshLambertMaterial({ color: 0xc8c8c2 }), Math.max(1, tops.length));
+  const topI = new THREE.InstancedMesh(box, fitGround(new THREE.MeshLambertMaterial({ color: 0xc8c8c2 })), Math.max(1, tops.length));
   tops.forEach(([x, y, z, w, hh, d, r], i) => {
     M.compose(V.set(x, y, z), Qq.setFromEuler(E.set(0, -r, 0)), Sc.set(w, hh, d));
     topI.setMatrixAt(i, M);
@@ -199,7 +199,7 @@ vMapUv=abs(normal.y)>.5?vec2(.5):vec2(uv.x*(abs(normal.x)>.5?sz_:sx_)/3.,uv.y*sy
     x.fillRect(0, 0, w, hh);
     for (let i = 0; i < hh; i += 4) (x.fillStyle = "rgba(0,0,0,.12)"), x.fillRect(0, i, w, 1);
   });
-  const pI = new THREE.InstancedMesh(box, new THREE.MeshLambertMaterial({ color: 0xffffff, map: stripeTx }), Math.max(1, parts.length));
+  const pI = new THREE.InstancedMesh(box, fitGround(new THREE.MeshLambertMaterial({ color: 0xffffff, map: stripeTx })), Math.max(1, parts.length));
   parts.forEach(([x, y, z, w, hh, dz, r, col], i) => {
     M.compose(V.set(x, y, z), Qq.setFromEuler(E.set(0, -r, 0)), Sc.set(w, hh, dz));
     pI.setMatrixAt(i, M);
