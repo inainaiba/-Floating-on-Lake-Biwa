@@ -149,6 +149,7 @@ vec2 h=vec2(10.3,5.9)/uPx+1.-abs(vE);float a=clamp(min(h.x,h.y),0.,1.);gl_FragCo
     (l.x = x), (l.y = y), (l.r = rx), (l.old = false);
   };
   return {
+    prep: [sc, cam], // 描き方を先に用意しておくための場面とカメラ（53-frame.js）
     // 季節の色が変わったら、3枚とも描き直す
     season() {
       for (const l of L) l.old = true;

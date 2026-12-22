@@ -266,46 +266,61 @@ if (G.wakeMesh) G.wakeMesh.userData.noChunk = true; // 航跡は毎フレーム�
   });
   for (const o of list) chunkify(o);
 }
-// 見た目の計算（シェーダー）の準備を、読み込み中の幕の後ろで済ませる。途中で初めて出てくる物（季節の景物・花火など）の分も
-// まとめて準備し、湖に出た直後や季節・天気が変わったときに一瞬止まらないようにする
+// 見た目の計算（シェーダー）の準備を、読み込み中の幕の後ろで済ませる。最初の景色に出る物の分だけをここで用意し、
+// いまは隠れている物（ほかの季節・時刻の景物・花火など。描き方の4分の1ほど）は、開いた後の手の空いた時間に用意する（LATE。下）。
+// 途中で初めて出てきたときに一瞬止まらないように
 //（映り込みは本描画と同じシェーダーで描く。水面より下は投影で切る → 52-frame-render.js）
-initBoatLights(); // 舟の灯りの光源（19-boats.js）：数を決めて先に置き、ここで描き方を用意しておく
-{
-  const hidden = [];
-  scene.traverse((o) => {
-    if (!o.visible) {
-      hidden.push(o);
-      o.visible = true;
+// 初めて画面に出た物の画像を、そのコマで送って一瞬止まるのを防ぐ
+const SENT = new Set();
+function sendTextures(root) {
+  const put = (t) => {
+    if (!t || !t.isTexture || t.isRenderTargetTexture || SENT.has(t)) return;
+    SENT.add(t);
+    try {
+      renderer.initTexture(t);
+    } catch (e) {}
+  };
+  root.traverse((o) => {
+    for (const m of [].concat(o.material || [])) {
+      for (const k in m) if (m[k] && m[k].isTexture) put(m[k]);
+      if (m.uniforms) for (const k in m.uniforms) put(m.uniforms[k] && m.uniforms[k].value);
     }
   });
+}
+initBoatLights(); // 舟の灯りの光源（19-boats.js）：数を決めて先に置き、ここで描き方を用意しておく
+initPost();
+{
+  const hidden = [],
+    skip = () => {}; // 隠れている物は、下の compileAsync の traverse から外す
+  (function walk(o) {
+    if (o.visible) return o.children.forEach(walk);
+    hidden.push(o);
+    o.traverse = skip;
+  })(scene);
   const rt = new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType });
   // compileAsync：GPU が並行してシェーダーを用意できるときは、それを待つ間も画面が止まらない（読み込み中の線が動く）
   try {
+    const tm = renderer.toneMapping,
+      ps = [];
     renderer.setRenderTarget(rt);
-    await renderer.compileAsync(scene, camera);
+    ps.push(renderer.compileAsync(scene, camera), renderer.compileAsync(...LAND_PIC.prep), renderer.compileAsync(G.blS, G.gc), renderer.compileAsync(G.bl2S, G.gc));
+    if (G.skyCu) ps.push(renderer.compileAsync(G.skyCu.scene, G.gc));
+    renderer.setRenderTarget(null);
+    renderer.toneMapping = THREE.NoToneMapping; // 仕上げは画面へ、色の調整なしで描く
+    ps.push(renderer.compileAsync(G.gs, G.gc));
+    renderer.toneMapping = tm;
+    await Promise.all(ps);
   } catch (e) {
     console.warn(e);
   }
   renderer.setRenderTarget(null);
   rt.dispose();
-  // 画像（テクスチャ）も、ここでまとめて GPU へ送っておく（初めて画面に出た物の画像を、そのコマで送って一瞬止まるのを防ぐ）
-  {
-    const seen = new Set(),
-      put = (t) => {
-        if (!t || !t.isTexture || t.isRenderTargetTexture || seen.has(t)) return;
-        seen.add(t);
-        try {
-          renderer.initTexture(t);
-        } catch (e) {}
-      };
-    scene.traverse((o) => {
-      for (const m of [].concat(o.material || [])) {
-        for (const k in m) if (m[k] && m[k].isTexture) put(m[k]);
-        if (m.uniforms) for (const k in m.uniforms) put(m.uniforms[k] && m.uniforms[k].value);
-      }
-    });
+  sendTextures(scene); // 画像（テクスチャ）も、ここでまとめて GPU へ送っておく
+  for (const o of hidden) delete o.traverse;
+  for (let i = hidden.length; i > 0; i -= 40) {
+    const l = hidden.slice(Math.max(0, i - 40), i);
+    LATE.unshift(() => l);
   }
-  for (const o of hidden) o.visible = false;
 }
 Math.random = TRUE_RANDOM; // 組み立てが終わったら、乱数を元に戻す（00-head.js）
 if (!G.tFix && !/[?&]debug/.test(location.search)) resumeLake(); // 画質を変えて読み込み直したときは、元の所から（31-ui.js）
@@ -327,9 +342,7 @@ requestAnimationFrame(() => (document.getElementById("veil").style.opacity = 0))
         renderer.setRenderTarget(rt);
         for (const o of objs) {
           ps.push(renderer.compileAsync(o, camera, scene));
-          o.traverse((q) => {
-            for (const m of [].concat(q.material || [])) for (const k in m) if (m[k] && m[k].isTexture) renderer.initTexture(m[k]);
-          });
+          sendTextures(o);
         }
         renderer.setRenderTarget(null);
         await Promise.all(ps);

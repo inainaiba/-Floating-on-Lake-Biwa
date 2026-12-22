@@ -289,37 +289,3 @@ G.nearPatch = (() => {
 })();
 const FOREST_TINT = SEASON.forestTint;
 const SNOW = SEASON.snowPeak;
-// 遠景用の等高線（陸）
-const landContours = (() => {
-  const out = [];
-  for (const lv of [150, 400, 700, 1000]) {
-    const P = [];
-    for (let j = 0; j < TH - 1; j++)
-      for (let i = 0; i < TW - 1; i++) {
-        const a = terrH[j * TW + i],
-          b = terrH[j * TW + i + 1],
-          c = terrH[(j + 1) * TW + i + 1],
-          d = terrH[(j + 1) * TW + i];
-        const idx = (a > lv) | ((b > lv) << 1) | ((c > lv) << 2) | ((d > lv) << 3);
-        if (!idx || idx === 15) continue;
-        const x = tx0 + i * tdx,
-          y = ty0 + j * tdy,
-          L = (p, q) => (lv - p) / (q - p || 1);
-        const e = [
-            [x + L(a, b) * tdx, y],
-            [x + tdx, y + L(b, c) * tdy],
-            [x + L(d, c) * tdx, y + tdy],
-            [x, y + L(a, d) * tdy],
-          ],
-          ed = [];
-        if ((idx & 1) !== ((idx >> 1) & 1)) ed.push(e[0]);
-        if (((idx >> 1) & 1) !== ((idx >> 2) & 1)) ed.push(e[1]);
-        if (((idx >> 2) & 1) !== ((idx >> 3) & 1)) ed.push(e[2]);
-        if (((idx >> 3) & 1) !== (idx & 1)) ed.push(e[3]);
-        for (let k = 0; k + 1 < ed.length; k += 2) P.push(ed[k], ed[k + 1]);
-      }
-    out.push(P);
-  }
-  return out;
-})();
-

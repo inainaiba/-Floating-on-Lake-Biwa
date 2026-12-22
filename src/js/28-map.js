@@ -1,38 +1,43 @@
 /* ---------- 遠景：線画 ---------- */
 const far = document.getElementById("far"),
   fx = far.getContext("2d");
-const contours = (() => {
-  const out = [];
-  for (const lv of [10, 30, 50, 70, 90]) {
-    const P = [];
-    for (let j = 0; j < GH - 1; j++)
-      for (let i = 0; i < GW - 1; i++) {
-        const a = depthG[j * GW + i],
-          b = depthG[j * GW + i + 1],
-          c = depthG[(j + 1) * GW + i + 1],
-          d = depthG[(j + 1) * GW + i];
-        const idx = (a > lv) | ((b > lv) << 1) | ((c > lv) << 2) | ((d > lv) << 3);
-        if (!idx || idx === 15) continue;
-        const x = minX + i * CELL,
-          y = minY + j * CELL,
-          L = (p, q) => (lv - p) / (q - p || 1);
-        const e = [
-            [x + L(a, b) * CELL, y],
-            [x + CELL, y + L(b, c) * CELL],
-            [x + L(d, c) * CELL, y + CELL],
-            [x, y + L(a, d) * CELL],
-          ],
-          ed = [];
-        if ((idx & 1) !== ((idx >> 1) & 1)) ed.push(e[0]);
-        if (((idx >> 1) & 1) !== ((idx >> 2) & 1)) ed.push(e[1]);
-        if (((idx >> 2) & 1) !== ((idx >> 3) & 1)) ed.push(e[2]);
-        if (((idx >> 3) & 1) !== (idx & 1)) ed.push(e[3]);
-        for (let k = 0; k + 1 < ed.length; k += 2) P.push(ed[k], ed[k + 1]);
-      }
-    out.push(P);
-  }
-  return out;
-})();
+// 等しい高さ lv の線：格子 H（w×h、左上 x0・y0、間隔 dx・dy）を1升ずつ調べ、線分の両端を並べて返す
+function isoLines(H, w, h, x0, y0, dx, dy, lv) {
+  const P = [];
+  for (let j = 0; j < h - 1; j++)
+    for (let i = 0; i < w - 1; i++) {
+      const a = H[j * w + i],
+        b = H[j * w + i + 1],
+        c = H[(j + 1) * w + i + 1],
+        d = H[(j + 1) * w + i];
+      const idx = (a > lv) | ((b > lv) << 1) | ((c > lv) << 2) | ((d > lv) << 3);
+      if (!idx || idx === 15) continue;
+      const x = x0 + i * dx,
+        y = y0 + j * dy,
+        L = (p, q) => (lv - p) / (q - p || 1);
+      const e = [
+          [x + L(a, b) * dx, y],
+          [x + dx, y + L(b, c) * dy],
+          [x + L(d, c) * dx, y + dy],
+          [x, y + L(a, d) * dy],
+        ],
+        ed = [];
+      if ((idx & 1) !== ((idx >> 1) & 1)) ed.push(e[0]);
+      if (((idx >> 1) & 1) !== ((idx >> 2) & 1)) ed.push(e[1]);
+      if (((idx >> 2) & 1) !== ((idx >> 3) & 1)) ed.push(e[2]);
+      if (((idx >> 3) & 1) !== (idx & 1)) ed.push(e[3]);
+      for (let k = 0; k + 1 < ed.length; k += 2) P.push(ed[k], ed[k + 1]);
+    }
+  return P;
+}
+// 地図の等深線（湖）と等高線（陸）：地図をはじめて開いたときに作る（湖を開くまでの時間に入れない）
+let mapLines = null;
+const getMapLines = () =>
+  mapLines ||
+  (mapLines = {
+    lake: [10, 30, 50, 70, 90].map((lv) => isoLines(depthG, GW, GH, minX, minY, CELL, CELL, lv)),
+    land: [150, 400, 700, 1000].map((lv) => isoLines(terrH, TW, TH, tx0, ty0, tdx, tdy, lv)),
+  });
 const FZ = { z: 1, px: 0, py: 0 };
 function fzAt(k, qx, qy) {
   if (!far._map || !far._base) return;
@@ -83,7 +88,7 @@ function drawFar(boats = [], wxNow = null, W = null) {
     fx.strokeStyle = "rgba(27,27,27,.18)";
     fx.lineWidth = 0.8 * dpr;
     fx.beginPath();
-    for (const P of contours)
+    for (const P of getMapLines().lake)
       for (let k = 0; k < P.length; k += 2) {
         fx.moveTo(X(P[k][0]), Y(P[k][1]));
         fx.lineTo(X(P[k + 1][0]), Y(P[k + 1][1]));
@@ -92,7 +97,7 @@ function drawFar(boats = [], wxNow = null, W = null) {
     fx.strokeStyle = "rgba(27,27,27,.13)";
     fx.lineWidth = 0.7 * dpr;
     fx.beginPath();
-    for (const P of landContours)
+    for (const P of getMapLines().land)
       for (let k = 0; k < P.length; k += 2) {
         fx.moveTo(X(P[k][0]), Y(P[k][1]));
         fx.lineTo(X(P[k + 1][0]), Y(P[k + 1][1]));

@@ -54,7 +54,7 @@
   - 10-start.js（後ろの部品・関数なので可）：`rnd`、`rndFor`
 
 ## 07-depth.js
-- 作る：`CELL`、`DEPTH`、`GH`、`GW`、`SEG_CELL`、`depth`、`depthG`、`distShore`、`distShoreAll`、`segD2`、`segIdx`、`segs`、`shoreSnap`
+- 作る：`CELL`、`DEPTH`、`GH`、`GW`、`SEG_A`、`SEG_CELL`、`SEG_N`、`depth`、`depthG`、`distShore`、`distShoreAll`、`segH`、`segMin`、`segU0`、`segV0`、`segW`、`segs`、`shoreSnap`
 - 使う：
   - 00a-data.js：`DATA`
   - 05-lake.js：`outer`
@@ -145,7 +145,7 @@
   - 16-terrain-0-ground.js：`DEM`、`DEM_D`
 
 ## 16-terrain-2-mesh.js
-- 作る：`FOREST_TINT`、`MIST_U`、`NEAR_U`、`SNOW`、`TERR_CELL`、`TERR_RF`、`landContours`、`terr`、`terrMat`
+- 作る：`FOREST_TINT`、`MIST_U`、`NEAR_U`、`SNOW`、`TERR_CELL`、`TERR_RF`、`terr`、`terrMat`
 - 使う：
   - 00-head.js：`G`、`GLSL_NOISE`、`NZ_U`
   - 01-settings.js：`S`
@@ -153,7 +153,7 @@
   - 06-inner-lakes.js：`maxX`、`maxY`、`minX`、`minY`
   - 12-renderer.js：`QUALITY`、`scene`
   - 13b-lite.js：`LITE`
-  - 16-terrain-0-ground.js：`NEAR`、`TH`、`TW`、`VEX`、`nearAt`、`nearBlk`、`tdx`、`tdy`、`terrColor`、`terrGeo`、`terrGrid`、`terrH`、`terrHD`、`tx0`、`ty0`
+  - 16-terrain-0-ground.js：`NEAR`、`TH`、`TW`、`VEX`、`nearAt`、`nearBlk`、`tdx`、`tdy`、`terrColor`、`terrGeo`、`terrGrid`、`terrHD`、`tx0`、`ty0`
   - 16-terrain-1-colors.js：`LAND_GLSL`、`LAND_U`、`TERR_FS_BOSETSU`、`TERR_FS_LIT`、`TERR_FS_NIGHT`
   - 16-terrain-1b-relief.js：`REL_UNI`
 
@@ -248,7 +248,7 @@
   - 20-villages-layout.js（後ろの部品・関数なので可）：`cvTex`
 
 ## 19-boats.js
-- 作る：`BOAT_LIGHTS`、`FISH`、`MinHeap`、`P`、`PN`、`PORT`、`PORT_LL`、`PORT_SITES`、`ROUTES`、`ROUTE_OFF`、`WAKE_M`、`WAKE_N`、`WP`、`W_SENSE`、`astar`、`boatFree`、`boatLights`、`boatMeshes`、`boatState`、`clearLine`、`fishPorts`、`flash`、`initBoatLights`、`makeBoat`、`nearestIn`、`nextFlash`、`pPos`、`portLamps`、`precipGeo`、`rainMesh`、`routePos`、`sPos`、`snowGeo`、`snowMesh`、`turnAt`、`updateBoats`、`updatePrecip`、`wake`、`wakeBob`、`wakeI`、`wakeP`
+- 作る：`ASTAR_D`、`BOAT_LIGHTS`、`FISH`、`MinHeap`、`P`、`PN`、`PORT`、`PORT_LL`、`PORT_SITES`、`ROUTES`、`ROUTE_OFF`、`WAKE_M`、`WAKE_N`、`WP`、`W_SENSE`、`astar`、`boatFree`、`boatLights`、`boatMeshes`、`boatState`、`clearLine`、`fishPorts`、`flash`、`initBoatLights`、`makeBoat`、`nearestIn`、`nextFlash`、`pPos`、`portLamps`、`precipGeo`、`rainMesh`、`routePos`、`sPos`、`snowGeo`、`snowMesh`、`turnAt`、`updateBoats`、`updatePrecip`、`wake`、`wakeBob`、`wakeI`、`wakeP`
 - 使う：
   - 00-head.js：`mergeStatic`、`placeLog`、`uploadTo`
   - 01-settings.js：`LAKE`、`S`
@@ -263,7 +263,7 @@
   - 20-villages-layout.js（後ろの部品・関数なので可）：`cvTex`
 
 ## 20-villages-layout.js
-- 作る：`LANDUSE`、`ROOF_COLS`、`TOWNS`、`VILLAGES`、`addHouse`、`bHash`、`breaks`、`cvTex`、`groundH`、`groundM`、`houseGrid`、`houseM`、`houseNear`、`houseOk`、`houses`、`isLand`、`landY`、`luIdx`、`luNearest`、`luPts`、`paddies`、`roads`、`roofG`、`roofGab`、`roofGeom`、`roofHip`、`roofM`、`roofShape`、`roofSnowU`、`roofTex`、`streets`、`terrainAt`、`wallG`、`wallM`、`wallTex`
+- 作る：`LANDUSE`、`LU_CELL`、`LU_L`、`LU_S`、`ROOF_COLS`、`TOWNS`、`VILLAGES`、`addHouse`、`bHash`、`breaks`、`cvTex`、`groundH`、`groundM`、`houseGrid`、`houseM`、`houseNear`、`houseOk`、`houses`、`isLand`、`landY`、`luH`、`luNearest`、`luPts`、`luU0`、`luV0`、`luW`、`paddies`、`roads`、`roofG`、`roofGab`、`roofGeom`、`roofHip`、`roofM`、`roofShape`、`roofSnowU`、`roofTex`、`streets`、`terrainAt`、`wallG`、`wallM`、`wallTex`
 - 使う：
   - 00-head.js：`G`、`placeLog`
   - 00a-data.js：`DATA`
@@ -448,7 +448,7 @@
 - 作る：`SKY`、`SKY_C`、`SKY_C2`、`skyAt`
 
 ## 28-map.js
-- 作る：`FZ`、`contours`、`drawFar`、`far`、`fx`、`fzAt`
+- 作る：`FZ`、`drawFar`、`far`、`fx`、`fzAt`、`getMapLines`、`isoLines`、`mapLines`
 - 使う：
   - 00-head.js：`G`
   - 01-settings.js：`LAKE`、`S`
@@ -457,8 +457,7 @@
   - 06-inner-lakes.js：`RECLAIMED`、`RIVERS`、`innerChan`、`innerPolys`、`maxX`、`maxY`、`minX`、`minY`
   - 07-depth.js：`CELL`、`GH`、`GW`、`depthG`
   - 11-state.js：`B`、`VIS`
-  - 16-terrain-0-ground.js：`PK`
-  - 16-terrain-2-mesh.js：`landContours`
+  - 16-terrain-0-ground.js：`PK`、`TH`、`TW`、`tdx`、`tdy`、`terrH`、`tx0`、`ty0`
   - 16-terrain-4-reeds.js：`innerReedPts`、`reedPts`
   - 20-villages-layout.js：`houses`
 
@@ -1394,7 +1393,7 @@
   - 42-ambience.js：`idleLook`
 
 ## 52-frame-render.js
-- 作る：`INST`、`fitRT`、`hideEmpty`、`renderFrame`
+- 作る：`INST`、`fitRT`、`hideEmpty`、`initPost`、`renderFrame`
 - 使う：
   - 00-head.js：`G`、`chunkCenter`、`updTree`
   - 01-settings.js：`S`
@@ -1408,7 +1407,7 @@
   - 33-resize.js：`setRes`
 
 ## 53-frame.js
-- 作る：`FRAME_ERR`、`PACE`、`SLOW`、`frame`、`frameErr`、`frameStep`、`slowLog`
+- 作る：`FRAME_ERR`、`PACE`、`SENT`、`SLOW`、`frame`、`frameErr`、`frameStep`、`sendTextures`、`slowLog`
 - 使う：
   - 00-head.js：`FRAME_HOOKS`、`G`、`LATE`、`PLACE_LOG`、`TRUE_RANDOM`、`chunkify`
   - 01-settings.js：`Q`、`S`
@@ -1440,7 +1439,7 @@
   - 50-frame-float.js：`floatHouse`
   - 50b-frame-far.js：`updateFar`
   - 51-frame-camera.js：`updateCamera`
-  - 52-frame-render.js：`hideEmpty`、`renderFrame`
+  - 52-frame-render.js：`hideEmpty`、`initPost`、`renderFrame`
 
 ## 共有の値（window.__xxx）
 
