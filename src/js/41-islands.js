@@ -97,7 +97,7 @@ G.isl = (() => {
       false,
     );
   }
-  if (dead.length) cardForest("broad", dead, 10, 8, QUALITY.nearTrees[0] * 2, QUALITY.nearTrees[1] * 2, false, [1.75, 1.2, 2.3]);
+  if (dead.length) cardForest("broad", dead, 10, 8, QUALITY.nearTrees[0] * 2, QUALITY.nearTrees[1] * 2, false, [2.5, 1.7, 4.2]);
   return I;
 })();
 

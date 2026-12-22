@@ -197,18 +197,26 @@
   - 16-terrain-2-mesh.js：`NEAR_U`
   - 16-terrain-2b-fit.js：`FIT_GLSL`、`FIT_MATS`
 
-## 17-trees.js
-- 作る：`TREE_TEX`、`cardForest`、`cardTreeGeom`、`cardTreeMat`、`paintTree`、`treeTex`
+## 17-trees-0-bake.js
+- 作る：`TREE_KIND`、`TREE_PX`、`TREE_U`、`TREE_VIEWS`、`bakeTrees`、`growTree`
+- 使う：
+  - 00-head.js：`G`、`noRnd`
+  - 10-start.js：`rnd`
+  - 12-renderer.js：`QUAL`、`renderer`
+
+## 17-trees-1-cards.js
+- 作る：`TREE_FRAG`、`TREE_VARY`、`TREE_VERT`、`cardForest`、`cardTreeGeom`、`cardTreeMat`、`treeDepthMat`、`treeHue`
 - 使う：
   - 00-head.js：`G`、`chunkOf`、`lazyMatrix`、`placeLog`
   - 01-settings.js：`S`
+  - 02-season.js：`glf`
   - 03b-meisho-sites.js：`meishoClear`
   - 06-inner-lakes.js：`inRiver`
-  - 10-start.js：`rnd`
-  - 12-renderer.js：`scene`
+  - 12-renderer.js：`QUALITY`、`scene`
   - 13b-lite.js：`LITE`、`LITE_GLSL`
   - 16-terrain-2b-fit.js：`fitGround`、`gdy`
   - 16-terrain-4-reeds.js：`reedU`
+  - 17-trees-0-bake.js：`TREE_KIND`、`TREE_U`
 
 ## 18-buildings-0-common.js
 - 作る：`BUILDINGS`、`HOUSE_SEASON`、`MAT`、`WOODTX`、`bbox`、`box`、`gable`、`glassMats`、`glowBox`、`posts`、`ring`、`ringPts`、`rod`、`seasonal`
@@ -285,7 +293,7 @@
   - 12-renderer.js：`QUALITY`、`scene`
   - 16-terrain-0-ground.js：`VEX`
   - 16-terrain-2b-fit.js：`fitGround`、`gdy`、`meshY`
-  - 17-trees.js：`cardForest`
+  - 17-trees-1-cards.js：`cardForest`
   - 18-buildings-3-build.js：`inReeds`
   - 20-villages-layout.js：`ROOF_COLS`、`cvTex`、`houses`、`landY`、`roads`、`roofGab`、`roofHip`、`roofM`、`wallG`
   - 25-harbors.js（後ろの部品・関数なので可）：`lumpy`
@@ -370,7 +378,7 @@
   - 10-start.js：`rnd`
   - 12-renderer.js：`QUALITY`、`scene`
   - 16-terrain-0-ground.js：`VEX`
-  - 17-trees.js：`cardForest`
+  - 17-trees-1-cards.js：`cardForest`
   - 18-buildings-3-build.js：`inReeds`
   - 19-boats.js：`PORT_SITES`
   - 20-villages-layout.js：`ROOF_COLS`、`breaks`、`cvTex`、`groundM`、`houses`、`landY`、`roofHip`、`roofM`、`terrainAt`
@@ -409,7 +417,7 @@
   - 07-depth.js：`distShore`
   - 10-start.js：`rnd`、`rndFor`
   - 12-renderer.js：`MOBILE`、`QUALITY`
-  - 17-trees.js：`cardForest`
+  - 17-trees-1-cards.js：`cardForest`
   - 20-villages-layout.js：`houseNear`、`landY`、`luNearest`、`luPts`、`terrainAt`
 
 ## 26b-rivers.js
@@ -693,7 +701,7 @@
   - 10-start.js：`rnd`
   - 12-renderer.js：`MOBILE`、`QUALITY`、`scene`、`thinQ`
   - 16-terrain-3-isles.js：`ISLES`、`isleH`、`okiZone`
-  - 17-trees.js：`cardForest`
+  - 17-trees-1-cards.js：`cardForest`
   - 18-buildings-0-common.js：`gable`
   - 19-boats.js：`PORT_SITES`
 
@@ -749,7 +757,7 @@
   - 14-water.js：`waveH`
   - 16-terrain-2b-fit.js：`fitGround`
   - 16-terrain-4-reeds.js：`reedPts`
-  - 17-trees.js：`cardForest`
+  - 17-trees-1-cards.js：`cardForest`
   - 20-villages-layout.js：`landY`
   - 29-controls.js：`isFar`
   - 30-audio.js：`SND`、`panV`
@@ -1096,7 +1104,7 @@
   - 12-renderer.js：`QUALITY`、`scene`
   - 16-terrain-2b-fit.js：`fitGround`
   - 16-terrain-4-reeds.js：`reedU`
-  - 17-trees.js：`cardForest`
+  - 17-trees-1-cards.js：`cardForest`
   - 20-villages-layout.js：`cvTex`、`houses`、`landY`
   - 29-controls.js：`isFar`
 
@@ -1114,7 +1122,7 @@
   - 16-terrain-0-ground.js：`VEX`
   - 16-terrain-2b-fit.js：`fitGround`
   - 16-terrain-4-reeds.js：`reedPts`
-  - 17-trees.js：`cardForest`
+  - 17-trees-1-cards.js：`cardForest`
   - 20-villages-layout.js：`cvTex`、`groundM`、`houses`、`landY`、`paddies`、`terrainAt`
   - 29-controls.js：`isFar`
 
@@ -1323,8 +1331,10 @@
   - 13-sky-dome.js：`hemi`、`skyDome`、`skyU`、`sun`
   - 13b-lite.js：`LITE`、`liteUp`
   - 14-water.js：`setWaves`、`water`、`waterU`、`waves`
-  - 16-terrain-2-mesh.js：`FOREST_TINT`、`SNOW`、`terrMat`
+  - 16-terrain-2-mesh.js：`SNOW`、`terrMat`
   - 16-terrain-4-reeds.js：`REED_CUT`、`REED_MONTH`、`REED_TEX`、`innerReeds`、`reedU`、`reeds`
+  - 17-trees-0-bake.js：`TREE_U`
+  - 17-trees-1-cards.js：`treeHue`
   - 18-buildings-0-common.js：`glassMats`
   - 18-buildings-3-build.js：`CUST`、`LIGHT_COLORS`、`house`、`wetU`
   - 19-boats.js：`W_SENSE`、`flash`、`nextFlash`、`portLamps`、`updatePrecip`
@@ -1467,7 +1477,6 @@
 - `G.buoys`：37-buoys.js
 - `G.camFix`：53-frame.js
 - `G.camera`：53-frame.js
-- `G.cards`：17-trees.js
 - `G.chikubuPort`：41b-chikubu-port.js
 - `G.chunks`：00-head.js
 - `G.cinCheck`：44c-halls-2-cinema.js
@@ -1482,7 +1491,7 @@
 - `G.fest`：38c-festivals.js
 - `G.fishRing`：43e-reed-near.js
 - `G.fishing`：43n-fishing.js
-- `G.forest`：17-trees.js
+- `G.forest`：17-trees-1-cards.js
 - `G.found`：21-villages-walls-roofs.js
 - `G.fountain`：37b-fountain.js
 - `G.frag`：43f-fragments.js
@@ -1587,6 +1596,7 @@
 - `G.trT`：50-frame-float.js
 - `G.trainNear`：24b-trains.js
 - `G.trains`：24b-trains.js
+- `G.treeAtlas`：17-trees-0-bake.js
 - `G.ukimido`：24-shore-landmarks.js
 - `G.ukisu`：43s-ukisu.js
 - `G.ukisuM`：43s-ukisu.js
