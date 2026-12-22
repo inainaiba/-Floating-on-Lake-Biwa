@@ -181,16 +181,16 @@
   - 16-terrain-2-mesh.js：`terrMat`
 
 ## 16-terrain-4-reeds.js
-- 作る：`FISH_SHAKE`、`INNER_Y`、`REED_CUT`、`REED_MONTH`、`REED_SITES`、`REED_TEX`、`innerMat`、`innerReedPts`、`innerReeds`、`reedGeo`、`reedGeom`、`reedMat`、`reedPts`、`reedTex`、`reedU`、`reeds`
+- 作る：`FISH_SHAKE`、`INNER_Y`、`REED_CARDS`、`REED_CUT`、`REED_MONTH`、`REED_SITES`、`REED_SWAP`、`REED_TEX`、`innerMat`、`innerReedPts`、`innerReeds`、`reedGeo`、`reedGeom`、`reedMat`、`reedPts`、`reedTex`、`reedU`、`reeds`
 - 使う：
-  - 00-head.js：`G`
+  - 00-head.js：`G`、`chunkCenter`
   - 01-settings.js：`S`
   - 03b-meisho-sites.js：`katsuraShore`
   - 05-lake.js：`inPoly`、`outer`
   - 06-inner-lakes.js：`INNER`、`inLake`、`innerChan`、`innerPolys`
   - 07-depth.js：`depth`
   - 10-start.js：`rnd`、`rndFor`
-  - 12-renderer.js：`QUALITY`、`scene`
+  - 12-renderer.js：`QUALITY`、`camera`、`scene`
   - 13b-lite.js：`LITE`、`LITE_GLSL`
   - 14-water.js：`water`
   - 16-terrain-0-ground.js：`vnoise`
@@ -814,10 +814,11 @@
   - 06-inner-lakes.js：`inLake`、`inRiver`、`minX`、`minY`
   - 07-depth.js：`CELL`、`GH`、`GW`
   - 10-start.js：`rnd`、`rndFor`
-  - 12-renderer.js：`MOBILE`、`QUALITY`、`camera`、`scene`
+  - 12-renderer.js：`QUAL`、`QUALITY`、`camera`、`scene`
+  - 13b-lite.js：`LITE`、`LITE_GLSL`
   - 14-water.js：`water`、`waterU`
   - 16-terrain-2b-fit.js：`fitGround`
-  - 16-terrain-4-reeds.js：`FISH_SHAKE`、`REED_CUT`、`REED_MONTH`、`reedPts`、`reedU`
+  - 16-terrain-4-reeds.js：`FISH_SHAKE`、`REED_CARDS`、`REED_CUT`、`REED_MONTH`、`REED_SWAP`、`reedPts`、`reedU`、`reeds`
   - 20-villages-layout.js：`bHash`、`houses`、`landY`
   - 29-controls.js：`isFar`
 
@@ -1542,10 +1543,12 @@
 - `G.rainSnd`：30d-rain.js
 - `G.rc`：52-frame-render.js
 - `G.reedBundleTx`：18-buildings-2-list-b.js
+- `G.reedCells`：16-terrain-4-reeds.js
 - `G.reedCycle`：45c-reed-cycle.js
 - `G.reedExtra`：43u-meisho3.js
 - `G.reedFish`：43v-reed-fish.js
 - `G.reedLanterns`：43h-reed-lanterns.js
+- `G.reedLod`：16-terrain-4-reeds.js
 - `G.resUp`：53-frame.js
 - `G.resetSky`：49-frame-sky-light.js
 - `G.resetTrail`：50-frame-float.js

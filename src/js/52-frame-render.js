@@ -336,9 +336,11 @@ gl_FragColor=vec4(b/w*1.6,1.);}`,
     }
     renderer.setRenderTarget(G.rf);
     renderer.clear();
+    G.reedLod(true); // 映り込みのヨシは、少ない板で
     TERR_RF.value = 1; // 映り込みの山肌は、細かい模様を省く（16-terrain-1-colors.js）
     upd(); // 物の位置の計算は、1コマに1回だけ（下）
     renderer.render(scene, rc);
+    G.reedLod(false);
     TERR_RF.value = 0;
     renderer.setRenderTarget(null);
     renderer.setClearColor(cc, ca);

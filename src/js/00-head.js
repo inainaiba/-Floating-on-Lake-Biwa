@@ -175,7 +175,7 @@ function mergeStatic(root) {
 // 画面に入っている所だけ描くための区画（実寸6km四方）。湖全体に散らばる景物（家・森・ヨシ・石など）を区画ごとの
 // 子に分けると、three.js が画面の外の区画を描かなくなる。映り込みでは遠い区画も省く（52-frame-render.js）
 const CHUNK = 6000;
-const chunkOf = (x, y) => Math.floor(x / CHUNK) * 4096 + Math.floor(y / CHUNK);
+const chunkOf = (x, y, size = CHUNK) => Math.floor(x / size) * 4096 + Math.floor(y / size);
 G.chunks = [];
 // ふだん動かない物の位置（行列）の計算を、動かされたときと、親が動いたとき（force）だけにする。
 // three.js は毎コマすべての物の位置を計算し直すので、区画の数（千数百）だけ無駄になっていた。子も動かない物にだけ使う
@@ -210,7 +210,7 @@ function chunkify(mesh) {
     mesh.getMatrixAt(i, M);
     // 大きさ0で隠した物（その形を使わない家など）は、区画に入れない。描かなくても頂点の計算はかかるため（見た目は同じ）
     if (Math.abs(M.determinant()) < 1e-12) continue;
-    const k = chunkOf(M.elements[12] / S + mesh.position.x / S, M.elements[14] / S + mesh.position.z / S);
+    const k = chunkOf(M.elements[12] / S + mesh.position.x / S, M.elements[14] / S + mesh.position.z / S, mesh.userData.chunkSize); // 区画の大きさを変えたい物は chunkSize（実寸m）
     if (!groups.has(k)) groups.set(k, []);
     groups.get(k).push(i);
   }
