@@ -1,6 +1,14 @@
 /* ---------- 毎フレーム④：カメラ（水平を保って建物を追う） ---------- */
 function updateCamera(dt, t, hx, hz) {
   idleLook(dt);
+  // 指を離したあとの余韻（29-controls.js）
+  if (SPIN.y || SPIN.p) {
+    turnView(SPIN.y * dt, SPIN.p * dt);
+    const k = Math.exp(-dt * 3.4);
+    SPIN.y *= k;
+    SPIN.p *= k;
+    if (Math.hypot(SPIN.y, SPIN.p) < 0.012) SPIN.y = SPIN.p = 0;
+  }
   // 鑑賞：ゆっくり回りながら、低い目線と少し高い目線、近くと遠くを、何分もかけて行き来する
   if (G.watch && STATE === "lake" && !isFar) {
     const s = (performance.now() - G.watch) / 1000;
@@ -23,7 +31,7 @@ function updateCamera(dt, t, hx, hz) {
   if (STATE === "lake") {
     let dy = yawT - yaw;
     yaw += dy * (1 - Math.exp(-dt * 4.5));
-    if (!ptrs.size) dist += (distT - dist) * (1 - Math.exp(-dt * 3.5));
+    if (!ptrs.size) dist += (distT - dist) * (1 - Math.exp(-dt * 6));
     else distT = dist;
   }
   if (STATE !== "lake") {

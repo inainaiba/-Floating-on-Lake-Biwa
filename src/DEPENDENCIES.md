@@ -450,10 +450,10 @@
   - 20-villages-layout.js：`houses`
 
 ## 29-controls.js
-- 作る：`FAR_AT`、`dist`、`distT`、`gl`、`isFar`、`joy`、`joyEnd`、`joyId`、`kIn`、`keys`、`knob`、`pinch0`、`pitch`、`ptrs`、`setFar`、`up`、`yaw`、`yawT`
+- 作る：`FAR_AT`、`SPIN`、`dist`、`distT`、`gl`、`isFar`、`joy`、`joyEnd`、`joyId`、`kIn`、`keys`、`knob`、`pinch0`、`pitch`、`ptrs`、`setFar`、`spinStart`、`turnView`、`up`、`yaw`、`yawT`
 - 使う：
   - 00-head.js：`G`
-  - 01-settings.js：`S`
+  - 01-settings.js：`RM`、`S`
   - 11-state.js：`B`、`STATE`、`steer`
   - 12-renderer.js：`camera`
   - 28-map.js：`FZ`、`far`、`fzAt`
@@ -1369,7 +1369,7 @@
   - 14-water.js：`water`、`waveH`
   - 18-buildings-3-build.js：`house`
   - 20-villages-layout.js：`groundH`
-  - 29-controls.js：`dist`、`distT`、`isFar`、`pitch`、`ptrs`、`yaw`、`yawT`
+  - 29-controls.js：`SPIN`、`dist`、`distT`、`isFar`、`pitch`、`ptrs`、`turnView`、`yaw`、`yawT`
   - 42-ambience.js：`idleLook`
 
 ## 52-frame-render.js
