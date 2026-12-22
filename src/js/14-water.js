@@ -342,8 +342,9 @@ skyR*=1.-cpw*.3;
 const W_FS_FOAM = `// ── 泡：白波・岸の波打ち際・雨の波紋・遠くの白波 ──
 float wfoam=smoothstep(.12,.8,wf)*(.35+.65*fract(sin(dot(floor(vP0.xz*5.),vec2(7.,3.)))*91.));
 // 強い風の白波：波頭の白い塊は切れ切れにし（fb_）、風下へ細く伸びる泡の筋（fs_）を足す。ぼけた大きな白い塊が水面に貼った雲のように見えないよう
-float fs_=0.,fb_=1.;{vec2 wd=normalize(uWd+1e-4);vec2 wq=vec2(dot(vP0.xz,wd),dot(vP0.xz,vec2(-wd.y,wd.x)));vec2 q=vec2(wq.x*.02-uT2*.05,wq.y*.22+nzN(wq*.012)*1.6);
-fs_=(1.-smoothstep(.0,.05,abs(nzN(q)-.5)))*smoothstep(.5,.8,nzN(vec2(wq.x*.07-uT2*.12,wq.y*.22)+5.))*smoothstep(700.,60.,dc);
+float fs_=0.,fb_=1.;{vec2 wd=normalize(uWd+1e-4);vec2 wq=vec2(dot(vP0.xz,wd),dot(vP0.xz,vec2(-wd.y,wd.x)));float wy=wq.y+1.7*sin(wq.x*.043+wq.y*.02)+.8*sin(wq.x*.117+1.3+wq.y*.05);/* 列は、波の式でなめらかに曲げる（模様の格子で曲げると、筋が角ばって折れる） */
+float bn_=nzN(vec2(wq.x*.034-uT2*.06,wy*.14)+5.),fd_=smoothstep(110.,20.,dc);bn_=smoothstep(.42,1.,bn_);bn_*=bn_*1.5;/* 縁のやわらかい、短い筋（幅のそろった長い帯だと、わだちに見える）。fd_：泡の粒が見える近さ */
+fs_=bn_*mix(.2,smoothstep(.5,.95,nzN(vec2(wq.x*.42-uT2*.4,wy*2.3))*.5+nzN(vec2(wq.x*1.3-uT2*.9,wy*6.1)+3.)*.5)*1.15,fd_)*smoothstep(700.,60.,dc);/* 近くでは風下へ伸びた細い泡の粒、遠くでは淡い筋 */
 fb_=.35+.65*smoothstep(.45,.8,nzN(vec2(wq.x*.05,wq.y*.5)+2.));}
 float foam=wfoam*.55+uFoam*(smoothstep(.12,.3,1.-N.y)*.8+smoothstep(.06,.12,1.-N.y)*.25)*fb_*.6+uFoam*fs_*.22;
 float swn=sin(dot(vP0.xz,vec2(.6,.8))*.9-uT*1.4+sin(vP0.x*.21)*2.)*.5+.5;

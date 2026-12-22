@@ -660,6 +660,7 @@ snowMesh.frustumCulled = false;
 scene.add(snowMesh);
 function updatePrecip(wxNow, W, dt, t) {
   const cx = camera.position.x,
+    cy = camera.position.y,
     cz = camera.position.z;
   // 時雨：晩秋、日が差したまま細い雨が斜めに光る
   const sg = G.shigure || 0,
@@ -685,9 +686,11 @@ function updatePrecip(wxNow, W, dt, t) {
       p[o] = x;
       p[o + 1] = y;
       p[o + 2] = z;
-      p[o + 3] = x - sx;
-      p[o + 4] = y - 1.6;
-      p[o + 5] = z - sz;
+      // カメラに近い粒ほど短く：目の前の粒が、画面を縦に切る長い線にならないように（見かけの長さは、どの距離でも約4度まで）
+      const l = Math.min(1, Math.max(0.05, (Math.hypot(x - cx, y - cy, z - cz) - 1.5) / 24));
+      p[o + 3] = x - sx * l;
+      p[o + 4] = y - 1.6 * l;
+      p[o + 5] = z - sz * l;
     }
     precipGeo.attributes.position.needsUpdate = true;
   }

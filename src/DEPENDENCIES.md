@@ -26,7 +26,7 @@
 - 作る：`KX`、`KY`、`LAT0`、`LON0`、`ll`
 
 ## 03b-meisho-sites.js
-- 作る：`CANALS`、`HACHIMAN`、`HAYAZAKI`、`HIT_PTS`、`KARAHASHI`、`MEISHO`、`NAGISA`、`OHASHI_EXT`、`OHASHI_HW`、`OWASHI`、`SENZEKI`、`SHIRAISHI`、`SOSUI`、`ZEZE`、`canalClear`、`karasakiAt`、`karasakiSpot`、`meisho2Clear`、`meishoClear`、`ohashiClear`、`ohashiLine`、`shoreSnapLater`
+- 作る：`CANALS`、`HACHIMAN`、`HAYAZAKI`、`HIT_PTS`、`KARAHASHI`、`KATSURA`、`MEISHO`、`NAGISA`、`OHASHI_EXT`、`OHASHI_HW`、`OWASHI`、`SENZEKI`、`SHIRAISHI`、`SOSUI`、`ZEZE`、`canalClear`、`karasakiAt`、`karasakiSpot`、`katsuraShore`、`meisho2Clear`、`meishoClear`、`ohashiClear`、`ohashiLine`、`shoreSnapLater`
 - 使う：
   - 01-settings.js：`LAKE`、`S`
   - 02-season.js：`LOOK`
@@ -169,6 +169,7 @@
 - 使う：
   - 00-head.js：`G`
   - 01-settings.js：`S`
+  - 03b-meisho-sites.js：`katsuraShore`
   - 05-lake.js：`inPoly`、`outer`
   - 06-inner-lakes.js：`INNER`、`inLake`、`innerChan`、`innerPolys`
   - 07-depth.js：`depth`
@@ -775,6 +776,7 @@
 - 使う：
   - 00-head.js：`onFrame`、`placeLog`
   - 01-settings.js：`S`
+  - 03b-meisho-sites.js：`katsuraShore`
   - 05-lake.js：`outer`
   - 06-inner-lakes.js：`inLake`、`inRiver`
   - 07-depth.js：`distShore`
@@ -784,6 +786,7 @@
   - 16-terrain-2b-fit.js：`fitGround`
   - 16-terrain-4-reeds.js：`REED_SITES`
   - 20-villages-layout.js：`bHash`、`cvTex`、`houses`、`landY`
+  - 21-villages-walls-roofs.js：`noRnd`
 
 ## 43e-reed-near.js
 - 作る：（なし）
@@ -1058,6 +1061,26 @@
   - 14-water.js：`BREATH_SPEED`、`waterU`
   - 29-controls.js：`isFar`
   - 30-audio.js：`SND`
+
+## 43x-higanbana.js
+- 作る：（なし）
+- 使う：
+  - 00-head.js：`G`、`onFrame`、`placeLog`
+  - 01-settings.js：`S`
+  - 02-season.js：`LOOK`、`SEASON`
+  - 03b-meisho-sites.js：`KATSURA`
+  - 05-lake.js：`outer`
+  - 06-inner-lakes.js：`inLake`、`inRiver`
+  - 07-depth.js：`distShore`
+  - 10-start.js：`rndFor`
+  - 11-state.js：`B`
+  - 12-renderer.js：`QUALITY`、`scene`
+  - 16-terrain-2b-fit.js：`fitGround`
+  - 16-terrain-4-reeds.js：`reedU`
+  - 17-trees.js：`cardForest`
+  - 20-villages-layout.js：`cvTex`、`houses`、`landY`
+  - 21-villages-walls-roofs.js：`noRnd`
+  - 29-controls.js：`isFar`
 
 ## 44-life.js
 - 作る：（なし）
@@ -1456,6 +1479,7 @@
 - `G.hallSpot`：44c-halls-0-common.js
 - `G.halls`：44c-halls-8-frame.js
 - `G.harb`：25-harbors.js
+- `G.higanbana`：43x-higanbana.js
 - `G.horagai`：43o-hira-hakko.js
 - `G.humor`：44c-halls-8-frame.js
 - `G.innerMeshes`：16-terrain-4-reeds.js

@@ -35,7 +35,7 @@ const reedPts = [];
             sg = inLake(px + nx * 60, py + ny * 60) ? 1 : -1,
             x = px + nx * q * sg + (R() - 0.5) * 20,
             y = py + ny * q * sg + (R() - 0.5) * 20;
-          if (inLake(x, y) && depth(x, y) < 4) reedPts.push([x, y]);
+          if (inLake(x, y) && depth(x, y) < 4 && !katsuraShore(x, y)) reedPts.push([x, y]);
         }
       }
     }
