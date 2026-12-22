@@ -52,9 +52,9 @@ OVERLAP = r"""()=>{
   let wet=0,ex=[];for(let i=0;i<K.pts.length-1;i++){const a=K.pts[i],b=K.pts[i+1];for(const u of [.25,.5,.75]){const x=a[0]+(b[0]-a[0])*u,y=a[1]+(b[1]-a[1])*u;if(D.inMain(x,y)){wet++;ex.push([Math.round(x),Math.round(y)]);break;}}}
   out['湖西線の桁（本湖の上に出ない）']=[K.pts.length-1,wet,ex.slice(0,5)];}
  // 湖岸の景物：記録した位置が、それぞれの決まり（湖の上・陸・岸の近く）を守っているか
- const ok={water:(x,y)=>D.inLake(x,y),land:(x,y)=>(!D.inLake(x,y)||D.isleH(x,y)!==null)&&!(D.inRiver&&D.inRiver(x,y)),shore:(x,y)=>D.distShore(x,y)<250};
+ const ok={water:(x,y)=>D.inLake(x,y),land:(x,y)=>(!D.inLake(x,y)||D.isleH(x,y)!==null)&&!(D.inRiver&&D.inRiver(x,y)),shore:(x,y)=>D.distShore(x,y)<250,shallow:(x,y)=>!D.inLake(x,y)||D.depth(x,y)<1.5};
  const agg={};for(const L of D.PLACE_LOG){const a=agg[L.name]||(agg[L.name]={n:0,bad:[],rule:L.rule});for(const p of L.pts){a.n++;if(!ok[L.rule](p[0],p[1]))a.bad.push([+p[0].toFixed(0),+p[1].toFixed(0)]);}}
- for(const [k,a] of Object.entries(agg))out[k+'（'+({water:'湖の上',land:'陸',shore:'岸の近く'})[a.rule]+'）']=[a.n,a.bad.length,a.bad.slice(0,5)];
+ for(const [k,a] of Object.entries(agg))out[k+'（'+({water:'湖の上',land:'陸',shore:'岸の近く',shallow:'浅い水か陸'})[a.rule]+'）']=[a.n,a.bad.length,a.bad.slice(0,5)];
  return out;}"""
 
 

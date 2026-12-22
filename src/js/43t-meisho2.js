@@ -284,43 +284,19 @@ if (LOOK.show.zeze) {
     if (inLake(x, y) || distShore(x, y, 40) < 12 || sak.some(([p, q]) => Math.hypot(p - x, q - y) < 22)) continue;
     sak.push([x, y]);
   }
-  const NL = 4,
-    crown = new THREE.InstancedMesh(lumpy(1, R, 2, 0.3), new THREE.MeshLambertMaterial({ color: 0xffffff, flatShading: true }), Math.max(1, sak.length * NL)),
-    trunk = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.14, 0.26, 1, 6).translate(0, 0.5, 0), new THREE.MeshLambertMaterial({ color: 0x3e3430 }), Math.max(1, sak.length * 3));
-  {
-    const M = new THREE.Matrix4(),
-      Q = new THREE.Quaternion(),
-      V = new THREE.Vector3(),
-      Sc = new THREE.Vector3(),
-      E = new THREE.Euler();
-    sak.forEach(([x, y], i) => {
-      const gy = landY(x, y),
-        H = 3.6 + R() * 1.6;
-      for (let k = 0; k < 3; k++) {
-        const a = (k / 3) * 6.28 + R();
-        Q.setFromEuler(E.set(k ? Math.cos(a) * 0.6 : 0, 0, k ? Math.sin(a) * 0.6 : 0));
-        M.compose(V.set(x * S, k ? gy + H * 0.35 : gy, y * S), Q, Sc.set(1, k ? H * 0.55 : H * 0.85, 1));
-        trunk.setMatrixAt(i * 3 + k, M);
-      }
-      for (let k = 0; k < NL; k++) {
-        const a = (k / NL) * 6.28 + R(),
-          rr = 1.6 + R() * 0.8;
-        M.compose(V.set(x * S + Math.cos(a) * 1.6, gy + H * (0.8 + R() * 0.25), y * S + Math.sin(a) * 1.6), Q.identity(), Sc.set(rr * 1.3, rr * 0.8, rr * 1.3));
-        crown.setMatrixAt(i * NL + k, M);
-      }
-    });
-  }
-  grp.add(trunk, crown);
+  const sakT = noRnd(() =>
+    ownColorTrees(cardForest("broad", sak.map(([x, y]) => [x, y, landY(x, y) - 0.2, 0.62 + R() * 0.22, R()]), 10, 14, QUALITY.nearTrees[0], QUALITY.nearTrees[1], QUALITY.treeShadow), "sakura"),
+  );
+  skipRnd(24);
   mergeStatic(grp);
   grp.traverse((o) => o.isMesh && ((o.castShadow = QUALITY.treeShadow), (o.receiveShadow = true)));
   scene.add(grp);
   placeLog("膳所城跡の石垣", "shore", wallPts);
   placeLog("膳所城跡の桜", "land", sak);
-  // 季節の色：4月は花、5〜9月は緑、10〜11月は紅葉、12〜3月は枝だけ
-  const SAK_COL = [null, null, null, 0xf6dbe2, 0x7d9a55, 0x6f8d4a, 0x6a8746, 0x6f8a48, 0x7a8a4a, 0xc0703c, 0xa8603a, null];
+  // 季節の色：4月は花、5〜9月は緑、10〜11月は紅葉、12〜3月は枝の色
+  const SAK_COL = [0x75685c, 0x75685c, 0x8a7468, null, 0x74904e, 0x668344, 0x617d40, 0x668042, 0x707f44, 0xa8653a, 0x935436, 0x75685c];
   onFrame(134, (f) => {
     const c = SAK_COL[f.c.month];
-    crown.visible = c !== null;
-    if (c !== null) crown.material.color.setHex(c);
+    for (const I of sakT) c === null ? I.material.color.setRGB(...SAKURA) : I.material.color.setHex(c);
   });
 }

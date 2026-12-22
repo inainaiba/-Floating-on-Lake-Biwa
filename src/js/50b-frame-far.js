@@ -18,11 +18,12 @@ function updateFar(now) {
   townU.uTCam.value.set(cp.x, cp.z); // 町の家の近い形と遠い形の切り替え（1軒ずつ。描き方の中で）
   if ((cp.x - FAR_ST.x) ** 2 + (cp.z - FAR_ST.z) ** 2 < FAR_STEP ** 2 && now - FAR_ST.t < 1000 && now >= FAR_ST.t && FAR_ST.n === G.chunks.length) return;
   (FAR_ST.x = cp.x), (FAR_ST.z = cp.z), (FAR_ST.t = now), (FAR_ST.n = G.chunks.length);
+  G.inland.update(cp); // 内陸の家並み（21d-inland.js）
   // 木が薄れて消える距離（cardForest の far）より遠い森の区画
   for (const I of G.forest || []) {
     const w = chunkCenter(I),
       r = I.userData.far + I.boundingSphere.radius + FAR_STEP;
-    I.visible = (w.x - cp.x) ** 2 + (w.z - cp.z) ** 2 < r * r;
+    I.visible = !I.userData.off && (w.x - cp.x) ** 2 + (w.z - cp.z) ** 2 < r * r; // off：季節で見せない木（海津大崎の桜）
   }
   // 小さな物の区画（石・柵・生け垣・小物など）は、画面で約1.5点より小さくなる距離から先は描かない（見た目は変わらない）。
   // 距離は、区画の中の物ひとつの大きさ（形の大きさ × 置いた大きさ）の約650倍。家のような大きな物は遠くまで描く

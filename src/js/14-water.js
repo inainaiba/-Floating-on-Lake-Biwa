@@ -114,6 +114,7 @@ const waterU = {
   uRA: { value: new Float32Array(60) }, // 短い波15本の決まった値（waterRipples が毎コマ入れる）
   uHL: { value: new THREE.Vector4() },
   uHLc: { value: new THREE.Vector3() },
+  uHR: { value: new THREE.Vector3(30, 0, 10) }, // 建物の細い骨の数・向き・大きさ（骨の影が、水の上の灯りに淡い筋を引く）
   uFW: { value: Array.from({ length: 8 }, () => new THREE.Vector4()) },
   uFWc: { value: Array.from({ length: 8 }, () => new THREE.Vector3()) },
   uMouth: { value: Array.from({ length: 16 }, () => new THREE.Vector4()) },
@@ -162,7 +163,7 @@ uniform vec4 uMouth[16];
 uniform vec4 uFW[8];
 uniform vec3 uFWc[8];
 uniform vec4 uHL;
-uniform vec3 uHLc;
+uniform vec3 uHLc,uHR;
 uniform float uRainR;
 uniform float uT2;
 uniform vec3 uHouse;
@@ -463,7 +464,10 @@ if(uHL.w>.001){vec2 dh=vP.xz-uHL.xz;
 float dl=length(dh);
 vec3 Lh=normalize(uHL.xyz-vP);
 float sh=max(dot(reflect(-V,N),Lh),0.);
-c+=uHLc*uHL.w*(exp(-dl*dl/180.)*.22+exp(-dl*dl/900.)*.12+exp(-dl/9.)*.08+pow(sh,90.)*1.2*smoothstep(400.,20.,dl));
+// 骨の影の筋：灯りからまっすぐ外へ。波で揺らぎ、離れるほど広がって淡くなる
+float rb_=.5+.5*cos((atan(dh.y,dh.x)+uHR.y+(N.x-N.z)*.25)*uHR.x),rs_=1.-.24*smoothstep(.3,1.,rb_)*smoothstep(uHR.z*.4,uHR.z*.75,dl)*exp(-dl*dl/330.),lg_=(exp(-dl*dl/110.)*.55+exp(-dl*dl/480.)*.25)*rs_+exp(-dl*dl/1700.)*.045;
+c=mix(c,c*vec3(1.05,.82,.55),min(1.,lg_*uHL.w*2.2)); // 灯りの下では、夜の水の青みが引いて、灯りの色に染まる
+c+=uHLc*vec3(1.1,.92,.7)*uHL.w*(lg_*${glf(LOOK.lanternWater)}+exp(-dl/9.)*.08+pow(sh,90.)*1.2*smoothstep(400.,20.,dl));
 }c=mix(c,c*vec3(.42,.56,.56)+vec3(.0,.02,.025),uSD);
 c=mix(c,mix(uFogC,vec3(1.),.45)*1.05,uMist*smoothstep(30.,700.,dc)*.5);
 c=mix(c,uFogC*1.02,smoothstep(1500.,6500.,dc)*(.25+.45*uCalm));

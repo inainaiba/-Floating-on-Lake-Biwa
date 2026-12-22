@@ -217,6 +217,8 @@ function drawFar(boats = [], wxNow = null, W = null) {
     for (const hh of houses) {
       fx.fillRect(X(hh.x) - 0.5 * dpr, Y(hh.y) - 0.5 * dpr, 1.1 * dpr, 1.1 * dpr);
     }
+    fx.fillStyle = "rgba(27,27,27,.05)"; // 内陸の家並み（等深線や駅より薄く）
+    for (let j = 0; j < INLAND.h; j++) for (let i = j & 1; i < INLAND.w; i += 2) if (inlandAt(i, j)) fx.fillRect(X(inlandX(i, j)) - 0.5 * dpr, Y(inlandY(i, j)) - 0.5 * dpr, 1.1 * dpr, 1.1 * dpr);
     fx.fillStyle = "rgba(27,27,27,.5)";
     for (const [x, y] of G.eri || []) fx.fillRect(X(x), Y(y), 0.8 * dpr, 0.8 * dpr);
     fx.fillStyle = "#1b1b1b";

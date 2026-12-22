@@ -1,5 +1,5 @@
 /* ---------- 町の灯り：遠くから見た夜の家並み。近くでは家の窓の灯り（22-village-lights-roads.js）が見えるので、少し離れてから現れる
-   ・灯りの粒：実際の家の位置（data/towns.json の全部と集落の家）に、小さな光の点を1つずつ。家並みの形どおりの細かい光の帯になる
+   ・灯りの粒：実際の家の位置（data/towns.json の全部・内陸の家 data/inland.json の5軒に1つ・集落の家）に、小さな光の点を1つずつ。家並みの形どおりの細かい光の帯になる
    ・にじみ：家の集まる所（1km四方）ごとに、地面に沿った横長のうすい光。遠いほど霞む
    家の集まる所の一覧（list）は、雲に映る街明かりの方角にも使う（49-frame-sky-light.js） ---------- */
 G.towns = (() => {
@@ -10,14 +10,15 @@ G.towns = (() => {
   if (TOWNS && TOWNS.n) {
     const B = Uint8Array.from(atob(TOWNS.b), (ch) => ch.charCodeAt(0)),
       dv = new DataView(B.buffer);
-    const NI = TOWNS.ni ?? TOWNS.n; // ここまでが岸の帯の家、その後ろは陸の奥の家（tools/towns.py）
     for (let i = 0; i < TOWNS.n; i++) {
       const x = dv.getInt16(i * 8, true) * 2,
         y = dv.getInt16(i * 8 + 2, true) * 2;
-      P.push([x, y, i < NI ? 1 : 0]);
+      P.push([x, y, 1]);
       seen.add(key(x, y));
     }
   }
+  // 内陸の家（data/inland.json）は5軒に1つ。粒は遠くで1画素ほどなので、家並みの帯の形はこれで残る
+  for (let j = 0; j < INLAND.h; j++) for (let i = 0; i < INLAND.w; i++) if ((i * 2 + j) % 5 === 0 && inlandAt(i, j)) P.push([inlandX(i, j), inlandY(i, j), 0]);
   for (const h of houses) if (!seen.has(key(h.x, h.y))) P.push([h.x, h.y, 1]);
 
   // 家の集まる所（1km四方で8軒以上）：中心と広がり

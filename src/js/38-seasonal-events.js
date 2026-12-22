@@ -244,56 +244,17 @@ G.EV = (() => {
     }
   }
   placeLog("海津大崎の桜", "land", sak);
-  const NL = 4,
-    sakI = new THREE.InstancedMesh(
-      lumpy(1, rnd(77), 2, 0.3),
-      fitGround(new THREE.MeshLambertMaterial({ color: 0xffffff, flatShading: true })),
-      Math.max(1, sak.length * NL),
-    );
-  sakI.visible = false;
-  const trI = new THREE.InstancedMesh(
-    new THREE.CylinderGeometry(0.12, 0.22, 1, 6).translate(0, 0.5, 0),
-    fitGround(new THREE.MeshLambertMaterial({ color: 0x3e3430 })),
-    Math.max(1, sak.length * 3),
+  // 横に広がる古木。淡い桃色で、木ごとに少しずつ違う。4月だけ
+  const sakI = noRnd(() =>
+    ownColorTrees(cardForest("broad", sak.map(([x, y], i) => [x, y, landY(x, y) - 0.2, 0.58 + ((i * 7) % 11) * 0.022, i * 0.61]), 10, 14, QUALITY.nearTrees[0] * 2, QUALITY.nearTrees[1] * 2.5, QUALITY.treeShadow), "sakura"),
   );
-  trI.visible = false;
-  {
-    const c = new THREE.Color(),
-      E = new THREE.Euler();
-    sak.forEach(([x, y], i) => {
-      const gy = landY(x, y),
-        H = 3.2 + Math.random() * 1.4,
-        lean = (Math.random() - 0.5) * 0.3;
-      for (let k = 0; k < 3; k++) {
-        const a = (k / 3) * 6.28 + Math.random(),
-          tl = k ? H * 0.55 : H * 0.85;
-        Qt.setFromEuler(E.set(k ? Math.cos(a) * 0.6 : lean, 0, k ? Math.sin(a) * 0.6 : lean * 0.5));
-        M.compose(V.set(x * S, k ? gy + H * 0.35 : gy, y * S), Qt, Sc.set(1, tl, 1));
-        trI.setMatrixAt(i * 3 + k, M);
-      }
-      for (let k = 0; k < NL; k++) {
-        const a = (k / NL) * 6.28 + Math.random(),
-          r = k ? 1.6 + Math.random() * 0.8 : 0,
-          s = k ? 1.6 + Math.random() * 0.7 : 2.1;
-        M.compose(
-          V.set(
-            x * S + Math.cos(a) * r,
-            gy + H + (k ? -0.3 + Math.random() * 0.6 : 0.4),
-            y * S + Math.sin(a) * r,
-          ),
-          Qt.identity(),
-          Sc.set(s * 1.25, s * 0.7, s * 1.25),
-        );
-        sakI.setMatrixAt(i * NL + k, M);
-        sakI.setColorAt(i * NL + k, c.setHSL(0.955 + Math.random() * 0.03, 0.8, 0.7 + Math.random() * 0.07));
-      }
-    });
-  }
-  g.add(sakI, trI);
+  skipRnd(24 + 26 * sak.length);
+  sakI.forEach((I) => I.material.color.setRGB(...SAKURA));
   const up0 = update;
   function update2(dt, c, day, t, W) {
     up0(dt, c, day, t, W);
-    sakI.visible = trI.visible = c.month === 3;
+    const off = c.month !== 3;
+    for (const I of sakI) if (I.userData.off !== off) I.visible = !(I.userData.off = off); // 遠さで隠すのは 50b-frame-far.js
   }
   return { update: update2, sites: BS.map((b) => [b.x, b.z]) }; // ヨシ焼きの火を入れる所（確認用）
 })();

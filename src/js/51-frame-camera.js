@@ -37,7 +37,7 @@ function updateCamera(dt, t, hx, hz) {
   if (STATE !== "lake") {
     yaw += dt * 0.12;
     yawT = yaw;
-    dist = Math.max(26, house.size * 1.7, house.h * 2.6);
+    dist = Math.max(21, house.size * 1.7, house.h * 2.6);
   }
   if (G.lock) {
     camX = G.lock[0];

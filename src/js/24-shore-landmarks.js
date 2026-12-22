@@ -547,38 +547,10 @@ const shoreTrees = [];
   });
 }
 placeLog("内湖のまわりの木", "land", shoreTrees);
-const treeM = treeFade(new THREE.MeshLambertMaterial({ vertexColors: true }), 260, 420),
-  treeI = new THREE.InstancedMesh(treeGeom("broad"), treeM, shoreTrees.length);
-treeI.userData.noChunk = true; // 季節ごとに1本ずつ色を変える（区画に分けない）
-{
-  const M = new THREE.Matrix4();
-  shoreTrees.forEach(([x, y, c], i) => {
-    const s = c ? 1 : 0.8;
-    M.compose(
-      new THREE.Vector3(x * S, landY(x, y), y * S),
-      new THREE.Quaternion(),
-      new THREE.Vector3(c ? 0.8 : 1.4 * s, s, c ? 0.8 : 1.4 * s),
-    );
-    treeI.setMatrixAt(i, M);
-  });
-  scene.add(treeI);
-}
-function treeSeason(m) {
-  const g = new THREE.Color(0x4e7a3a),
-    AU = [0xd8641e, 0xe2a224, 0xc8381c, 0xd88a2a, 0xb8b04a, 0xe6c254].map((x) => new THREE.Color(x)),
-    bare = new THREE.Color(0x7a6a58);
-  shoreTrees.forEach(([, , c], i) => {
-    const col =
-      m >= 9 && m <= 10
-        ? m === 9 && i % 3 === 0
-          ? g.clone().lerp(AU[1], 0.5)
-          : AU[(i * 7 + (c ? 1 : 0)) % AU.length]
-        : m === 11 || m <= 1
-          ? bare
-          : m === 2
-            ? bare.clone().lerp(g, 0.5)
-            : g;
-    treeI.setColorAt(i, col);
-  });
-  treeI.instanceColor.needsUpdate = true;
-}
+// 背の高い木と、低く広がった木。季節の色は山の木と同じ（49-frame-sky-light.js）
+noRnd(() => {
+  const at = (hi) => shoreTrees.map((p, i) => [p, i]).filter(([p]) => !!p[2] === hi).map(([[x, y], i]) => [x, y, landY(x, y) - 0.1, 0.82 + ((i * 7) % 9) * 0.045, i * 0.37]);
+  cardForest("broad", at(true), 7.4, 6.5, QUALITY.nearTrees[0], QUALITY.nearTrees[1], false);
+  cardForest("broad", at(false), 6, 8.5, QUALITY.nearTrees[0], QUALITY.nearTrees[1], false);
+});
+skipRnd(68);

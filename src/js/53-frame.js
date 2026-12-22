@@ -200,7 +200,7 @@ if (Q.has("debug")) {
   G.S = S;
   G.prof = {};
   G.scene = scene;
-  G.dbg = { house, houses, inLake, inMain, inRiver, isleH, terrainAt, distShore, landY, gdy, FIT_MATS, PLACE_LOG, scene, terr, water };
+  G.dbg = { house, houses, inLake, inMain, inRiver, depth, isleH, terrainAt, distShore, landY, gdy, FIT_MATS, PLACE_LOG, scene, terr, water };
   window.__setH = (k, yw, pt, ds) => {
     const h = houses[k];
     B.x = h.x; B.y = h.y; camX = h.x * S; camZ = h.y * S;

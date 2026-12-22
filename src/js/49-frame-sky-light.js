@@ -312,30 +312,38 @@ function updateSkyLight(dt, t, c, W) {
         tg = (c.month >= 11 || c.month <= 1) && wxNow.snow > 0.5 ? 1 : 0;
       u.value = WXQ !== null ? tg : u.value + (tg - u.value) * 0.002;
       TREE_U.uSn.value = u.value; // 枝の上の雪（17-trees-1-cards.js）
+      roofSnowU.value = Math.max(u.value * 0.92, SEASON.roofSnow[c.month]); // 屋根の雪も、山や木と同じ積もり具合で
     }
     terrMat.userData.sh.uniforms.uWin.value = SEASON.winterTint[c.month];
     terrMat.userData.sh.uniforms.uAut.value = SEASON.autumn[c.month];
   }
   const night = day < 0.05;
+  // 建物の灯り：日が沈むころからゆっくり灯り、夜は提灯のように、まわりの水とヨシまで照らす
+  const lit = 1 - Math.min(1, Math.max(0, (day - 0.03) / 0.15)) ** 0.7;
   // 灯りの揺らぎ：ろうそくのように、ごくわずかに
   const flick = 0.95 + LOOK.flicker[0] * Math.sin(t * 7.1) + LOOK.flicker[1] * Math.sin(t * 13.7 + Math.sin(t * 2.3));
-  house.light.intensity = night ? 9 * CUST.bright * flick : 0;
+  house.light.intensity = 20 * CUST.bright * lit * flick;
   {
     const hp = house.lamp.getWorldPosition(TV[4]),
       lc = TC[7].set(LIGHT_COLORS[CUST.light]);
-    waterU.uHL.value.set(hp.x, hp.y, hp.z, night ? CUST.bright : 0);
+    waterU.uHL.value.set(hp.x, hp.y, hp.z, CUST.bright * lit * flick);
+    waterU.uHR.value.set(BUILDINGS[CUST.b].ribs, house.rotation.y, house.size);
+    LITE.uLP.value.set(hp.x, hp.y, hp.z, CUST.bright * lit * flick * LOOK.lanternShore);
+    LITE.uLPc.value.copy(lc);
     waterU.uHLc.value.set(lc.r, lc.g, lc.b);
   }
   house.light.color.set(LIGHT_COLORS[CUST.light]);
-  house.lamp.material.color.set(night ? LIGHT_COLORS[CUST.light] : 0x8a8070);
   if (house.halo) {
-    house.halo.visible = night || day < 0.12;
+    house.halo.visible = lit > 0.01;
     house.halo.material.color.set(LIGHT_COLORS[CUST.light]);
-    house.halo.material.opacity = CUST.bright * LOOK.haloOpacity;
-    house.halo.scale.setScalar(2.4 * (1 + (wxNow.white || 0) * 3.5));
+    house.halo.material.opacity = CUST.bright * lit * LOOK.haloOpacity;
+    house.halo.scale.setScalar(house.size * 1.7 * (1 + (wxNow.white || 0) * 3.5));
   }
-  for (const g of glassMats)
-    g.emissive.set(night ? LIGHT_COLORS[CUST.light] : 0).multiplyScalar(night ? CUST.bright * (g === G.glowMat ? LOOK.glowNight : LOOK.glassNight) * flick : 0);
+  for (const g of glassMats) {
+    g.emissive.set(LIGHT_COLORS[CUST.light]).multiplyScalar(CUST.bright * lit * flick * LOOK.lantern * g.userData.nk);
+    if (g.userData.tone) g.emissive.multiply(g.userData.tone);
+  }
+  thinU.value = (1.1 * Math.tan((camera.fov * Math.PI) / 360)) / VIEW.h; // 細い部材を、約1画素より細くしない
   portLamps.visible = night || day < 0.12;
   windows.material.size = 3.4 * VIEW.s * (1 + (wxNow.white || 0) * 1.6);
   if (G.street) G.street.material.size = 2.4 * VIEW.s * (1 + (wxNow.white || 0) * 1.8);
@@ -360,9 +368,6 @@ function updateSkyLight(dt, t, c, W) {
   if (paddySeason._m !== c.month) {
     if (G.grass)
       G.grass.material.color.set(SEASON.grass[c.month]);
-    roofSnowU.value = SEASON.roofSnow[c.month];
-    roofM.color.setScalar(1 + roofSnowU.value * 2.2);
-    roofMH.color.copy(roofM.color);
     (G.forest || []).forEach((I) => {
       const kind = I.userData.kind;
       if (kind === "bamboo") I.material.color.setRGB(...FOREST_TINT[c.month]);
@@ -371,14 +376,15 @@ function updateSkyLight(dt, t, c, W) {
         au = !tint && (c.month === 9 || c.month === 10),
         // 紅葉：黄土・橙・朽葉・まれに赤、まだ緑の残る木（10月は緑が多い）
         P = c.month === 9 ? [0xb39056, 0x8f8f52, 0xa89a58, 0x7f8c4e, 0xb07c4e, 0x74854e, 0x9c9452] : [0xb48a4c, 0xb0724a, 0xa68c50, 0x9c5a42, 0xb89a58, 0x8c7048, 0xac7c4c, 0x8a8a50],
-        cc = new THREE.Color();
+        cc = new THREE.Color(),
+        cg = new THREE.Color();
       I.material.userData.uAu.value = au ? 1 : 0;
       if (au) I.material.color.setScalar(1);
       else I.material.color.setRGB(...FOREST_TINT[tint ? 6 : c.month]);
       for (let i = 0; i < I.count; i++) {
         const w = I.instanceMatrix.array[i * 16 + 12] + I.instanceMatrix.array[i * 16 + 14] * 3,
           h = Math.floor(Math.abs(w * 7.3)); // 木ごとに決まった番号（置き場所から）
-        if (au) cc.set(P[h % P.length]).multiplyScalar(0.82 + (h % 11) * 0.04);
+        if (au) cc.set(P[h % P.length]).multiplyScalar(0.82 + (h % 11) * 0.04), cc.lerp(cg.setScalar(cc.r * 0.35 + cc.g * 0.55 + cc.b * 0.1), 0.2); // 少しくすませて、山肌の紅葉の色へ寄せる
         else if (!tint && c.month === 3 && h % 15 === 0) cc.setRGB(3.1, 1.7, 4.9); // 山桜：森のところどころに、淡い桃色の木
         else treeHue(cc, i);
         if (tint) cc.setRGB(cc.r * tint[0], cc.g * tint[1], cc.b * tint[2]);
@@ -386,7 +392,6 @@ function updateSkyLight(dt, t, c, W) {
       }
       I.instanceColor.needsUpdate = true;
     });
-    treeSeason(c.month);
     paddySeason(c.month, sky);
     paddySeason._m = c.month;
   }

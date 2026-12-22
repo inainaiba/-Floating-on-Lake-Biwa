@@ -30,7 +30,7 @@ if (LOOK.show.karasaki) {
       return m;
     };
   const bark = lanLit(new THREE.MeshLambertMaterial({ color: 0x4a3c30 })),
-    leaf = lanLit(new THREE.MeshLambertMaterial({ color: 0x3d5a36 })),
+    leaf = lanLit(new THREE.MeshLambertMaterial({ color: 0x5a7a4c, ...TUFT_MAT })),
     prop = lanLit(new THREE.MeshLambertMaterial({ color: 0x847a6c })), // 支柱（雨風にさらされた木）
     stone = lanLit(new THREE.MeshLambertMaterial({ color: 0x8a857b }));
   const V = (x, y, z) => new THREE.Vector3(x, y, z),
@@ -49,23 +49,12 @@ if (LOOK.show.karasaki) {
     add(new THREE.CylinderGeometry(r1, r0, L, 7, 1, true), bark, a.clone().add(b).multiplyScalar(0.5), new THREE.Quaternion().setFromUnitVectors(up, d.normalize()));
     add(new THREE.SphereGeometry(r1, 7, 5), bark, b);
   }
-  // 松葉の固まり：平たくつぶした球を、少しいびつにしたもの（3通りの形を使い回す）
-  const PADS = [0, 1, 2].map(() => {
-    const geo = new THREE.IcosahedronGeometry(1, 1),
-      p = geo.attributes.position,
-      ks = new Map(); // 面ごとに頂点が分かれているので、同じ位置の頂点は同じだけ動かす（すき間を出さない）
-    for (let i = 0; i < p.count; i++) {
-      const key = [p.getX(i), p.getY(i), p.getZ(i)].map((v) => Math.round(v * 1000)).join();
-      if (!ks.has(key)) ks.set(key, 0.8 + R() * 0.35);
-      const k = ks.get(key);
-      p.setXYZ(i, p.getX(i) * k, p.getY(i) * k, p.getZ(i) * k);
-    }
-    geo.computeVertexNormals();
-    return geo;
-  });
+  // 松葉の固まり：松葉の房を散らした平たい玉（17-trees-2-tufts.js。3通りの形を使い回す）
+  const PADS = [0, 1, 2].map((k) => tuftPad(8800 + k, 64));
+  for (let i = 0; i < 126; i++) R(); // 枝ぶりの乱数の順番は変えない
   function pad(c, r) {
     const o = add(PADS[Math.floor(R() * 3)], leaf, c);
-    o.scale.set(r, r * (0.32 + R() * 0.1), r * (0.75 + R() * 0.2));
+    o.scale.set(r * 1.08, r * (0.36 + R() * 0.1), r * (0.85 + R() * 0.2));
     o.rotation.y = R() * Math.PI;
   }
   // 地面の高さ（組み立ての座標の点 p の真下。湖の上なら水面）を、組み立ての高さで

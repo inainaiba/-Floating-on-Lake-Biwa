@@ -2,13 +2,36 @@
 const BODY_COLORS = [0xe9e4d8, 0x8c3b2f, 0x2f4a5a, 0x6f7f4e, 0xc9a65a, 0x2a2a2a];
 const LIGHT_COLORS = [0xffd9a0, 0xfff4e0, 0xa8d0ff, 0xff9a7a];
 const CUST = { b: (+Q.get("b") || 0) % 10, body: 0, light: 0, bright: 0.7, mat: 0 };
-const house = new THREE.Group();
+const house = noRnd(() => new THREE.Group());
 scene.add(house);
-house.lamp = new THREE.Mesh(
-  new THREE.SphereGeometry(0.22, 8, 6),
-  new THREE.MeshBasicMaterial({ color: 0xffd9a0 }),
-);
-house.light = new THREE.PointLight(0xffc98a, 0, 60, 1.2);
+noRnd(() => {
+  house.lamp = new THREE.Mesh(
+    new THREE.SphereGeometry(0.22, 8, 6),
+    new THREE.MeshBasicMaterial({ color: 0xffd9a0 }),
+  );
+  house.light = new THREE.PointLight(0xffc98a, 0, 70, 1.25);
+  // 灯りのにじみ（大きさと濃さは 49-frame-sky-light.js）
+  house.halo = new THREE.Sprite(
+    new THREE.SpriteMaterial({
+      map: (() => {
+        const c = document.createElement("canvas");
+        c.width = c.height = 64;
+        const g = c.getContext("2d"),
+          gr = g.createRadialGradient(32, 32, 0, 32, 32, 32);
+        gr.addColorStop(0, "rgba(255,220,160,.9)");
+        gr.addColorStop(1, "rgba(255,200,120,0)");
+        g.fillStyle = gr;
+        g.fillRect(0, 0, 64, 64);
+        return new THREE.CanvasTexture(c);
+      })(),
+      transparent: true,
+      depthWrite: false,
+      blending: THREE.AdditiveBlending,
+    }),
+  );
+  house.halo.visible = false;
+  house.lamp.add(house.halo);
+});
 let BP = BUILDINGS[0].p;
 // 喫水線の濡れた色：水面のすぐ上は濡れて暗く艶があり、水に浸かる所は緑がかって暗い（建物の形によらず、高さで決める）
 const wetU = { value: 0 };
@@ -40,94 +63,82 @@ function wetPatch(mat) {
   };
   mat.customProgramCacheKey = () => prevKey + "|wet";
 }
-function buildHouse() {
+// 灯りを抱く和紙：夜は灯り（lamp）に近い所ほど明るく、離れるほど深い色に沈む（提灯の濃淡）。glow が灯りの届く広がり
+function paperMat(Bd, o = {}) {
+  const m = new THREE.MeshStandardMaterial({ color: 0xf5f0e4, roughness: 0.95, map: BOAT_TX.washi, side: THREE.DoubleSide, ...o });
+  m.onBeforeCompile = (sh) => {
+    sh.uniforms.uLp = { value: new THREE.Vector3(...Bd.lamp) };
+    sh.uniforms.uLs = { value: new THREE.Vector3(...Bd.glow) };
+    sh.vertexShader = sh.vertexShader.replace("#include <common>", "#include <common>\nvarying vec3 vLp;").replace("#include <begin_vertex>", "#include <begin_vertex>\nvLp=position;");
+    sh.fragmentShader = sh.fragmentShader
+      .replace("#include <common>", "#include <common>\nvarying vec3 vLp;uniform vec3 uLp,uLs;")
+      .replace(
+        "#include <emissivemap_fragment>",
+        "#include <emissivemap_fragment>\n{vec3 q_=(vLp-uLp)/uLs;float f_=exp(-dot(q_,q_)*.85);float k_=max(max(emissive.r,emissive.g),max(emissive.b,1e-4));totalEmissiveRadiance=k_*pow(totalEmissiveRadiance/k_,vec3(2.2-1.35*f_))*(.3+.7*f_)*diffuseColor.rgb*diffuseColor.rgb;}",
+      );
+  };
+  m.customProgramCacheKey = () => "boatPaper";
+  m.userData.nk = o.nk || 1.75;
+  return m;
+}
+// 夜に自分で光る材質の明るさは userData.nk（灯りの強さにかける倍率）。細い部材にも、内からの照り返しをわずかに
+function boatMats(Bd) {
+  const S = (color, o = {}) => new THREE.MeshStandardMaterial({ color, roughness: 0.85, ...o }),
+    nk = (m, k, tone) => ((m.userData.nk = k), tone && (m.userData.tone = new THREE.Color(tone)), m),
+    thin = (color, o) => nk(thinMat(S(color, { map: BOAT_TX.grain, ...o })), 0.06, color);
+  // 浮き：えらんだ色と肌（0 つや消し・1 漆のつや・2 透ける樹脂）
+  const body = S(BODY_COLORS[CUST.body], [{ roughness: 0.9, map: BOAT_TX.grain }, { roughness: 0.32 }, { roughness: 0.16, transparent: true, opacity: 0.55 }][CUST.mat]);
+  body.side = THREE.DoubleSide;
+  nk(body, 0.035, BODY_COLORS[CUST.body]); // 灯りに照らされた水からの、かすかな照り返し
+  const m = {
+    body,
+    wood: thin(0xd8bd92), // 檜の白木
+    woodD: thin(0x9c7a56), // 少し焼けた杉
+    bamboo: thin(0xcdb377, { roughness: 0.6 }),
+    reed: thin(0xd6bd86, { roughness: 1 }),
+    rope: thin(0x8a7048, { roughness: 1 }),
+    bundle: nk(S(0xffffff, { map: BOAT_TX.bundle, roughness: 0.95 }), 0.03, 0xcbb27c), // ヨシの束の肌
+    roof: nk(S(0x7d6853, { map: BOAT_TX.grain, side: THREE.DoubleSide }), 0.03, 0xa08468), // 杉皮
+    paper: paperMat(Bd),
+    sheer: paperMat(Bd, { map: null, color: 0xf8f6f0, transparent: true, opacity: 0.6, depthWrite: false, nk: 0.55 }), // 薄い幕
+    sudare: nk(S(0xffffff, { map: BOAT_TX.sudare, emissiveMap: BOAT_TX.sudareLit, roughness: 1, side: THREE.DoubleSide }), 0.95), // 簾：茎の隙間から光る
+    glow: nk(S(0xf3ecdc, { map: BOAT_TX.washi, roughness: 0.95, side: THREE.DoubleSide }), 0.9), // 小さな行灯・提灯
+  };
+  glassMats = Object.values(m).filter((x) => x.userData.nk);
+  return m;
+}
+const buildHouse = () => noRnd(makeHouse);
+function makeHouse() {
   // 前の建物を外す。形は作り直すので、前の形を手放す（材質と模様は使い回すものがあるので残す）
   while (house.children.length) {
     const o = house.children[0];
     house.remove(o);
     if (o !== house.lamp && o !== house.light) o.traverse((q) => q.geometry && q.geometry.dispose());
   }
-  // 前の灯りのにじみを外す（残すと、選び直すたびに重なって明るくなる）
-  if (house.halo) {
-    house.lamp.remove(house.halo);
-    house.halo.material.map.dispose();
-    house.halo.material.dispose();
-  }
   HOUSE_SEASON = [];
   const Bd = BUILDINGS[CUST.b];
   BP = Bd.p;
-  const body =
-    CUST.mat === 0
-      ? new THREE.MeshStandardMaterial({ color: BODY_COLORS[CUST.body], roughness: 0.9 })
-      : CUST.mat === 1
-        ? new THREE.MeshStandardMaterial({ color: BODY_COLORS[CUST.body], roughness: 0.5, metalness: 0 })
-        : new THREE.MeshStandardMaterial({
-            color: BODY_COLORS[CUST.body],
-            roughness: 0.2,
-            transparent: true,
-            opacity: 0.55,
-          });
-  if (CUST.mat === 0) body.color.multiply(new THREE.Color(0xeee2cc));
-  body.side = THREE.DoubleSide;
-  if (!G.plTx) {
-    G.plTx = cvTex(128, 128, (g, w, h) => {
-      g.fillStyle = "#fff";
-      g.fillRect(0, 0, w, h);
-      for (let i = 0; i < 1600; i++) {
-        const v = 225 + Math.random() * 30;
-        g.fillStyle = `rgb(${v},${v},${v - 4})`;
-        g.fillRect(Math.random() * w, Math.random() * h, 2, 2);
-      }
-      g.fillStyle = "rgba(0,0,0,.08)";
-      for (let y = 0; y < h; y += 32) g.fillRect(0, y, w, 1);
-    });
-    G.plTx.wrapS = G.plTx.wrapT = THREE.RepeatWrapping;
-  }
-  if (CUST.mat !== 2) {
-    body.map = G.plTx;
-  }
-  const m = {
-    body,
-    wood: MAT.wood(),
-    roof: new THREE.MeshStandardMaterial({ color: 0x3a3a3e, roughness: 0.75, map: G.roofTex || null }),
-    dark: MAT.dark(),
-    glass: MAT.glass(),
-    // 灯りの面：昼は和紙や内壁の色、夜は内側から光る
-    glow: new THREE.MeshStandardMaterial({ color: 0xece2cc, roughness: 0.95, emissive: 0x000000 }),
-  };
-  glassMats = [m.glass, m.glow];
-  G.glowMat = m.glow;
-  const g = Bd.make(m);
-  mergeStatic(g); // 細い部材を材質ごとに束ねて、描画の回数を減らす
+  const g = Bd.make(boatMats(Bd));
+  mergeStatic(g); // 束ねられる形は材質ごとに1つにして、描画の回数を減らす
   {
     const bb = new THREE.Box3().setFromObject(g),
       sz = bb.getSize(new THREE.Vector3());
-    {
-      // 足もとの、ほの白い水の輪：内と外の縁を消して、水ににじませる（円ごとの濃さを頂点の色に入れる。外径は下の縮尺を決める大きさに入るので変えない）
-      const R = Math.max(sz.x, sz.z),
-        rg = new THREE.RingGeometry(R * 0.42, R * 0.62, 48, 4).rotateX(-Math.PI / 2),
-        n = rg.attributes.position.count,
-        al = new Float32Array(n * 4).fill(1);
-      for (let i = 0; i < n; i++) al[i * 4 + 3] = [0, 1, 0.9, 0.45, 0][Math.floor(i / 49)];
-      rg.setAttribute("color", new THREE.BufferAttribute(al, 4));
-      const fo = new THREE.Mesh(rg, new THREE.MeshBasicMaterial({ color: 0xffffff, vertexColors: true, transparent: true, opacity: 0.11, depthWrite: false }));
-      fo.scale.set(1, 1, sz.z / Math.max(sz.x, sz.z));
-      fo.position.set((bb.min.x + bb.max.x) / 2, 0.08, (bb.min.z + bb.max.z) / 2);
-      g.add(fo);
-    }
-    if (!Bd.noWL) {
-      const wl = new THREE.Mesh(
-        new THREE.BoxGeometry(sz.x * 1.01, 0.25, sz.z * 1.01),
-        new THREE.MeshStandardMaterial({ color: 0x2d2a24, roughness: 1 }),
-      );
-      wl.position.set((bb.min.x + bb.max.x) / 2, 0.05, (bb.min.z + bb.max.z) / 2);
-      g.add(wl);
-    }
+    // 足もとの、ほの白い水の輪：内と外の縁を消して、水ににじませる（円ごとの濃さを頂点の色に入れる。外径は下の縮尺を決める大きさに入るので変えない）
+    const R = Math.max(sz.x, sz.z),
+      rg = new THREE.RingGeometry(R * 0.42, R * 0.62, 48, 4).rotateX(-Math.PI / 2),
+      n = rg.attributes.position.count,
+      al = new Float32Array(n * 4).fill(1);
+    for (let i = 0; i < n; i++) al[i * 4 + 3] = [0, 1, 0.9, 0.45, 0][Math.floor(i / 49)];
+    rg.setAttribute("color", new THREE.BufferAttribute(al, 4));
+    const fo = new THREE.Mesh(rg, new THREE.MeshBasicMaterial({ color: 0xffffff, vertexColors: true, transparent: true, opacity: 0.11, depthWrite: false }));
+    fo.scale.set(1, 1, sz.z / R);
+    fo.position.set((bb.min.x + bb.max.x) / 2, 0.08, (bb.min.z + bb.max.z) / 2);
+    g.add(fo);
   }
   const bb2 = new THREE.Box3().setFromObject(g),
     s2 = bb2.getSize(new THREE.Vector3()),
     fp = Math.max(s2.x, s2.z),
-    k = Math.min(1, 11 / fp, 8.5 / Math.max(1, bb2.max.y)) * (CUST.b <= 1 ? 0.85 : 1); // 01・02（浮かぶ学校・漏斗の舞台）は少し小さく
+    k = Math.min(1, 11 / fp);
   g.scale.setScalar(k);
   house.add(g);
   house.size = fp * k;
@@ -139,34 +150,10 @@ function buildHouse() {
     if (o.isMesh && !o.material.transparent) wetPatch(o.material);
   });
   // 灯りの位置：建物の内側・頂部（光源の玉そのものは見せない）
-  const [lx, ly, lz] = Bd.lamp || [0, 2, 0];
+  const [lx, ly, lz] = Bd.lamp;
   house.lamp.position.set(lx * k, ly * k, lz * k);
   house.lamp.material.visible = false;
   house.light.position.copy(house.lamp.position);
-  {
-    const sp = new THREE.Sprite(
-      new THREE.SpriteMaterial({
-        map: (() => {
-          const c = document.createElement("canvas");
-          c.width = c.height = 64;
-          const g = c.getContext("2d"),
-            gr = g.createRadialGradient(32, 32, 0, 32, 32, 32);
-          gr.addColorStop(0, "rgba(255,220,160,.9)");
-          gr.addColorStop(1, "rgba(255,200,120,0)");
-          g.fillStyle = gr;
-          g.fillRect(0, 0, 64, 64);
-          return new THREE.CanvasTexture(c);
-        })(),
-        transparent: true,
-        depthWrite: false,
-        blending: THREE.AdditiveBlending,
-      }),
-    );
-    sp.scale.setScalar(2.4);
-    sp.visible = false;
-    house.lamp.add(sp);
-    house.halo = sp;
-  }
   house.add(house.lamp, house.light);
   house.traverse((o) => {
     if (o.isMesh) {
@@ -177,6 +164,7 @@ function buildHouse() {
   house.h = top.max.y;
 }
 buildHouse();
+skipRnd(10136);
 // ヨシ帯の範囲（田舟だけが入れる）
 const reedMask = new Set();
 for (const [x, y] of reedPts)

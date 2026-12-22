@@ -121,14 +121,14 @@ def ac(m, s, **kw):
         z = acpack.enc_g(b, kw['w'])
     elif m == 'n4':
         z = acpack.enc_n4(b, kw['bs'])
+    elif m == 'bm':
+        z = acpack.enc_bm(b, kw['w'])
     elif m == 'st':
         z, out['c'] = acpack.enc_st(b)
     elif m == 'tw':
         z = acpack.enc_tw(b)
     elif m == 'tw2':
         z = acpack.enc_tw2(b)
-    elif m == 'tw3':
-        z = acpack.enc_tw3(b)
     elif m == 'lu':
         z = acpack.enc_lu(b)
     out['$a'] = base64.b64encode(z).decode()
@@ -243,18 +243,12 @@ def data():
     # 置かれる家の顔ぶれは変わらない（家ごとの屋根の色や高さの割り振りは入れ替わる）
     hb = base64.b64decode(towns['b'])
     recs = [hb[i * 8:(i + 1) * 8] for i in range(towns['n'])]
-    ni = towns.get('ni', towns['n'])
-    # 陸の奥の家（ni 番より後ろ。遠くからしか見えない）は、位置を10m単位にし、幅・奥行き・向きは位置から決める（種類 2。tools/acpack.py の tw3_inland）
-    for i in range(ni, len(recs)):
-        x, y = struct.unpack_from('<hh', recs[i])
-        x, y, w_, d_, r_ = acpack.tw3_inland(x, y)
-        recs[i] = struct.pack('<hhBBbB', x, y, w_, d_, r_, 2)
     def key(i):
         x, y = struct.unpack_from('<hh', recs[i])
-        tier = 0 if i < 3000 else 1 if i < 4500 else 2 if i < ni else 3  # 3：陸の奥の家（tools/towns.py）
+        tier = 0 if i < 3000 else 1 if i < 4500 else 2
         row = y // 128
         return (tier, row, x if row % 2 == 0 else -x)
-    towns['b'] = ac('tw3', base64.b64encode(b''.join(recs[i] for i in sorted(range(len(recs)), key=key))).decode())
+    towns['b'] = ac('tw2', base64.b64encode(b''.join(recs[i] for i in sorted(range(len(recs)), key=key))).decode())
     # 道：座標を5m単位から10m単位に（この縮尺では見分けられない。読む側は20-villages-layout.js で ×10）
     rb, o, out = base64.b64decode(towns['r']), 0, bytearray()
     while o < len(rb):
@@ -265,6 +259,8 @@ def data():
         o += 4 * k
         out += struct.pack('<%dh' % (k * 2), *[(v + (1 if v >= 0 else -1)) // 2 if v >= 0 else -((-v + 1) // 2) for v in pts])
     towns['r'] = ac('st', base64.b64encode(bytes(out)).decode())
+    inland = L('inland')  # 内陸の家のある升（tools/inland.py）
+    inland['d'] = ac('bm', inland['d'], w=inland['w'])
     # 地図記号は、種類ごと・帯ごとに並べ替えてから詰める（近い点どうしが並んで差が小さくなる。読む側は並び順に頼らない）
     b = base64.b64decode(lu['d'])
     pts = acpack.lu_order(struct.unpack_from('<Bhh', b, i * 5) for i in range(lu['n']))
@@ -275,7 +271,7 @@ def data():
     L2 = L('lake')
     pl = lambda polys: {'$j': base64.b64encode(acpack.enc_pl(polys)).decode(), 'c32': zlib.crc32(json.dumps(polys, separators=(',', ':')).encode()) & 0xFFFFFFFF}
     shape = {'outer': pl([[L2['outer']]]), 'islands': pl([L2['islands']]), 'rivers': pl(L('rivers'))}
-    return {'dem': dem, 'depth': depth, 'near': near, 'towns': towns, 'landuse': lu, 'isles': isles, 'shape': shape}
+    return {'dem': dem, 'depth': depth, 'near': near, 'towns': towns, 'inland': inland, 'landuse': lu, 'isles': isles, 'shape': shape}
 
 
 GLSL_HINT = re.compile(r'gl_|vec[234]|uniform |varying |#include|void main')
