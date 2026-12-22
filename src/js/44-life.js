@@ -94,35 +94,45 @@ G.life = (() => {
   const susT = { value: 0 };
   const susuki = (() => {
     const R = rndFor("susuki");
-    const tex = cvTex(64, 128, (g, w, h) => {
-      for (let k = 0; k < 14; k++) {
-        const x0 = w * (0.2 + Math.random() * 0.6),
-          lean = (Math.random() - 0.5) * 22,
-          top = h * (0.08 + Math.random() * 0.2);
-        g.strokeStyle = "rgba(150,140,95,1)";
-        g.lineWidth = 1.2;
-        g.beginPath();
-        g.moveTo(x0, h);
-        g.quadraticCurveTo(x0 + lean * 0.3, h * 0.5, x0 + lean, top + 18);
-        g.stroke();
-        // 穂：先がしなって垂れる
-        g.fillStyle = "rgba(236,226,204,.95)";
-        for (let j = 0; j < 9; j++) {
+    // 細い葉と、銀色の毛がほぐれて片側へ垂れる穂（毛を1本ずつ引く）
+    const tex = cvTex(256, 340, (g, w, h) => {
+      const Q = rnd(7373),
+        ln = (x0, y0, x1, y1, x2, y2, lw, c) => {
+          g.strokeStyle = c;
+          g.lineWidth = lw;
           g.beginPath();
-          g.ellipse(x0 + lean + j * 0.9, top + j * 2.2, 2.2, 3.6, 0.4, 0, 6.28);
-          g.fill();
+          g.moveTo(x0, y0);
+          g.quadraticCurveTo(x1, y1, x2, y2);
+          g.stroke();
+        };
+      g.lineCap = "round";
+      for (let k = 0; k < 46; k++) {
+        const x0 = w * (0.3 + Q() * 0.4),
+          sp = (Q() - 0.5) * w * 0.85,
+          y = h * (0.34 + Q() * 0.4),
+          v = Q() * 40;
+        ln(x0, h, x0 + sp * 0.25, y - 20, x0 + sp, y + Math.abs(sp) * 0.35, 1.6 + Q() * 1.2, `rgb(${120 + v},${122 + v},${72 + v * 0.6})`);
+      }
+      for (let k = 0; k < 9; k++) {
+        const x0 = w * (0.34 + Q() * 0.32),
+          sp = (Q() - 0.5) * w * 0.55,
+          x1 = x0 + sp,
+          y1 = h * (0.07 + Q() * 0.2),
+          sg = sp < 0 ? -1 : 1;
+        ln(x0, h, x0 + sp * 0.2, h * 0.5, x1, y1 + 34, 1.7, "rgb(168,152,104)");
+        // 穂：軸から、垂れる毛の束を
+        for (let j = 0; j < 17; j++) {
+          const t = j / 17,
+            bx = x1 + sg * t * t * 9,
+            by = y1 + 40 - t * 42,
+            l = 9 + Q() * 12 * (1 - t * 0.4),
+            d = sg * (0.2 + Q() * 0.75) * l,
+            v = Q() * 34;
+          ln(bx, by, bx + d * 0.7, by - l * 0.55, bx + d, by + l * (0.15 + Q() * 0.5), 0.9 + Q() * 0.6, `rgba(${214 + v},${204 + v},${182 + v},.9)`);
         }
       }
-      g.strokeStyle = "rgba(110,120,70,1)";
-      g.lineWidth = 2;
-      for (let k = 0; k < 10; k++) {
-        const x0 = Math.random() * w;
-        g.beginPath();
-        g.moveTo(x0, h);
-        g.quadraticCurveTo(x0 + 6, h * 0.7, x0 + (Math.random() - 0.5) * 30, h * 0.55);
-        g.stroke();
-      }
     });
+    skipRnd(62);
     const geo = new THREE.PlaneGeometry(2.4, 3.2).translate(0, 1.6, 0),
       g2 = geo.clone().rotateY(Math.PI / 2),
       gm = new THREE.BufferGeometry();
@@ -134,8 +144,9 @@ G.life = (() => {
       arr.set(B.array, A.array.length);
       gm.setAttribute(k, new THREE.BufferAttribute(arr, A.itemSize));
     }
+    for (let i = 0, a = gm.attributes.normal; i < a.count; i++) a.setXYZ(i, 0, 1, 0); // 光は空から受ける（板の向きで明暗が分かれないように）
     gm.setIndex([...geo.index.array, ...[...g2.index.array].map((i) => i + 4)]);
-    const mat = fitGround(new THREE.MeshLambertMaterial({ map: tex, alphaTest: 0.45, side: THREE.DoubleSide }));
+    const mat = fitGround(new THREE.MeshLambertMaterial({ map: tex, alphaTest: 0.32, side: THREE.DoubleSide }));
     mat.onBeforeCompile = (sh) => {
       sh.uniforms.uSw = susT;
       sh.vertexShader = sh.vertexShader
@@ -180,7 +191,7 @@ G.life = (() => {
       Q2 = new THREE.Quaternion(),
       cc = new THREE.Color();
     ok.forEach(([x, y], i) => {
-      const s = 1.4 + R() * 0.9;
+      const s = 0.62 + R() * 0.42; // 背丈 2〜3m ほど
       Q2.setFromAxisAngle(new THREE.Vector3(0, 1, 0), R() * 6.28);
       M2.compose(new THREE.Vector3(x * S, landY(x, y) - 0.05, y * S), Q2, new THREE.Vector3(s, s, s));
       im.setMatrixAt(i, M2);
@@ -191,53 +202,30 @@ G.life = (() => {
     return im;
   })();
   // 水辺の林：ヤナギ・ハンノキが浅い水に浸かって立つ（奥の洲のような木立）
-  const wet = (() => {
-    const R = rndFor("wetWoods");
-    const pts = [];
+  const wet = noRnd(() => {
+    const R = rndFor("wetWoods"),
+      pts = { willow: [], broad: [] };
+    let n = 0;
     reedPts.forEach(([x, y], i) => {
       if (i % 23 !== 5) return;
       const a = R() * 6.28,
         xx = x + Math.cos(a) * 15,
-        yy = y + Math.sin(a) * 15,
-        dp = depth(xx, yy);
-      if (dp < 0.7) for (let k = 0; k < 3; k++) pts.push([xx + (R() - 0.5) * 30, yy + (R() - 0.5) * 30]);
-    });
-    const P = pts.slice(0, MOBILE ? 400 : 1200),
-      trunk = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.18, 0.3, 4, 5).translate(0, 2, 0), fitGround(new THREE.MeshLambertMaterial({ color: 0x4a4038 })), Math.max(1, P.length)),
-      crownG = new THREE.IcosahedronGeometry(2.6, 1);
-    {
-      // 枝垂れた形：下へ伸ばし、裾を広げる
-      const p = crownG.attributes.position;
-      for (let i = 0; i < p.count; i++) {
-        const y = p.getY(i);
-        p.setY(i, y < 0 ? y * 1.5 : y * 0.8);
-        const k = y < 0 ? 1.15 : 0.9;
-        p.setX(i, p.getX(i) * k + (R() - 0.5) * 0.5);
-        p.setZ(i, p.getZ(i) * k + (R() - 0.5) * 0.5);
+        yy = y + Math.sin(a) * 15;
+      if (depth(xx, yy) >= 0.7) return;
+      for (let k = 0; k < 3 && n < (MOBILE ? 400 : 1200); k++, n++) {
+        const px = xx + (R() - 0.5) * 30,
+          py = yy + (R() - 0.5) * 30,
+          s = (0.8 + R() * 0.6) * 0.78;
+        pts[R() < 0.55 ? "willow" : "broad"].push([px, py, Math.max(-0.3, groundM(px, py) * S * VEX) - 0.3, s, R()]);
       }
-      crownG.computeVertexNormals();
-    }
-    const cm = fitGround(new THREE.MeshLambertMaterial({ color: 0xffffff, flatShading: true })),
-      crown = new THREE.InstancedMesh(crownG, cm, Math.max(1, P.length)),
-      M2 = new THREE.Matrix4(),
-      Q2 = new THREE.Quaternion(),
-      cc = new THREE.Color();
-    P.forEach(([x, y], i) => {
-      const s = 0.8 + R() * 0.6,
-        gy = Math.max(-0.3, groundM(x, y) * S * VEX);
-      Q2.setFromAxisAngle(new THREE.Vector3(0, 1, 0), R() * 6.28);
-      M2.compose(new THREE.Vector3(x * S, gy - 0.3, y * S), Q2, new THREE.Vector3(s, s * (0.9 + R() * 0.4), s));
-      trunk.setMatrixAt(i, M2);
-      M2.compose(new THREE.Vector3(x * S, gy - 0.3 + 4.6 * s, y * S), Q2, new THREE.Vector3(s, s, s));
-      crown.setMatrixAt(i, M2);
-      // ヤナギは明るい黄緑、ハンノキは濃い緑
-      crown.setColorAt(i, R() < 0.55 ? cc.setHSL(0.2 + R() * 0.03, 0.42, 0.42) : cc.setHSL(0.27, 0.35, 0.26));
     });
-    trunk.castShadow = crown.castShadow = QUALITY.treeShadow;
-    trunk.visible = crown.visible = LOOK.show.wetWoods;
-    scene.add(trunk, crown);
-    return { crown, cm };
-  })();
+    if (!LOOK.show.wetWoods) return [];
+    const k0 = (G.forest || []).length;
+    for (const kd in pts) cardForest(kd, pts[kd], 10, kd === "willow" ? 10 : 9, QUALITY.nearTrees[0], QUALITY.nearTrees[1], QUALITY.treeShadow, undefined, undefined, "shallow");
+    const own = G.forest.slice(k0).filter((I) => I.userData.kind === "willow");
+    return own;
+  });
+  skipRnd(24);
   // 湖岸の松並木：近江舞子・北小松・萩の浜・宮ヶ浜の白砂青松
   if (LOOK.show.pines) {
     const SITES = [
@@ -297,7 +285,7 @@ G.life = (() => {
     susT.value = t;
     susuki.visible = LOOK.show.susuki && c.month >= LOOK.months.susuki[0] && c.month <= LOOK.months.susuki[1];
     // 水辺の林の季節：冬は葉を落として枝の灰色、春は芽吹きの淡い緑、秋は黄色
-    wet.cm.color.setHex([0x8a8478, 0x8a8478, 0xc8d8a0, 0xe0f0c0, 0xffffff, 0xffffff, 0xffffff, 0xffffff, 0xf4f0c0, 0xf0d890, 0xd8b880, 0x9a9080][c.month]);
+    if (wet.length) wet[0].material.color.setHex([0xb8a488, 0xb8a488, 0xd8dc98, 0xe4f4b4, 0xffffff, 0xf4fff4, 0xeef8f0, 0xeef8f0, 0xf4f0c0, 0xf8d880, 0xe8b868, 0xc0a880][c.month]);
   }
   return { update, bam, susuki };
 })();

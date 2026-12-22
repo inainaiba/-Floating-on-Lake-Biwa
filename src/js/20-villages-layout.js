@@ -139,6 +139,20 @@ function luNearest(x, y, r, kinds) {
 }
 // 実際の家並み（tools/towns.py → data/towns.json）：岸に近い順に並んでいる。1軒8バイト（x/2, y/2, 幅, 奥行き, 向き×40, 種類）
 const TOWNS = DATA.towns;
+// 内陸の家（tools/inland.py → data/inland.json）：岸から 900m〜10km。60m の升ごとに「家がある」の1ビットだけを持ち、
+// 家の場所・大きさ・向きは升の番号から決める（約8万7千軒で約19KB）。描くのは 21d-inland.js
+const INLAND = DATA.inland,
+  INL_B = Uint8Array.from(atob(INLAND.d), (ch) => ch.charCodeAt(0)),
+  inlandAt = (i, j) => i >= 0 && j >= 0 && i < INLAND.w && j < INLAND.h && (INL_B[(j * INLAND.w + i) >> 3] >> (7 - (i & 7))) & 1,
+  // 升ごとの 0〜1 の値（k 番め）
+  inlandR = (i, j, k) => {
+    let h = Math.imul(i + 1, 0x9e3779b1) ^ Math.imul(j + 1, 0x85ebca77) ^ Math.imul(k + 1, 0xc2b2ae3d);
+    h = Math.imul(h ^ (h >>> 15), 0x2c1b3c6d);
+    h = Math.imul(h ^ (h >>> 12), 0x297a2d39);
+    return ((h ^ (h >>> 15)) >>> 0) / 4294967296;
+  },
+  inlandX = (i, j) => INLAND.x0 + (i + 0.5 + (inlandR(i, j, 0) - 0.5) * 0.36) * INLAND.c,
+  inlandY = (i, j) => INLAND.y0 + (j + 0.5 + (inlandR(i, j, 1) - 0.5) * 0.36) * INLAND.c;
 // 家の位置の升（120m四方）：近くに家があるかを、全部の家を調べずに確かめる（森・田の置き場所で何十万回も使う）
 const houseGrid = new Map();
 // 位置から決まる 0〜1 の値（家の見た目の種類に使う。乱数の列をずらさない）
@@ -163,6 +177,16 @@ function houseNear(x, y, r, box = false) {
       const l = houseGrid.get(u * 65536 + v);
       if (l) for (const h of l) if (box ? Math.abs(h.x - x) < r && Math.abs(h.y - y) < r : Math.hypot(h.x - x, h.y - y) < r) return true;
     }
+  const c = INLAND.c,
+    i1 = Math.floor((x + r - INLAND.x0) / c),
+    j1 = Math.floor((y + r - INLAND.y0) / c);
+  for (let j = Math.floor((y - r - INLAND.y0) / c); j <= j1; j++)
+    for (let i = Math.floor((x - r - INLAND.x0) / c); i <= i1; i++)
+      if (inlandAt(i, j)) {
+        const dx = inlandX(i, j) - x,
+          dy = inlandY(i, j) - y;
+        if (box ? Math.abs(dx) < r && Math.abs(dy) < r : Math.hypot(dx, dy) < r) return true;
+      }
   return false;
 }
 // 家を建ててよいか：陸の上で、内湖・川・急な斜面でなく、四隅が湖に出ず、敷地に川が通らない
@@ -190,15 +214,21 @@ function houseOk(hs) {
   hs.ground = houseM(x, y);
   return true;
 }
+const townRest = []; // 画質の上限（QUALITY.towns）を超えた、岸の帯の奥寄りの家。内陸の家と同じ軽い形で描く（21d-inland.js）：[x, y, 向き, 幅, 奥行き]
 if (TOWNS && TOWNS.n) {
   const R = rndFor("towns"),
     B = Uint8Array.from(atob(TOWNS.b), (ch) => ch.charCodeAt(0)),
     dv = new DataView(B.buffer),
     cap = QUALITY.towns;
-  for (let i = 0; i < TOWNS.n && houses.length < cap; i++) {
+  for (let i = 0; i < TOWNS.n; i++) {
     const o = i * 8,
       x = dv.getInt16(o, true) * 2,
-      y = dv.getInt16(o + 2, true) * 2,
+      y = dv.getInt16(o + 2, true) * 2;
+    if (houses.length >= cap) {
+      townRest.push([x, y, dv.getInt8(o + 6) / 40, B[o + 4], B[o + 5]]);
+      continue;
+    }
+    const
       sturdy = B[o + 7] === 1,
       north = (y - minY) / (maxY - minY) < 0.45,
       south = (y - minY) / (maxY - minY) > 0.75;
@@ -589,7 +619,8 @@ roofTex.wrapS = roofTex.wrapT = THREE.RepeatWrapping;
 roofTex.repeat.set(1.5, 1.5);
 roofTex.anisotropy = 8;
 G.roofTex = roofTex;
-if (typeof buildHouse === "function") buildHouse();
+buildHouse();
+skipRnd(2760);
 const wallM = new THREE.MeshLambertMaterial({ color: 0xffffff, map: wallTex }),
   roofM = new THREE.MeshLambertMaterial({ color: 0xffffff, map: roofTex, side: THREE.DoubleSide });
 const roofSnowU = { value: 0 };
@@ -612,7 +643,7 @@ outgoingLight+=(uLH*(.06+.1*pow(1.-dot(nv_,ev_),2.))+uLS*.05*pow(max(dot(nv_,nor
 #include <opaque_fragment>`,
     )
     .replace(
-      "#include <map_fragment>",
-      "#include <map_fragment>\ndiffuseColor.rgb=mix(diffuseColor.rgb,vec3(.93,.95,.97),uRS*smoothstep(-.2,.3,vUp));",
+      "#include <color_fragment>", // 瓦の色を掛けたあとに雪をのせる
+      "#include <color_fragment>\ndiffuseColor.rgb=mix(diffuseColor.rgb,vec3(.93,.95,.97),uRS*smoothstep(0.,.4,dot(vNormal,vViewPosition)<0.?-vUp:vUp));",
     );
 };

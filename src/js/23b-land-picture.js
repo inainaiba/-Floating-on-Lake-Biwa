@@ -112,11 +112,30 @@ vec3 c=vC*mix(texture2D(map,clamp(vU,0.,1.)).rgb,texture2D(map,vec2(.5)).rgb,mix
 if(vW>.01){float cl=nzF4(vP*.0045+vec2(3.1,1.7));c*=mix(1.,.88+.24*cl+.05*nzN(vP*.9),vW);}
 vec2 h=vec2(10.3,5.9)/uPx+1.-abs(vE);float a=clamp(min(h.x,h.y),0.,1.);gl_FragColor=vec4(sqrt(c)*a,a);}`,
   });
+  // 内陸の家並み（21d-inland.js）の足もと：庭や路地の、土と草の混じった色。家と同じ区画・同じ位置の値を使い、絵にかかる区画だけ描く
+  const yardM = mk({
+      vertexShader: "attribute vec3 aP;uniform vec4 uC;varying vec2 vU,vP;void main(){vU=position.xy;vP=aP.xz+position.xy*13.;gl_Position=vec4((vP-uC.xy)*uC.zw,0.,1.);}",
+      fragmentShader: `varying vec2 vU,vP;${GLSL_NOISE}
+void main(){float n=nzN(vP*.09),a=smoothstep(1.,.45,length(vU)+(n-.5)*.35)*.7;vec3 c=mix(vec3(.27,.255,.2),vec3(.17,.2,.115),smoothstep(.35,.65,nzN(vP*.22+3.)))*(.85+.3*n);gl_FragColor=vec4(sqrt(c)*a,a);}`,
+    }),
+    quad = new THREE.PlaneGeometry(2, 2),
+    yards = G.inland.list.map((o) => {
+      const q = new THREE.InstancedBufferGeometry();
+      q.index = quad.index;
+      q.setAttribute("position", quad.attributes.position);
+      q.setAttribute("aP", o.geometry.attributes.aP);
+      q.instanceCount = o.userData.r.length;
+      const m = new THREE.Mesh(q, yardM);
+      m.frustumCulled = false;
+      m.renderOrder = 0.5; // 田の上、道の下
+      m.userData.s = o.geometry.boundingSphere;
+      return m;
+    });
   const sc = new THREE.Scene(),
     cam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
   paddyI.frustumCulled = road.frustumCulled = false;
   road.renderOrder = 1; // 田の上に道
-  sc.add(paddyI, road);
+  sc.add(paddyI, road, ...yards);
   const N = { high: 1536, mid: 1024, low: 768 }[QUAL] || 1024,
     rt = (w, h, an) => new THREE.WebGLRenderTarget(w, h, { depthBuffer: false, generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter, anisotropy: an }),
     an = { high: 8, mid: 4, low: 2 }[QUAL] || 4,
@@ -139,6 +158,10 @@ vec2 h=vec2(10.3,5.9)/uPx+1.-abs(vE);float a=clamp(min(h.x,h.y),0.,1.);gl_FragCo
       ca = renderer.getClearAlpha();
     uC.value.set(x, y, 1 / rx, 1 / ry);
     uPx.value = (2 * rx) / l.t.width;
+    for (const m of yards) {
+      const s = m.userData.s;
+      m.visible = Math.abs(s.center.x - x) < rx + s.radius && Math.abs(s.center.z - y) < ry + s.radius;
+    }
     renderer.setRenderTarget(l.t);
     renderer.setClearColor(0, 0);
     renderer.clear();

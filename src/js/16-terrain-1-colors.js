@@ -83,8 +83,9 @@ wood*=1.-flt;
 float nrW=smoothstep(700.,120.,length(cameraPosition.xz-vXZ)); // 近い山ほど1：近くに立つ木の色に、山肌の明るさをそろえる
 // 樹冠の絵（CROWN：xy ふくらみの向き・z 高さ・w 木ごとの番号）を大きさを変えて2枚重ねる。遠くでは絵が自然にならされて、ちらつかない
 vec4 k1=texture2D(tCrown,vXZ*.0125),k2=uRf>.5?vec4(.5):texture2D(tCrown,mat2(.8,.6,-.6,.8)*vXZ*.0039+.31);
+float cg_=1.+1.6*smoothstep(.25,1.1,fwT)*(1.-smoothstep(3.,7.,fwT));k1=clamp((k1-vec4(.5,.5,.52,.5))*cg_+vec4(.5,.5,.52,.5),0.,1.);
 {// 林の種類：杉・ヒノキの植林は中腹から下にまとまって、尾根は広葉樹
-float sp=nzN(vXZ*.011)*.55+nzN(vXZ*.045+4.)*.45,ced=smoothstep(.47,.64,nzN(vXZ*.016+9.)*.65+nzN(vXZ*.06)*.35-ridg*.25+.04)*smoothstep(4.,20.,vH);
+float sp=nzN(vXZ*.011)*.55+nzN(vXZ*.045+4.)*.45,ced=smoothstep(.53,.57,nzN(vXZ*.016+9.)*.6+nzN(vXZ*.055)*.25+nzN(vXZ*.21+3.)*.15-ridg*.2+.05+(k1.w-.5)*.03)*smoothstep(4.,20.,vH);
 vec3 wc=mix(vec3(.105,.17,.065),vec3(.235,.315,.115),smoothstep(.2,.8,sp*.55+k1.w*.3+k2.w*.15));
 wc=mix(wc,vec3(.07,.125,.078)*(.85+.3*k1.w),ced*.8);
 wc=mix(wc,wc*vec3(1.4,1.45,1.)+vec3(.03,.04,.015),max(uSpr,0.)*.6*(1.-ced*.8)*smoothstep(uSpr*1.2+.05,uSpr*1.2-.15,clamp(vH/${(700 * S * VEX).toFixed(2)},0.,1.)-k1.w*.12)); // 新緑は麓から上へ

@@ -152,10 +152,20 @@ function treeFade(m, near, far) {
       }
     }
   }
+  // まわり（600m四方）の木立の数：少ない所ほど早めに消す。遠くの山に大きな木がぽつぽつ立つと、つくり物に見えるため
+  const dens = new Map(),
+    G2 = (x, y) => Math.floor(x / 200) * 4096 + Math.floor(y / 200);
+  for (const [x, y] of pts) dens.set(G2(x, y), (dens.get(G2(x, y)) || 0) + 1);
+  const sparse = (x, y) => {
+    let n = 0;
+    for (let u = -200; u <= 200; u += 200) for (let v = -200; v <= 200; v += 200) n += dens.get(G2(x + u, y + v)) || 0;
+    const t = Math.min(1, Math.max(0, (n / (MOBILE ? 20 : 45) - 0.55) / 0.45));
+    return 0.35 + 0.65 * t * t * (3 - 2 * t);
+  };
   for (const kd of ["cedar", "broad", "bamboo"]) {
     const sel = pts
       .filter((p) => (p[4] || (p[3] < 0.45 ? "cedar" : "broad")) === kd)
-      .map(([x, y, h, r, , low = 1]) => [x, y, landY(x, y) - 0.2, (1.1 + r * 1.6) * (kd === "cedar" ? 1.2 : 1) * low, r * 20]);
+      .map(([x, y, h, r, , low = 1]) => [x, y, landY(x, y) - 0.2, (1.1 + r * 1.6) * (kd === "cedar" ? 1.2 : 1) * low, r * 20, sparse(x, y)]);
     cardForest(
       kd,
       sel,

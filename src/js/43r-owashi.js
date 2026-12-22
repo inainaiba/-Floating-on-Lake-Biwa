@@ -13,7 +13,7 @@ if (LOOK.show.owashi) {
     white = new THREE.MeshLambertMaterial({ color: 0xece8de }),
     yellow = new THREE.MeshLambertMaterial({ color: 0xe0a830 }),
     pineB = new THREE.MeshLambertMaterial({ color: 0x5a4a3c, emissive: 0x16110c }),
-    pineL = new THREE.MeshLambertMaterial({ color: 0x45633b, emissive: 0x131c10 });
+    pineL = new THREE.MeshLambertMaterial({ color: 0x5e8050, ...TUFT_MAT });
   // 松：幹と、平たい葉の固まり。梢の横に張り出した枝にワシがとまる
   const pine = new THREE.Group();
   pine.position.set(PX * S, gy - 0.5, PY * S);
@@ -27,7 +27,7 @@ if (LOOK.show.owashi) {
       const y = 16 + k * 0.75,
         r = 2.3 - k * 0.15,
         a = k * 2.4,
-        p = new THREE.Mesh(new THREE.IcosahedronGeometry(1, 1), pineL);
+        p = new THREE.Mesh(tuftPad(8900 + k), pineL);
       p.position.set(Math.cos(a) * (1.4 - k * 0.1), y, Math.sin(a) * (1.4 - k * 0.1));
       p.scale.set(r, r * 0.62, r * 0.85);
       p.rotation.y = a;

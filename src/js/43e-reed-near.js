@@ -129,7 +129,7 @@ vec4 mvPosition=viewMatrix*wp;gl_Position=projectionMatrix*mvPosition;
 vec3 n_=normalize(mat3(mi_)*vec3(normal.x,normal.y*4.,normal.z)+1e-5),tv_=normalize(vec3(-tc_.x,0.,-tc_.z)+1e-5);
 if(aRd.x<.5||aRd.x>1.5)n_=normalize(tv_*.75+vec3(0.,.35+.3*hh,0.));else n_*=dot(n_,-tc_)<0.?-1.:1.;
 vec3 b_=aRd.x<.5?uCS:aRd.x<1.5?uCL:uCP;
-vRC=b_*aRd.z*lite(n_,.4)*(.45+.6*smoothstep(0.,.75,hh));
+vRC=b_*aRd.z*(lite(n_,.4)+lamp(wp.xyz))*(.45+.6*smoothstep(0.,.75,hh));
 // 葉と穂は、日を背にすると透けて明るい
 if(aRd.x>.5)vRC+=b_*uLS*pow(max(dot(normalize(tc_),uLD),0.),3.)*.32*hh;`,
           );

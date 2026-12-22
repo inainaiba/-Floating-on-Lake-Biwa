@@ -11,10 +11,11 @@
 - `data/relief.webp` … 山ひだの絵（65m間隔の高さと、200mの地形との差を灰色の1枚に。作り直しは `python3 tools/relief.py`）。公開の形では `docs/r-<hash>.webp` になり、作品が開いたあとに読み込まれて、尾根と谷の陰影になる（届かなくても、なめらかな山のまま動く）
 - `data/rivers.json` … 陸の川と池（国土地理院のベクトルタイルの水域から作成。作り直しは `python3 tools/rivers.py`）
 - `data/towns.json` … 湖岸の家並みと道（国土地理院のベクトルタイルの建物・道路から作成。作り直しは `python3 tools/towns.py`）
+- `data/inland.json` … 岸の帯より奥の家（岸から約10kmまで、約8万7千軒）。60mの升ごとに「家がある・ない」の1ビットだけを持つので、詰めて約19KB。作り直しは `python3 tools/inland.py`
 - `data/landuse.json` … 田・畑・森の地図記号（国土地理院のベクトルタイルから作成。作り直しは `python3 tools/landuse.py`）。田の区画の場所と、森の木の種類に使う
 - `data/depth.json` … 湖の深さ（国土地理院のベクトルタイルの等深線から作成。作り直しは `python3 tools/depth.py`）
 - `docs/index.html` … 組み立て後の公開用ファイル
-- `tools/` … データ準備（prep.py・dem.py・isles.py・near.py・relief.py・rivers.py・towns.py・landuse.py・shore.py・ports.py・rail.py・depth.py と、まとめて動かす data.py）と、Playwrightによる確認用の撮影スクリプト
+- `tools/` … データ準備（prep.py・dem.py・isles.py・near.py・relief.py・rivers.py・towns.py・inland.py・landuse.py・shore.py・ports.py・rail.py・depth.py と、まとめて動かす data.py）と、Playwrightによる確認用の撮影スクリプト
 
 ## ファイルの構成
 
@@ -28,9 +29,11 @@
   - `16-terrain-0-ground.js` … 山並みの高さ（`data/dem.json` の標高・岸近くの細かい地形 `nearAt`）　／　`16-terrain-1-colors.js` … 山肌の色のシェーダー `TERR_FS_*`（冬の朝夕、山が影に沈んでも山の上の雪が空の明かりを映して淡く浮かぶ「比良の暮雪」は `TERR_FS_BOSETSU`。強さは `LOOK.bosetsu`）　／　`16-terrain-2-mesh.js` … 地形の材質と網目（カメラのまわりの細かい網目 `G.nearPatch`）
   - `16-terrain-1b-relief.js` … 山ひだ（実際の尾根と谷）と樹冠の絵
   - `16-terrain-3-isles.js` … 島（島の高さ `isleH`）　／　`16-terrain-4-reeds.js` … ヨシ原と内湖
-  - `18-buildings-0-common.js`（材質・形の道具）・`-1-list-a.js`・`-2-list-b.js`（水上建築10種類の形）・`-3-build.js`（組み立て・色と灯り）
+  - `18-buildings-0-common.js`（材質・形の道具）・`-1-list-a.js`・`-2-list-b.js`（水上建築10種類の形。どれも平たく広い浮き台に、細い木や竹の骨組みと和紙を載せる。水上で安定するかは `tools/float.mjs` が重さと浮力から計算して確かめる）・`-3-build.js`（組み立て・色と、提灯のように夜の水面と岸を照らす灯り）
+  - `17-trees-0-bake.js` … 木の姿絵（広葉樹・松・杉・竹・柳を立体で組み、8方向から描いて1枚に）　／　`17-trees-1-cards.js` … 木の板と影　／　`17-trees-2-tufts.js` … 名所の松の葉の房　／　`26b-ridge-trees.js` … 山の稜線の木立
   - `20-villages-layout.js` … 集落の配置と**地面の高さの窓口** `groundH`（島・湖・陸を振り分ける）・`landY`（陸の地面）
   - `21b-building-kinds.js` … 集落の住宅以外の建物（実際の建物の面積と種類から：物置・工場や倉庫・鉄筋の建物・学校や病院など大きな鉄筋の建物）。住宅は古い家（瓦・板壁）と今の家（明るい外壁・スレート）
+  - `21d-inland.js` … 内陸の家並み（`data/inland.json`）。場所・向き・大きさ・色は升の番号から決め、1軒を三角形9枚で描く。遠いほど軒数を減らし、夜は窓が灯る
   - `21〜27` … 集落・田・湖岸の目印・鉄道と電車・港・森　／　`30-audio.js` … 音（波・風・船・汽笛と、場所ごとの音：電車の走る音、ミシガンの汽笛と外輪、港の索具、雷鳴）　／　`30c-voices.js` … 生き物の声（3〜7月の昼の森や竹やぶのウグイス、3〜6月の昼の畑の空のヒバリ、5〜7月の昼のヨシ原のオオヨシキリ、7〜8月の夕方の森のヒグラシ、9〜10月の夜の草むらの虫。地図記号の田・森とヨシ原から、岸に近いほど聞こえる）　／　`30d-rain.js` … 雨の音（雨の日、湖面を打つ細かな雨粒の音と遠い雨のざわめき。枝や軒から落ちるしずくの音 `rainDrip`）。雪の日は、雪が音を吸って、全体が少し静かに、高い音と響きが少しこもる（`30-audio.js`）　／　`31-ui.js` … 画面の部品
   - `32-photo.js` … 写真の撮影
   - `35〜43` … 鳥居・花火・ブイ・季節の出来事・海津・湖岸の石・島と沖島の集落・暮らしの気配・湖の詩情

@@ -38,6 +38,10 @@ if (window.__floating) {
 }
 // three.js は物を作るたびに名札（uuid）に Math.random を使う。読み込みの間の乱数（00-head.js）をずらして
 // 後の部品の配置（木など）が変わらないよう、後から足した物は noRnd の中で（本当の乱数で）作る
+// 前の作りが使っていた乱数の回数だけ空回しする（作りを変えても、あとの部品の配置が変わらない）
+const skipRnd = (n) => {
+  while (n-- > 0) Math.random();
+};
 const noRnd = (fn) => {
   const r = Math.random;
   Math.random = TRUE_RANDOM;
@@ -340,7 +344,7 @@ function chunkCenter(c) {
   return u.wc;
 }
 // 置き場所の記録（点検用）：景物ごとに位置（実寸の x, y）と、守るべき決まりを残す。
-// 決まり：water＝湖の上、land＝陸か島の上、shore＝岸の近く（約250m以内）。tools/audit.py が数を調べる
+// 決まり：water＝湖の上、land＝陸か島の上、shore＝岸の近く（約250m以内）、shallow＝浅い水か陸。tools/audit.py が数を調べる
 const PLACE_LOG = [];
 function placeLog(name, rule, pts) {
   if (window.__floating) PLACE_LOG.push({ name, rule, pts }); // 点検（?debug）のときだけ残す。ふだんは場所の一覧を抱えたままにしない

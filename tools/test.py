@@ -5,6 +5,7 @@
 - データの詰め方（tools/acpack.py）と読み戻し（src/js/00a-data.js）：詰め方ごとに、作ったでたらめなデータを詰めて戻し、元と同じか
   （CRC32 で照らし合わせる）。わざと壊したものは見つけられるか
 - 点が多角形の中かの判定（src/js/05-lake.js）：tools/test.mjs
+- 自分が乗る水上建築10種類が、浮いて安定するか（浮力・重心・風や人が寄ったときの傾き）：tools/float.mjs
 - シェーダーの角ばった区画：湖面や地面の色を、世界の座標を大きな区画（1区画 2 以上）に切った乱数で
   そのまま変えていないか。区画の境目がくっきりした直線になり、高い視点で三角形や平行四辺形の模様に見える
   （2026年11月、湖面の風の筋がこれで角ばっていた）。意図した区画（畑など）は /*区画OK：理由*/ を付ける
@@ -39,6 +40,8 @@ def main():
     g = bytes(max(0, min(255, int(120 + 60 * __import__('math').sin(i / 9) * __import__('math').cos(j / 7) + R.randint(-6, 6) + (40 if i > 40 else 0)))) for j in range(h) for i in range(w))
     D['g'] = node_('g', g, acpack.enc_g(g, w), w=w)
     # 岸近くの細かい地形（4ビット、32×32 の区画を3つ）
+    bm = bytes(R.choice([0, 0, 0, 255, R.randint(0, 255)]) for _ in range(12 * 40))
+    D['bm'] = node_('bm', bm, acpack.enc_bm(bm, 96), w=96)
     n4 = bytes(R.randint(0, 255) if R.random() < 0.3 else 0x77 for _ in range(3 * 512))
     D['n4'] = node_('n4', n4, acpack.enc_n4(n4, 32), bs=32)
     # 道の線
@@ -57,16 +60,6 @@ def main():
     # 家（並べ替えたもの）
     tw = b''.join(struct.pack('<hhBBbB', R.randint(-23000, 23000), R.randint(-23000, 23000), R.randint(4, 255), R.randint(4, 120), R.randint(-126, 126), R.randint(0, 1)) for _ in range(300))
     D['tw2'] = node_('tw2', tw, acpack.enc_tw2(tw))
-    # 家（種類が先。種類 2 は陸の奥の家：位置だけ）
-    tw3 = b''
-    for k in range(400):
-        x, y = R.randint(-23000, 23000), R.randint(-23000, 23000)
-        if k > 250:
-            x, y, w_, d_, r_ = acpack.tw3_inland(x, y)
-            tw3 += struct.pack('<hhBBbB', x, y, w_, d_, r_, 2)
-        else:
-            tw3 += struct.pack('<hhBBbB', x, y, R.randint(4, 255), R.randint(4, 120), R.randint(-126, 126), R.randint(0, 1))
-    D['tw3'] = node_('tw3', tw3, acpack.enc_tw3(tw3))
     # 地図記号（並べ替えたもの）
     pts = acpack.lu_order((R.randint(0, 4), R.randint(-2400, 2200), R.randint(-3300, 3300)) for _ in range(500))
     lu = b''.join(struct.pack('<Bhh', *q) for q in pts)
@@ -89,6 +82,10 @@ def main():
     print('壊したデータ：', len(D), '通りとも見つけた')
     res = subprocess.run(['node', str(r / 'tools/test.mjs')], capture_output=True, text=True)
     print(res.stdout.strip() or res.stderr.strip())
+    if res.returncode:
+        sys.exit(1)
+    res = subprocess.run(['node', str(r / 'tools/float.mjs')], capture_output=True, text=True)  # 水上建築が浮いて安定するか
+    print(res.stdout.strip().splitlines()[-1] if res.returncode == 0 else res.stdout.strip() or res.stderr.strip())
     if res.returncode:
         sys.exit(1)
     bc = blocky_cells()

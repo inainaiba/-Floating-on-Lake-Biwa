@@ -22,6 +22,7 @@ on:
       - "tools/datacheck.mjs"
       - "tools/test.py"
       - "tools/test.mjs"
+      - "tools/float.mjs"
   workflow_dispatch:
 
 concurrency:
