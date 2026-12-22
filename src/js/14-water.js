@@ -78,6 +78,7 @@ const waterU = {
   uSun: { value: new THREE.Vector3() },
   uSunC: { value: new THREE.Color() },
   uDepth: { value: depthTex },
+  ...NZ_U,
   uReedC: { value: new THREE.DataTexture(new Uint8Array(4), 1, 1) }, // ヨシ原の近さ（43e-reed-near.js が作る。水が澄んで見える）
   uBox: {
     value: new THREE.Vector4(minX * S, minY * S, (maxX - minX) * S + CELL * S, (maxY - minY) * S + CELL * S),

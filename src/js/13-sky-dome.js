@@ -7,6 +7,7 @@ const skyU = {
   uT: { value: 0 },
   uCloud: { value: 0.4 },
   uCu: { value: 0 },
+  ...NZ_U,
   uDark: { value: 0 },
   uMp: { value: 0.5 },
   uMoonL: { value: 1 },

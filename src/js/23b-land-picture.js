@@ -87,7 +87,7 @@ const LAND_PIC = (() => {
         transparent: true,
         premultipliedAlpha: true, // 抜けの分だけ薄めた色で重ねる
         ...o,
-        uniforms: { uC, uPx, ...o.uniforms },
+        uniforms: { uC, uPx, ...NZ_U, ...o.uniforms },
       }),
     road = new THREE.Mesh(
       g,

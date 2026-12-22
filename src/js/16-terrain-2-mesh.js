@@ -7,7 +7,7 @@ terrMat.onBeforeCompile = (sh) => {
   sh.uniforms.uHaze = { value: new THREE.Color(0x9fb4c8) };
   sh.uniforms.uLow = { value: 0 };
   sh.uniforms.uLT = LITE.uLT; // 薄明の霞（13b-lite.js）
-  Object.assign(sh.uniforms, REL_UNI, LAND_U); // 山ひだと樹冠の絵（16-terrain-1b-relief.js）・平地の道と田の絵（23b-land-picture.js）
+  Object.assign(sh.uniforms, NZ_U, REL_UNI, LAND_U); // 山ひだと樹冠の絵（16-terrain-1b-relief.js）・平地の道と田の絵（23b-land-picture.js）
   terrMat.userData.low = sh.uniforms.uLow;
   terrMat.userData.haze = sh.uniforms.uHaze;
   sh.uniforms.uSnow = { value: 0 };

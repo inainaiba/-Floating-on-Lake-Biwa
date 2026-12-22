@@ -5,7 +5,7 @@
 部品は番号順に1つのモジュールとしてつながる。後ろの部品で作る名前は、前の部品の「読み込み時に動く処理」からは使えない（関数の中や毎フレームの処理からは使える）。
 
 ## 00-head.js
-- 作る：`CHUNK`、`FRAME_HOOKS`、`G`、`GLSL_NOISE`、`LATE`、`LEAFTX`、`NEAR_TREE_MAT`、`OBJ_UP`、`PLACE_LOG`、`TRUE_RANDOM`、`chunkCenter`、`chunkOf`、`chunkify`、`mergeStatic`、`mkLeaf`、`noRnd`、`onFrame`、`placeLog`、`updTree`、`uploadTo`
+- 作る：`CHUNK`、`FRAME_HOOKS`、`G`、`GLSL_NOISE`、`LATE`、`LEAFTX`、`NEAR_TREE_MAT`、`NZ_U`、`OBJ_UP`、`PLACE_LOG`、`TRUE_RANDOM`、`chunkCenter`、`chunkOf`、`chunkify`、`mergeStatic`、`mkLeaf`、`noRnd`、`onFrame`、`placeLog`、`updTree`、`uploadTo`
 - 使う：
   - 01-settings.js（後ろの部品・要注意）：`S`
   - 20-villages-layout.js（後ろの部品・関数なので可）：`cvTex`
@@ -147,7 +147,7 @@
 ## 16-terrain-2-mesh.js
 - 作る：`FOREST_TINT`、`MIST_U`、`NEAR_U`、`SNOW`、`TERR_CELL`、`TERR_RF`、`landContours`、`terr`、`terrMat`
 - 使う：
-  - 00-head.js：`G`、`GLSL_NOISE`
+  - 00-head.js：`G`、`GLSL_NOISE`、`NZ_U`
   - 01-settings.js：`S`
   - 02-season.js：`SEASON`
   - 06-inner-lakes.js：`maxX`、`maxY`、`minX`、`minY`

@@ -102,11 +102,67 @@ function NEAR_TREE_MAT() {
   return new THREE.MeshLambertMaterial({ vertexColors: true, map: LEAFTX });
 }
 
-// シェーダーで共有する雑音の関数（空・水で使う）：nzH 乱数、nzN なめらかな雑音、nzF4/nzF5 重ね合わせ（4段・5段）
-const GLSL_NOISE = `float nzH(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5);}
-float nzN(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(nzH(i),nzH(i+vec2(1,0)),f.x),mix(nzH(i+vec2(0,1)),nzH(i+1.),f.x),f.y);}
-float nzF4(vec2 p){float s=0.,a=.5;for(int i=0;i<4;i++){s+=a*nzN(p);p*=2.03;a*=.5;}return s;}
-float nzF5(vec2 p){float s=0.,a=.5;for(int i=0;i<5;i++){s+=a*nzN(p);p*=2.03;a*=.5;}return s;}`;
+// シェーダーで共有する雑音の関数（空・水・山で使う）：nzH 乱数、nzN なめらかな雑音、nzF4/nzF5 重ね合わせ（4段・5段）。
+// どれも、起動のときに作る小さな絵を読むだけ（格子の四隅の乱数を毎回 sin で計算すると、空の描画の4割がこれだった）。使う材質の uniforms に NZ_U を入れること
+//  ・tNz（256×256。256ごとに繰り返す）：格子の四隅の乱数を、1点の RGBA にまとめた表。間のつなぎは計算するので、なめらかな所に段が出ない
+//  ・tNf（512×512）：重ね合わせの2段目から先をまとめて足した絵（赤＝5段目まで、緑＝4段目まで）。1段目は nzN で、2回の読み取りで済む
+const NZ_U = (() => {
+  const n = 256,
+    m = 512,
+    h = new Uint8Array(n * n),
+    d = new Uint8Array(n * n * 4),
+    F = new Uint8Array(m * m * 2);
+  for (let y = 0; y < n; y++)
+    for (let x = 0; x < n; x++) {
+      const v = Math.sin(x * 127.1 + y * 311.7) * 43758.5;
+      h[y * n + x] = Math.floor((v - Math.floor(v)) * 256);
+    }
+  for (let y = 0, k = 0; y < n; y++)
+    for (let x = 0; x < n; x++) {
+      const x1 = (x + 1) % n,
+        y1 = ((y + 1) % n) * n;
+      d[k++] = h[y * n + x];
+      d[k++] = h[y * n + x1];
+      d[k++] = h[y1 + x];
+      d[k++] = h[y1 + x1];
+    }
+  // 2段目は1枚に32升。段ごとに升を半分・強さを半分に。表の違う所を使い、段どうしが重なって見えないように
+  const sum = new Float32Array(m * m);
+  for (let k = 0, c = 32, amp = 0.5; k < 4; k++, c *= 2, amp /= 2) {
+    const px = m / c,
+      o = 37 * (k + 1),
+      w = [...Array(px)].map((_, i) => ((i + 0.5) / px) ** 2 * (3 - (2 * (i + 0.5)) / px));
+    for (let j = 0; j < c; j++)
+      for (let i = 0; i < c; i++) {
+        const a = (j + o) * n + o,
+          b = (((j + 1) % c) + o) * n + o,
+          i1 = (i + 1) % c,
+          A = h[(a + i) % (n * n)] * amp,
+          B = h[(a + i1) % (n * n)] * amp - A,
+          C = h[(b + i) % (n * n)] * amp,
+          D = h[(b + i1) % (n * n)] * amp - C;
+        for (let y = 0; y < px; y++) {
+          const p = A + (C - A) * w[y],
+            q = B + (D - B) * w[y];
+          for (let x = 0, t = (j * px + y) * m + i * px; x < px; x++) sum[t + x] += p + q * w[x];
+        }
+      }
+    if (k > 1) for (let i = 0, g = k > 2 ? 1 / 0.9375 : 1 / 0.875; i < m * m; i++) F[i * 2 + 3 - k] = sum[i] * g + 0.5;
+  }
+  const tex = (a, s, f, l) => {
+    const t = new THREE.DataTexture(a, s, s, f);
+    t.wrapS = t.wrapT = THREE.RepeatWrapping;
+    t.minFilter = t.magFilter = l;
+    t.needsUpdate = true;
+    return { value: t };
+  };
+  return { tNz: tex(d, n, THREE.RGBAFormat, THREE.NearestFilter), tNf: tex(F, m, THREE.RGFormat, THREE.LinearFilter) };
+})();
+const GLSL_NOISE = `uniform sampler2D tNz,tNf;
+float nzH(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5);}
+float nzN(vec2 p){vec2 i=floor(p),f=p-i;f*=f*(3.-2.*f);vec4 t=textureLod(tNz,(i+.5)*.00390625,0.);t.xy=mix(t.xz,t.yw,f.x);return mix(t.x,t.y,f.y);}
+float nzF4(vec2 p){return .5*nzN(p)+.4375*textureLod(tNf,p*.0634375,0.).g;}
+float nzF5(vec2 p){return .5*nzN(p)+.46875*textureLod(tNf,p*.0634375,0.).r;}`;
 
 // 動かない部品の束ね：グループの中の普通のメッシュを、同じ材質ごとに1つのメッシュへまとめる。
 // 見た目は変えずに描画の回数を減らす（沖島の家並み・水上建築のように細かい部品の多いもの）。
