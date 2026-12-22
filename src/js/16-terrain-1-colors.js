@@ -1,4 +1,12 @@
 // ---------- 山肌の色のシェーダー（TERR_FS_*）：地形の材質（16-terrain-2-mesh.js）に差し込む。処理の順に、傾き→岩肌→浜→森→紅葉→冬→季節のむら→霞→夜
+// 平地の絵（道と田。23b-land-picture.js）：家のまわりの細かい絵・その外・湖全体の3枚を、縁でつないで読む。a は塗ってある濃さ
+const LAND_U = { tLd0: { value: null }, tLd1: { value: null }, tLd2: { value: null }, uLd0: { value: new THREE.Vector4() }, uLd1: { value: new THREE.Vector4() }, uLd2: { value: new THREE.Vector4() } };
+const LAND_GLSL = `uniform sampler2D tLd0,tLd1,tLd2;uniform vec4 uLd0,uLd1,uLd2;
+vec4 landPic(vec2 p){vec2 a=(p-uLd0.xy)*uLd0.zw,b=(p-uLd1.xy)*uLd1.zw,c=(p-uLd2.xy)*uLd2.zw;
+vec4 v=texture2D(tLd2,c+.5);
+v=mix(v,texture2D(tLd1,b+.5),smoothstep(.49,.42,max(abs(b.x),abs(b.y))));
+return mix(v,texture2D(tLd0,a+.5),smoothstep(.49,.42,max(abs(a.x),abs(a.y))));}
+`;
 // 傾きによる明暗
 const TERR_FS_SLOPE = `// カメラのまわりの細かい網目（nearPatch）がある所では、粗い地形は下に沈めて描く（vNear：0 粗い地形・1 細かい網目・2 島）
 // （粗い地形は頂点の計算で網目の下へ沈めてあるので、ここでは切り抜かない）
@@ -100,7 +108,9 @@ diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*vec3(.86,.95,1.02),land_*
 // 冬枯れと雪
 const TERR_FS_WINTER = `// 冬枯れと雪
 diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*vec3(1.05,.92,.75),uWin);
-diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.9,.92,.94)*(.85+.15*mic),uSL*(1.-smoothstep(.55,.9,slope))*smoothstep(.3,1.2,vH));
+// 道と田（映り込みでは省く）。雪の日は、この上に雪が積もる
+float ldA=0.;if(uRf<.5){vec4 lp=landPic(vXZ);ldA=lp.a;if(lp.a>.01){vec3 lc=lp.rgb/lp.a;diffuseColor.rgb=mix(diffuseColor.rgb,lc*lc,lp.a);TN=normalize(mix(TN,vec3(0.,1.,0.),lp.a*.8*smoothstep(.9,.98,wn.y)));}}
+diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.9,.92,.94)*(.85+.15*mic),uSL*(1.-.15*ldA)*(1.-smoothstep(.55,.9,slope))*smoothstep(.3,1.2,vH));
 float snw_=uSnow*smoothstep(${(600 * S * VEX).toFixed(2)},${(800 * S * VEX).toFixed(2)},vH+(k1.w*.4+k2.w*.3+nzN(vXZ*.03+2.)*.3-.5+rocc*.25)*${(220 * S * VEX).toFixed(2)});
 diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.93,.94,.96)*(.8+.2*k1.z),snw_*(.72+.28*k1.z)); // 木の間から、木の影がのぞく
 `;
@@ -119,7 +129,7 @@ const TERR_FS_HAZE = `// 遠くの霞、雲の影、朝夕の山の縁の光
 float hz=1.-exp(-dc_/${glf(LOOK.hazeDist)});
 hz*=(.55+.45*smoothstep(5.,160.,vH));
 {float cs=smoothstep(.35,.8,.5+.5*sin((vXZ.x+uCT*2.6)*.0045+sin(vXZ.y*.0031)*2.)*sin((vXZ.y+uCT*1.3)*.0038+sin(vXZ.x*.0027)*1.7));
-diffuseColor.rgb*=(1.-cs*${glf(LOOK.cloudShadowLand)}*uCSh*clamp(uSunT.y*3.,0.,1.))*(1.+(1.-cs)*${glf(LOOK.sunlitBoost)}*uCSh*clamp(uSunT.y*3.,0.,1.));
+diffuseColor.rgb*=(1.-cs*${glf(LOOK.cloudShadowLand)}*(1.-.45*ldA)*uCSh*clamp(uSunT.y*3.,0.,1.))*(1.+(1.-cs)*${glf(LOOK.sunlitBoost)}*uCSh*clamp(uSunT.y*3.,0.,1.));
 float low=smoothstep(.22,.02,uSunT.y)*smoothstep(-.1,.02,uSunT.y);
 vec2 sd2=normalize(uSunT.xz+1e-4);
 float face=pow(max(dot(normalize(nrm.xz+1e-4),sd2),0.),2.)*smoothstep(.05,.5,1.-nrm.y);

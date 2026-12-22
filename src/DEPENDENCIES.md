@@ -133,7 +133,7 @@
   - 12-renderer.js：`QUALITY`
 
 ## 16-terrain-1-colors.js
-- 作る：`TERR_FS_BOSETSU`、`TERR_FS_FOREST`、`TERR_FS_HAZE`、`TERR_FS_LIT`、`TERR_FS_NIGHT`、`TERR_FS_ROCK`、`TERR_FS_SEASON`、`TERR_FS_SHORE`、`TERR_FS_SLOPE`、`TERR_FS_WINTER`
+- 作る：`LAND_GLSL`、`LAND_U`、`TERR_FS_BOSETSU`、`TERR_FS_FOREST`、`TERR_FS_HAZE`、`TERR_FS_LIT`、`TERR_FS_NIGHT`、`TERR_FS_ROCK`、`TERR_FS_SEASON`、`TERR_FS_SHORE`、`TERR_FS_SLOPE`、`TERR_FS_WINTER`
 
 ## 16-terrain-1b-relief.js
 - 作る：`RELIEF_LOAD`、`REL_AMP`、`REL_STEP`、`REL_UNI`、`bakeRelief`
@@ -154,7 +154,7 @@
   - 12-renderer.js：`QUALITY`、`scene`
   - 13b-lite.js：`LITE`
   - 16-terrain-0-ground.js：`NEAR`、`TH`、`TW`、`VEX`、`nearAt`、`nearBlk`、`tdx`、`tdy`、`terrColor`、`terrGeo`、`terrGrid`、`terrH`、`terrHD`、`tx0`、`ty0`
-  - 16-terrain-1-colors.js：`TERR_FS_BOSETSU`、`TERR_FS_LIT`、`TERR_FS_NIGHT`
+  - 16-terrain-1-colors.js：`LAND_GLSL`、`LAND_U`、`TERR_FS_BOSETSU`、`TERR_FS_LIT`、`TERR_FS_NIGHT`
   - 16-terrain-1b-relief.js：`REL_UNI`
 
 ## 16-terrain-2b-fit.js
@@ -325,12 +325,10 @@
 - 作る：`wGd`、`wUp`、`winGeo`、`winU`、`windows`、`wp`
 - 使う：
   - 01-settings.js：`S`
-  - 06-inner-lakes.js：`inLake`、`inRiver`
-  - 07-depth.js：`distShore`
   - 12-renderer.js：`scene`
   - 16-terrain-0-ground.js：`VEX`
   - 16-terrain-2b-fit.js：`fitGround`、`gdy`
-  - 20-villages-layout.js：`houses`、`landY`、`roads`、`streets`
+  - 20-villages-layout.js：`houses`
 
 ## 22b-town-glow.js
 - 作る：（なし）
@@ -354,9 +352,8 @@
   - 29-controls.js（後ろの部品・要注意）：`isFar`
 
 ## 23-paddies.js
-- 作る：`PADDY`、`ghI`、`paddyI`、`paddyM`、`paddySeason`、`paddyWet`
+- 作る：`PADDY`、`PADDY_TEX`、`ghI`、`paddyI`、`paddySeason`、`paddyWet`
 - 使う：
-  - 00-head.js：`GLSL_NOISE`
   - 01-settings.js：`S`
   - 02-season.js：`SEASON`
   - 10-start.js：`rnd`
@@ -364,6 +361,22 @@
   - 16-terrain-0-ground.js：`vnoise`
   - 16-terrain-2b-fit.js：`fitGround`
   - 20-villages-layout.js：`bHash`、`cvTex`、`landY`、`paddies`
+  - 23b-land-picture.js（後ろの部品・要注意）：`LAND_PIC`
+
+## 23b-land-picture.js
+- 作る：`LAND_PIC`
+- 使う：
+  - 00-head.js：`onFrame`
+  - 01-settings.js：`S`
+  - 06-inner-lakes.js：`inLake`、`inRiver`
+  - 07-depth.js：`distShore`
+  - 11-state.js：`camX`、`camZ`
+  - 12-renderer.js：`QUAL`、`renderer`
+  - 16-terrain-1-colors.js：`LAND_U`
+  - 20-villages-layout.js：`paddies`、`roads`、`streets`
+  - 23-paddies.js：`PADDY_TEX`、`paddyI`
+  - 29-controls.js（後ろの部品・要注意）：`dist`
+  - 31-ui.js（後ろの部品・要注意）：`hex`
 
 ## 24-shore-landmarks.js
 - 作る：`brk`、`railLine`、`shoreTrees`、`treeI`、`treeM`、`treeSeason`
