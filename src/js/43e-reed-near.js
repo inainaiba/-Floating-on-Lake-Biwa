@@ -33,13 +33,14 @@
     sway = (m) => {
       m.onBeforeCompile = (sh) => {
         sh.uniforms.uT = reedU.uT;
+        sh.uniforms.uFish = reedU.uFish;
         sh.uniforms.uW = reedU.uW;
         sh.vertexShader = sh.vertexShader
-          .replace("#include <common>", "#include <common>\nuniform float uT;uniform vec2 uW;")
+          .replace("#include <common>", "#include <common>\n" + FISH_SHAKE + "uniform float uT;uniform vec2 uW;")
           .replace(
             "#include <project_vertex>",
             // 板のヨシと同じなびき方（高い所ほど大きく、風の帯で大きく揺れる）
-            "vec4 wp=modelMatrix*instanceMatrix*vec4(transformed,1.);float hh=clamp(transformed.y,0.,1.1);vec2 wd_=normalize(uW+1e-4);float gb=smoothstep(.45,1.,sin(dot(wp.xz,wd_)*.045-uT*1.25+sin(wp.x*.013+wp.z*.011)*2.));float sw=(.35+.65*sin(uT*1.6+wp.x*.35+wp.z*.27)+gb*1.4)*hh*hh;wp.xz+=uW*sw*1.3;vec4 mvPosition=viewMatrix*wp;gl_Position=projectionMatrix*mvPosition;",
+            "vec4 wp=modelMatrix*instanceMatrix*vec4(transformed,1.);float hh=clamp(transformed.y,0.,1.1);vec2 wd_=normalize(uW+1e-4);float gb=smoothstep(.45,1.,sin(dot(wp.xz,wd_)*.045-uT*1.25+sin(wp.x*.013+wp.z*.011)*2.));float sw=(.35+.65*sin(uT*1.6+wp.x*.35+wp.z*.27)+gb*1.4)*hh*hh;wp.xz+=uW*sw*1.3+fishShake(wp.xz,uT)*hh;vec4 mvPosition=viewMatrix*wp;gl_Position=projectionMatrix*mvPosition;",
           );
       };
       return m;

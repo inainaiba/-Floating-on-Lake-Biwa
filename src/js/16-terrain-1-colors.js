@@ -51,14 +51,17 @@ diffuseColor.rgb=mix(diffuseColor.rgb,bc,beach*.88);
 pf=pf*pf*(3.-2.*pf);
 float ha=fract(sin(dot(pi,vec2(17.1,31.7)))*4375.5),hb=fract(sin(dot(pi+vec2(1,0),vec2(17.1,31.7)))*4375.5),hc=fract(sin(dot(pi+vec2(0,1),vec2(17.1,31.7)))*4375.5),hd=fract(sin(dot(pi+1.,vec2(17.1,31.7)))*4375.5);
 float pn=mix(mix(ha,hb,pf.x),mix(hc,hd,pf.x),pf.y);
-float pn2=fract(sin(dot(floor(vXZ*.2/*区画OK：畑の区画ごとの色*/),vec2(7.3,11.9)))*1531.7);
+float flt=0.,pn2=fract(sin(dot(floor(vXZ*.2/*区画OK：畑の区画ごとの色*/),vec2(7.3,11.9)))*1531.7);
 vec3 low=mix(vec3(.36,.45,.25),vec3(.5,.47,.32),pn);
 // 平地の畑の区画：升目をゆがめて大きさをばらつかせ、境の線は淡く、遠くでは消す。浜のすぐ後ろ（松林や公園の地面）には付けない（敷石の方眼に見えたため）
 {vec2 fq=vXZ*.25+vec2(nzN(vXZ*.021),nzN(vXZ*.021+5.3))*2.2;
 float fsh=smoothstep(.95,1.6,vH)*(1.-smoothstep(.12,.4,fwT*.25)); // 浜のすぐ後ろと、遠くでは升目を出さない
 float fl=mix(1.,step(.08,fract(fq.x))*step(.08,fract(fq.y)),fsh);
 vec3 fc=mix(low,low*vec3(1.08,1.04,.9),step(.5,fract(sin(dot(floor(fq),vec2(3.3,7.7)))*91.))*fsh);
-diffuseColor.rgb=mix(diffuseColor.rgb,mix(fc*.9,fc,fl)*(.9+pn2*.2),(1.-smoothstep(1.,6.,vH))*.75);
+// 平らな低地（湖のまわりの平野）は、少し高い所まで田や畑の土の色に。もとの暗い緑のままだと、田のすき間が黒い穴に見える
+flt=smoothstep(.06,.02,length(wn.xz))*smoothstep(60.,25.,vH);
+diffuseColor.rgb=mix(diffuseColor.rgb,mix(fc*.9,fc,fl)*(.9+pn2*.2),max((1.-smoothstep(1.,6.,vH))*.75,flt*.8));
+diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.21,.3,.075)*(.85+.3*pn),flt*.9*smoothstep(.95,1.3,vH+.25)); // 田のあいだの草地
 }diffuseColor.rgb*=.95+pn*.1;
 vec2 cq=vXZ*.45,ci=floor(cq),cf=fract(cq);
 cf=cf*cf*(3.-2.*cf);
@@ -69,6 +72,8 @@ cn=mix(cn,.5,smoothstep(.25,.7,fwT*.45));
 // 森（杉林・樹冠・新緑と深緑）
 const TERR_FS_FOREST = `// 森
 float wood=smoothstep(1.2,3.,vH)*(1.-smoothstep(.75,.95,slope));
+wood*=1.-flt;
+float nrW=smoothstep(700.,120.,length(cameraPosition.xz-vXZ)); // 近い山ほど1：近くに立つ木の色に、山肌の明るさをそろえる
 vec2 c2q=vXZ*1.3,c2i=floor(c2q),c2f=fract(c2q);
 c2f=c2f*c2f*(3.-2.*c2f);
 float h2a=fract(sin(dot(c2i,vec2(9.1,3.7)))*517.3),h2b=fract(sin(dot(c2i+vec2(1,0),vec2(9.1,3.7)))*517.3),h2c=fract(sin(dot(c2i+vec2(0,1),vec2(9.1,3.7)))*517.3),h2d=fract(sin(dot(c2i+1.,vec2(9.1,3.7)))*517.3);
@@ -85,6 +90,7 @@ float lit=dot(normalize(vec3(cf.x,.6,cf.y)),normalize(vec3(.5,.7,.35)));
 wc*=.82+.32*cr*(.6+.4*lit)*smoothstep(160.,20.,length(cameraPosition.xz-vXZ))+.08*(1.-smoothstep(160.,20.,length(cameraPosition.xz-vXZ)));
 }wc=mix(wc,wc*vec3(1.3,1.38,1.)+vec3(.035,.045,.02),max(uSpr,0.)*.55*smoothstep(uSpr*1.2+.05,uSpr*1.2-.15,clamp(vH/${(700 * S * VEX).toFixed(2)},0.,1.)));
 wc*=1.+min(uSpr,0.)*.18;
+wc*=1.+nrW*(.45+.5*(cn2-.5));
 diffuseColor.rgb=mix(diffuseColor.rgb,wc,wood*.95);
 diffuseColor.rgb*=1.+.25*wood*(dot(nrmE,normalize(vec3(.55,.6,.4)))-.45);
 // 中景・遠景の樹冠：木の塊のふくらみ。日の当たる側を明るく、反対を暗く（細かすぎて ちらつく距離では消す）
@@ -105,7 +111,7 @@ diffuseColor.rgb*=1.-.75*rocc+.08*rmt;
 {float cvv=clamp(vCv,-1.,1.),land_=smoothstep(3.,14.,vH);
 diffuseColor.rgb*=1.+land_*(cvv>0.?cvv*.22:cvv*.3);
 diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*vec3(1.06,1.03,.9),land_*max(cvv,0.)*.5);
-diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*vec3(.86,.95,1.02),land_*max(-cvv,0.)*.6);}diffuseColor.rgb*=1.-wood*.28*(1.-uSnow*.5*(1.-uSnow*smoothstep(90.,120.,vH)));
+diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*vec3(.86,.95,1.02),land_*max(-cvv,0.)*.6);}diffuseColor.rgb*=1.-wood*(.28-.2*nrW)*(1.-uSnow*.5*(1.-uSnow*smoothstep(90.,120.,vH)));
 `;
 // 紅葉
 const TERR_FS_AUTUMN = `// 紅葉
@@ -128,7 +134,9 @@ diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.93,.94,.96),snw_);
 // 山肌の季節のむら（控えめに）：4月は斜面に点々と山桜の淡い桃色、5〜6月は新緑の明るい黄緑の濃淡、
 // 12〜2月は中腹から上に薄く雪がまだらに残る（山頂の雪とは別に）
 const TERR_FS_SEASON = `{float lnd=smoothstep(30.,90.,vH)*(1.-smoothstep(${(900 * S * VEX).toFixed(2)},${(1100 * S * VEX).toFixed(2)},vH));
- if(uSea.x>0.){float sk=smoothstep(.72,.86,nzN(vXZ*.09))*smoothstep(.4,.6,nzN(vXZ*.011+5.1));diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.93,.82,.84),sk*lnd*uSea.x*.55);}
+ if(uSea.x>0.){vec2 rq=vec2(vXZ.x*.8-vXZ.y*.6,vXZ.x*.6+vXZ.y*.8);float sk=smoothstep(.48,.85,nzN(vXZ*.05)*.45+nzN(rq*.021+9.1)*.3+nzN(rq*.13)*.25*(1.-smoothstep(.3,.8,fwT*.13))+.125*smoothstep(.3,.8,fwT*.13))*smoothstep(.35,.65,nzN(rq*.009+5.1));
+  // 白い点ではなく、林の中の淡い桃色のかたまり（大きさの違うむらを重ねて縁をやわらかく、暗い所の明暗も残す）
+  diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*.4+vec3(.52,.36,.41),sk*lnd*uSea.x*${glf(LOOK.sakuraHill)});}
  if(uSea.y>0.){float sh=nzN(vXZ*.018+2.3)*.65+nzN(vXZ*.07)*.35;diffuseColor.rgb*=mix(vec3(1.),mix(vec3(1.12,1.16,.92),vec3(.92,.98,.9),sh),lnd*uSea.y*.5);}
  if(uSea.z>0.){float dz=smoothstep(.55,.75,nzN(vXZ*.03+9.)*.6+nzN(vXZ*.12)*.4)*smoothstep(${(300 * S * VEX).toFixed(2)},${(550 * S * VEX).toFixed(2)},vH);diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.88,.9,.93),dz*uSea.z*.45);}
 }`;
@@ -146,7 +154,7 @@ diffuseColor.rgb+=vec3(1.,.55,.3)*face*low*smoothstep(40.,180.,vH)*.35;
 diffuseColor.rgb=mix(diffuseColor.rgb,mix(uHaze*1.1,uHaze*vec3(.5,.56,.68),smoothstep(${glf(LOOK.farDarkFrom)},${glf(LOOK.farDarkTo)},dc_)),clamp(hz,0.,1.)*${glf(LOOK.hazeAmount)});
 diffuseColor.rgb*=1.+.12*hz;
 // 空気の層：谷や山すそ（低い所）ほど霞がたまり、尾根が一枚ずつ浮かぶ。朝の霧の日は濃く
-{float vf=(1.-smoothstep(8.,90.,vH))*smoothstep(40.,350.,dc_)*(.06+.16*uMist);diffuseColor.rgb=mix(diffuseColor.rgb,uHaze*1.18,clamp(vf,0.,1.));}
+{float vf=(1.-smoothstep(8.,90.,vH))*smoothstep(40.,350.,dc_)*(.06+.16*uMist)*(1.-.7*flt);diffuseColor.rgb=mix(diffuseColor.rgb,uHaze*1.18,clamp(vf,0.,1.));}
 }`;
 // 夜の山並み（霧をかけた後の色に重ねる。夜は光が弱く、色を変えても暗さに埋もれるため）：
 // 月に向いた斜面に青白い光の縁、遠い稜線ほど夜空の地平の色に近づけて、重なる山を見分けられるように

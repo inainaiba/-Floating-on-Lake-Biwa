@@ -184,9 +184,9 @@ townNear(walls, walls2, roofs, roofs2, skirt);
     {
       const wc =
         h.roof < 0.22
-          ? 0x3a322b
+          ? 0x65584c
           : h.roof < 0.3
-            ? 0x6a5a48
+            ? 0x7e6d59
             : h.roof < 0.42
               ? 0xece6da
               : h.roof < 0.7
@@ -220,7 +220,7 @@ townNear(walls, walls2, roofs, roofs2, skirt);
             ? MODERN_ROOF[Math.floor(h.roof * 53) % MODERN_ROOF.length]
             : h.north
             ? h.roof < 0.85
-              ? [0x2c2f34, 0x35383d, 0x3f4247][Math.floor(h.roof * 3.5) % 3]
+              ? [0x50545a, 0x5a5e65, 0x64686e][Math.floor(h.roof * 3.5) % 3]
               : 0x6b4a3a
             : h.south
               ? ROOF_COLS[Math.floor(h.roof * 8) % 8]
