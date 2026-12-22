@@ -101,6 +101,11 @@
   - 00-head.js：`G`
   - 12-renderer.js：`QUALITY`、`scene`
 
+## 13b-lite.js
+- 作る：`LITE`、`LITE_GLSL`、`liteUp`
+- 使う：
+  - 13-sky-dome.js：`hemi`、`sun`
+
 ## 14-water.js
 - 作る：`BREATH_SPEED`、`NW`、`W_FS_COLOR`、`W_FS_FINISH`、`W_FS_FOAM`、`W_FS_HEAD`、`W_FS_HOUSE`、`W_FS_LIGHT`、`W_FS_MIRROR`、`W_FS_NORMAL`、`W_FS_REFLECT`、`depthTex`、`dtex`、`setWaves`、`trailBound`、`water`、`waterGeom`、`waterRipples`、`waterU`、`waveH`、`waveTop`、`waves`
 - 使う：
@@ -147,6 +152,7 @@
   - 02-season.js：`SEASON`
   - 06-inner-lakes.js：`maxX`、`maxY`、`minX`、`minY`
   - 12-renderer.js：`QUALITY`、`scene`
+  - 13b-lite.js：`LITE`
   - 16-terrain-0-ground.js：`NEAR`、`TH`、`TW`、`VEX`、`nearAt`、`nearBlk`、`tdx`、`tdy`、`terrColor`、`terrGeo`、`terrGrid`、`terrH`、`terrHD`、`tx0`、`ty0`
   - 16-terrain-1-colors.js：`TERR_FS_BOSETSU`、`TERR_FS_LIT`、`TERR_FS_NIGHT`
   - 16-terrain-1b-relief.js：`REL_UNI`
@@ -185,6 +191,7 @@
   - 07-depth.js：`depth`
   - 10-start.js：`rnd`、`rndFor`
   - 12-renderer.js：`QUALITY`、`scene`
+  - 13b-lite.js：`LITE`、`LITE_GLSL`
   - 14-water.js：`water`
   - 16-terrain-0-ground.js：`vnoise`
   - 16-terrain-2-mesh.js：`NEAR_U`
@@ -199,6 +206,7 @@
   - 06-inner-lakes.js：`inRiver`
   - 10-start.js：`rnd`
   - 12-renderer.js：`scene`
+  - 13b-lite.js：`LITE`、`LITE_GLSL`
   - 16-terrain-2b-fit.js：`fitGround`、`gdy`
   - 16-terrain-4-reeds.js：`reedU`
 
@@ -1301,7 +1309,7 @@
   - 31-ui.js：`restBtn`
 
 ## 49-frame-sky-light.js
-- 作る：`KC`、`KC_`、`NIGHT_TINT`、`OTSU_C`、`TC`、`TV`、`updateSkyLight`
+- 作る：`KC`、`KC_`、`OTSU_C`、`TC`、`TV`、`updateSkyLight`
 - 使う：
   - 00-head.js：`G`
   - 01-settings.js：`LAKE`、`RM`、`S`
@@ -1312,6 +1320,7 @@
   - 09-wind.js：`flow`
   - 12-renderer.js：`camera`、`renderer`、`scene`
   - 13-sky-dome.js：`hemi`、`skyDome`、`skyU`、`sun`
+  - 13b-lite.js：`LITE`、`liteUp`
   - 14-water.js：`setWaves`、`water`、`waterU`、`waves`
   - 16-terrain-2-mesh.js：`FOREST_TINT`、`SNOW`、`terrMat`
   - 16-terrain-4-reeds.js：`REED_CUT`、`REED_MONTH`、`REED_TEX`、`innerReeds`、`reedU`、`reeds`

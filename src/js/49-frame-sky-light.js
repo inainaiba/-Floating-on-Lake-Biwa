@@ -11,8 +11,7 @@ G.resetSky = () => {
 const KC_ = new Map(),
   KC = (hex) => KC_.get(hex) || (KC_.set(hex, new THREE.Color(hex)), KC_.get(hex)), // 決まった色（読むだけ）
   TC = Array.from({ length: 8 }, () => new THREE.Color()),
-  TV = Array.from({ length: 6 }, () => new THREE.Vector3()),
-  NIGHT_TINT = new THREE.Color(0.8, 0.88, 1.1);
+  TV = Array.from({ length: 6 }, () => new THREE.Vector3());
 const OTSU_C = ll(135.8884, 35.0062); // 大津の町の中心（街明かりで天の川が薄れる）
 function updateSkyLight(dt, t, c, W) {
   // 波・空・光
@@ -232,19 +231,8 @@ function updateSkyLight(dt, t, c, W) {
     reedU.uT.value = t;
     reedU.uSunD.value.copy(sunDirSky); // 木の板の明暗に使う日の向き
     {
-      const br = (0.07 + 0.61 * Math.min(1, day * 2.5)) * (1 - wxNow.gray * 0.25) + fl;
-      {
-        const st = TC[5].set(FOREST_TINT[c.month]);
-        for (const m of G.cards || []) {
-          m.color.setScalar(br * 1.05);
-          if (m.userData.kind !== "cedar" && m.userData.kind !== "pine") m.color.multiply(st);
-          else if (SNOW[c.month] > 0.6) m.color.lerp(TC[6].setRGB(br, br, br * 1.05), 0.25);
-        }
-      }
-      for (const r of [reeds, innerReeds, ...(G.reedExtra || [])]) {
-        r.material.color.setScalar(br);
-        if (day < 0.05) r.material.color.multiply(NIGHT_TINT);
-      }
+      // 明るさは共通の光（13b-lite.js）が決める。ここでは季節の色だけ
+      for (const m of G.cards || []) if (m.userData.kind !== "cedar" && m.userData.kind !== "pine") m.color.set(FOREST_TINT[c.month]);
     }
     reedU.uW.value.set(W.x * 0.09, W.y * 0.09);
   }
@@ -280,6 +268,17 @@ function updateSkyLight(dt, t, c, W) {
   hemi.color.set(day < 0.1 ? 0x8a9ac8 : 0xb9d3f2); // 晴れた日の影は空の青を映す
   if (day < 0.1) hemi.color.lerp(KC(0x6a6e78), 1 - G.moonLit); // 月のない夜は青みのない暗さ
   if (day < 0.05) sun.color.setRGB(0.7, 0.78, 1);
+  {
+    // 薄明：日が沈む前後は、空の明るさが陰にも回る（山や岸が真っ黒な切り絵にならないよう）。空の色も少しうつす
+    const sy = AS.sun.y,
+      up = Math.min(1, Math.max(0, (sy + 0.16) / 0.13)),
+      dn = Math.min(1, Math.max(0, (0.24 - sy) / 0.18)),
+      tw = up * up * (3 - 2 * up) * dn * dn * (3 - 2 * dn) * (1 - wxNow.gray * 0.5);
+    hemi.intensity += LOOK.shadeDusk * tw;
+    hemi.color.lerp(skyU.uHor.value, 0.3 * tw);
+    LITE.uLT.value = LOOK.hazeDusk * tw;
+  }
+  liteUp(); // 木とヨシの板にも、同じ光を（13b-lite.js）
   waterU.uSunC.value.copy(sun.color).multiplyScalar((day > 0 ? 0.9 : 0.35) * (1 - wxNow.gray));
   if (terrMat.userData.haze)
     terrMat.userData.haze.value

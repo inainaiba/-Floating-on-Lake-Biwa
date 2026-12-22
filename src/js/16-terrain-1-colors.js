@@ -131,14 +131,14 @@ diffuseColor.rgb+=vec3(1.,.55,.3)*face*low*smoothstep(40.,180.,vH)*.35;
 {float vf=(1.-smoothstep(8.,90.,vH))*smoothstep(40.,350.,dc_)*(.06+.16*uMist)*(1.-.7*flt);vf=clamp(vf,0.,1.);hzA_*=1.-vf;hzC_=hzC_*(1.-vf)+uHaze*1.18*vf;}
 }`;
 // 光を当てたあと：霞を、山ひだをごく淡くした山の明るさで重ねる
-const TERR_FS_LIT = `{vec3 nm_=normalize((viewMatrix*vec4(mix(normalize(vWN),wn,.35),0.)).xyz),L_=ambientLightColor;
+const TERR_FS_LIT = `{vec3 nm_=normalize((viewMatrix*vec4(mix(normalize(vWN),wn,.22),0.)).xyz),L_=ambientLightColor;
 #if NUM_DIR_LIGHTS>0
 L_+=directionalLights[0].color*max(dot(nm_,directionalLights[0].direction),0.);
 #endif
 #if NUM_HEMI_LIGHTS>0
 L_+=getHemisphereLightIrradiance(hemisphereLights[0],nm_);
 #endif
-outgoingLight=outgoingLight*hzA_+hzC_*L_*RECIPROCAL_PI;}
+outgoingLight=outgoingLight*hzA_+hzC_*(L_*RECIPROCAL_PI+uLT);}
 `;
 // 夜の山並み（霧をかけた後の色に重ねる。夜は光が弱く、色を変えても暗さに埋もれるため）：
 // 月に向いた斜面に青白い光の縁、遠い稜線ほど夜空の地平の色に近づけて、重なる山を見分けられるように

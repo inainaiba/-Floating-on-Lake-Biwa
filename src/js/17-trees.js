@@ -167,10 +167,10 @@ function cardTreeMat(kind, v, near, far) {
   m.onBeforeCompile = (sh) => {
     sh.uniforms.uT = reedU.uT;
     sh.uniforms.uW = reedU.uW;
-    sh.uniforms.uSunD = reedU.uSunD;
-    // 木の板の明暗：日の向きに向いた板ほど明るく（vCL）、樹冠の上は明るく下は暗く（下の map の縦の位置で）
+    Object.assign(sh.uniforms, LITE);
+    // 木の板の明暗：板の上の位置から、丸い樹冠の向きを決めて（vCN）、山や家と同じ光を当てる（13b-lite.js）
     sh.vertexShader = sh.vertexShader
-      .replace("#include <common>", "#include <common>\nuniform float uT;uniform vec2 uW;uniform vec3 uSunD;varying float vCL;")
+      .replace("#include <common>", "#include <common>\nuniform float uT;uniform vec2 uW;varying vec3 vCN;")
       .replace(
         "#include <begin_vertex>",
         "#include <begin_vertex>\nvec4 tw=modelMatrix*instanceMatrix*vec4(0.,0.,0.,1.);float td=length(cameraPosition.xz-tw.xz);transformed*=1.-smoothstep(" +
@@ -178,11 +178,11 @@ function cardTreeMat(kind, v, near, far) {
           "," +
           far.toFixed(1) +
           ",td);float hh=position.y/10.;transformed.xz+=uW*.25*hh*hh*sin(uT*1.1+tw.x*.2+tw.z*.17);" +
-          "vec3 nW=normalize(mat3(modelMatrix*instanceMatrix)*normal);float sl_=clamp(uSunD.y*3.,0.,1.);vCL=.95+.6*abs(dot(normalize(nW.xz+1e-4),normalize(uSunD.xz+1e-4)))*sl_+.1*sl_;",
+          "vec3 cB=normalize(vec3(cameraPosition.x-tw.x,0.,cameraPosition.z-tw.z)+1e-4);vec3 pw=mat3(modelMatrix*instanceMatrix)*vec3(position.x,0.,position.z);vCN=normalize(pw+1e-4)*.95+vec3(0.,(uv.y-.3)*1.5,0.)+cB*.45;",
       );
     sh.fragmentShader = sh.fragmentShader
-      .replace("#include <common>", "#include <common>\nvarying float vCL;")
-      .replace("#include <map_fragment>", "#include <map_fragment>\ndiffuseColor.rgb*=vCL*(.8+.5*vMapUv.y);");
+      .replace("#include <common>", "#include <common>\nvarying vec3 vCN;" + LITE_GLSL)
+      .replace("#include <map_fragment>", "#include <map_fragment>\ndiffuseColor.rgb*=lite(normalize(vCN),.35)*(.72+.5*vMapUv.y)*1.75;");
   };
   return fitGround(m); // 粗い地形の所では、描かれる地面の高さに合わせる（16-terrain-2b-fit.js）
 }
