@@ -388,7 +388,7 @@
   const lu = (p) => p && { x: p[1], y: p[2] };
   // 時刻の帯：a〜b で立ち上がり、c〜d で消える（夜をまたぐ帯は、0〜12時に24を足した時刻で）
   const band = (h, a, b, c, d) => clamp01((h - a) / (b - a)) * clamp01((d - h) / (d - c));
-  G.voices = { warbler, higurashi, insect, uguisu, hibari, V }; // ?debug で音だけを確かめる窓口
+  G.voices = { warbler, higurashi, insect, uguisu, hibari, V, SND, out, env, noiseOf }; // ?debug で音だけを確かめる窓口
 
   onFrame(161, (f) => {
     if (!SND.ctx || !SND.on || isFar || !LOOK.show.voices) return;

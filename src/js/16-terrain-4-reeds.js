@@ -145,6 +145,7 @@ function reedGeom() {
 const REED_CUT = [0.22, 0.4, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]; // 刈り取られた所の割合の目安（1・2月）
 const reedU = {
   uT: { value: 0 },
+  uFish: { value: new THREE.Vector3(0, 0, 0) }, // 根もとをフナが揺らす所 x, z・揺れの強さ（43v-reed-fish.js）
   uW: { value: new THREE.Vector2(1, 0) },
   uCutT: { value: 0 }, // 刈り取りの進み（0：刈っていない）
   uBurnOn: { value: 0 }, // 3月：ヨシ焼き（uBurn の円の内側が焼け跡）
@@ -155,6 +156,9 @@ const reedU = {
   uNt: { value: 0 }, // 夜の度合いと地平の色（地形と同じ値。49-frame-sky-light.js）
   uHaze: { value: new THREE.Color(0x9fb4c8) },
 };
+// フナが根もとを抜けるときの、茎の細かい震え（狭い範囲だけ。揺れのない間は計算を飛ばす）
+const FISH_SHAKE =
+  "uniform vec3 uFish;vec2 fishShake(vec2 p,float t){if(uFish.z<=0.)return vec2(0.);return vec2(sin(t*26.+p.y*4.),cos(t*21.+p.x*4.))*uFish.z*smoothstep(4.,.6,distance(p,uFish.xy));}\n";
 function reedMat() {
   const m = new THREE.MeshBasicMaterial({
     map: REED_TEX.summer,
@@ -167,6 +171,7 @@ function reedMat() {
   m.onBeforeCompile = (sh) => {
     sh.uniforms.uNear = NEAR_U;
     sh.uniforms.uT = reedU.uT;
+    sh.uniforms.uFish = reedU.uFish;
     sh.uniforms.uW = reedU.uW;
     sh.uniforms.uCutT = reedU.uCutT;
     sh.uniforms.uBurnOn = reedU.uBurnOn;
@@ -185,10 +190,14 @@ function reedMat() {
       );
     // 刈り取り後のヨシ原・焼け跡：刈り残し（焼け残り）の立ったヨシの群れ、株の高さのむら、まばらな所と水の見える すき間
     sh.fragmentShader = sh.fragmentShader
-      .replace("#include <common>", "#include <common>\nuniform float uCutT;uniform float uBurnOn;uniform vec4 uBurn[8];uniform float uGold;uniform vec3 uSunD;uniform sampler2D tAlt;uniform float uNt;uniform vec3 uHaze;varying vec2 vRW;varying float vRH;varying float vRY;varying float vGust;float rh_(vec2 p){return fract(sin(dot(p,vec2(12.9898,78.233)))*43758.5);}float rn_(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(rh_(i),rh_(i+vec2(1,0)),f.x),mix(rh_(i+vec2(0,1)),rh_(i+1.),f.x),f.y);}")
+      .replace("#include <common>", "#include <common>\nuniform float uT;" + FISH_SHAKE + "uniform float uCutT;uniform float uBurnOn;uniform vec4 uBurn[8];uniform float uGold;uniform vec3 uSunD;uniform sampler2D tAlt;uniform float uNt;uniform vec3 uHaze;varying vec2 vRW;varying float vRH;varying float vRY;varying float vGust;float rh_(vec2 p){return fract(sin(dot(p,vec2(12.9898,78.233)))*43758.5);}float rn_(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(rh_(i),rh_(i+vec2(1,0)),f.x),mix(rh_(i+vec2(0,1)),rh_(i+1.),f.x),f.y);}")
       .replace(
         "#include <map_fragment>",
-        `#include <map_fragment>
+        `// 板は幅が広く、角の点を動かすと株ごと揺れてしまうので、絵のほうを画素ごとに横へずらす（先ほど大きく）
+vec2 fu_=vMapUv;float fs_=0.;if(uFish.z>0.){fs_=fishShake(vRW,uT).x*vRH;fu_.x+=fs_*.16;}
+#define vMapUv fu_
+#include <map_fragment>
+diffuseColor.rgb*=1.+fs_*.45; // 震える茎に光がちらつく
 float pn=rn_(vRW*.03)*.65+rn_(vRW*.11)*.35,bm=0.,emb=0.;
 if(uBurnOn>0.)for(int i=0;i<8;i++){vec4 b=uBurn[i];if(b.z<=0.)continue;float d=length(vRW-b.xy)+(pn-.5)*7.;bm=max(bm,smoothstep(b.z+1.5,b.z-1.5,d));emb=max(emb,exp(-pow((d-b.z)/2.2,2.))*b.w);}
 float keep=uBurnOn>0.?1.-bm:(uCutT>0.?smoothstep(uCutT-.04,uCutT+.04,pn):1.);

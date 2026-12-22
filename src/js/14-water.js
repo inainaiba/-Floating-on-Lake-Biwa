@@ -107,6 +107,7 @@ const waterU = {
   uMoonD: { value: new THREE.Vector3(0, 1, 0) },
   uMnt: { value: 0 }, // 夜の暗さ（日が沈んでから 0→1）：月の照り返し・灯りの映り込み・星や茜の照り返しなど、夜の水面の判定に使う（uSun は影のために高さを 0.05 より下げないので、夜の判定には使えない）
   uLead: { value: 0 },
+  uBr: { value: new THREE.Vector4(0, 0, 0, 0) }, // びわ湖の深呼吸：始まる所 x, z・始まってからの秒・強さ（43w-lake-breath.js）
   uTr: { value: Array.from({ length: 40 }, () => new THREE.Vector4(0, 0, 99, 0)) },
   uTrB: { value: new THREE.Vector3() }, // 残っている航跡の輪をすべて囲む円（中心 x, z・半径。0 は輪なし）。この外の画素は、輪の計算をしない
   uRA: { value: new Float32Array(60) }, // 短い波15本の決まった値（waterRipples が毎コマ入れる）
@@ -148,6 +149,7 @@ function trailBound() {
 }
 /* 水面の描画（フラグメント）：処理の順に区切った部品。上から順に一つの main の中でつながる。
    どの部品も前の部品で作った値（V, dc, N, body, skyR, foam, c など）を使うので、順番は入れ替えない。 */
+const BREATH_SPEED = 900; // 深呼吸の光が広がる速さ（作品の単位／秒）
 const W_FS_HEAD = `uniform vec3 uSky,uDeep,uShal,uSun,uSunC,uFogC;
 uniform sampler2D uDepth;
 uniform sampler2D uReedC;
@@ -173,6 +175,7 @@ uniform float uCalm;
 uniform float uSD;
 uniform float uMist;uniform float uGap;uniform float uLowSun;
 uniform float uMp2;
+uniform vec4 uBr;
 uniform float uCSh;uniform float uCl,uLead;uniform vec3 uMoonD;uniform float uMnt;
 ${GLSL_NOISE}
 uniform mat4 uTM;
@@ -382,7 +385,9 @@ body=mix(body,body*vec3(.75,.85,.95),graz*.5);
 // 深い所を真下に見下ろすと、水の奥へ光が抜けて わずかに暗く青緑に（舟べりから覗く湖の深さ）
 body*=mix(vec3(1.),vec3(.8,.88,.88),smoothstep(.2,.8,V.y)*smoothstep(2.,8.,dep));
 // 湖の水は鮮やかな水色ではなく、緑がかった灰色の青：全体をわずかに鎮め、浅い所ほど落ち着かせる（プールのように見えないよう）
-{float shq=exp(-dep/4.);body=mix(body,vec3(dot(body,vec3(.3,.59,.11)))*vec3(.92,1.04,.98),.15+.3*shq);body*=.92-.24*shq;}`;
+{float shq=exp(-dep/4.);body=mix(body,vec3(dot(body,vec3(.3,.59,.11)))*vec3(.92,1.04,.98),.15+.3*shq);body*=.92-.24*shq;}
+// びわ湖の深呼吸：いちばん深い所から、水の奥の淡い光がゆっくり広がって満ち、また引いていく
+float brL=0.;if(uBr.w>0.){float q=uBr.z-distance(vP.xz,uBr.xy)/${glf(BREATH_SPEED)};brL=smoothstep(0.,15.,q)*(1.-smoothstep(19.,44.,q))*uBr.w*(.55+.45*smoothstep(2.,30.,dep))*(.75+.5*nzF4(vP.xz*.004+vec2(uT2*.02,0.)));body+=vec3(.035,.105,.12)*brL;}`;
 // 山や建物の映り込み
 const W_FS_MIRROR = `// ── 山や建物の映り込み（静かな日ほど鮮明に）──
 vec3 rP=vec3(vP.x,uWy,vP.z);
@@ -424,12 +429,15 @@ skyR+=uFWc[i]*uFW[i].w*(pow(dd,180.)*1.6+pow(dd,30.)*.25);
 // 合成と仕上げ
 const W_FS_FINISH = `// ── 合成：水の色と反射を混ぜ、灯り・花火・霧・遠景の霞を重ねる ──
  vec3 c=mix(body,skyR*mix(vec3(.9,.95,1.),vec3(1.05),graz),min(1.,fr*(1.05-uRainR*.3)+.03))+uSunC*sp+foam+uSunC*.04*pow(max(dot(-V,uSun),0.),2.)*(1.-uMnt);
+c+=vec3(.012,.04,.047)*brL;
 float ws_=smoothstep(.6,1.,sin(dot(vP0.xz,vec2(.011,.017))+sin(vP0.x*.004)*3.)*.5+.5)*.04*(1.-smoothstep(300.,1500.,dc));
 c+=ws_;
 // 夜の湖面：月のない夜も、空の明るさをうっすら映す
 c+=vec3(.02,.03,.055)*uMnt*(.4+.6*pow(1.-max(V.y,0.),2.));
 // 写真のような落ち着いた湖の色：鮮やかすぎる青緑を少し鎮める
 c=mix(c,vec3(dot(c,vec3(.3,.59,.11)))*vec3(.92,.97,1.06),${glf(LOOK.waterCalmGrade)});
+// 灰色の空の日は、水も鉛色に（空だけ灰色で水が晴れの日の青のままにならないよう）
+c=mix(c,vec3(dot(c,vec3(.3,.59,.11)))*vec3(.92,1.,1.045),uLead*${glf(LOOK.leadWater)});
 // 真昼の水面に流れる細かな光の網目：湖底の見える浅瀬ではっきり、深い所ではごく淡く（深い所まで強いとプールのように見える）
 {vec2 cq=vP0.xz*.35;float ca=abs(sin(cq.x+sin(cq.y*1.3+uT2*.7)*1.6+uT2*.5)*sin(cq.y*1.1+sin(cq.x*1.4-uT2*.6)*1.5-uT2*.4));c+=uSunC*pow(1.-ca,10.)*.05*smoothstep(.45,.8,uSun.y)*smoothstep(250.,20.,dc)*(.4+.6*uCalm)*(.25+.75*smoothstep(6.,1.,dep));}
 c*=.97+.06*sin(vP.x*.002+sin(vP.z*.0017)*2.);

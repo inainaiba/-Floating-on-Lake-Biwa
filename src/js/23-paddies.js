@@ -70,14 +70,15 @@ const ghI = new THREE.InstancedMesh(
   new THREE.CylinderGeometry(1.6, 1.6, 14, 10, 1, false, 0, Math.PI)
     .rotateZ(Math.PI / 2)
     .rotateY(Math.PI / 2),
-  fitGround(new THREE.MeshLambertMaterial({ color: 0xe8ecee, transparent: true, opacity: 0.85 })),
+  fitGround(new THREE.MeshLambertMaterial({ color: 0xb9c2bf, transparent: true, opacity: 0.8 })),
   paddies.length,
 );
 {
   const M = new THREE.Matrix4();
   let n = 0;
   paddies.forEach((p) => {
-    if (p.v > 0.9) {
+    if (p.v > 0.965) {
+      // ビニールハウス（多すぎると、田の広がりより白い粒のほうが目立つ）
       M.compose(
         new THREE.Vector3(p.x * S, landY(p.x, p.y) + 0.03, p.y * S),
         new THREE.Quaternion().setFromEuler(new THREE.Euler(0, -p.rot + Math.PI / 2, 0)),

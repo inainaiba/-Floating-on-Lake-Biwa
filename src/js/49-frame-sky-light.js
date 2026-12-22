@@ -166,7 +166,8 @@ function updateSkyLight(dt, t, c, W) {
       }
     }
     waterU.uCl.value = skyU.uCloud.value * (1 - wxNow.gray * 0.5);
-    waterU.uLead.value = (c.month === 11 || c.month <= 1 ? 1 : c.month === 2 ? 0.5 : 0) * Math.min(1, wxNow.gray * 1.4);
+    // 鉛色の水：冬はいちばん深く、ほかの季節の曇りや嵐の日も空の灰色に合わせる
+    waterU.uLead.value = (c.month === 11 || c.month <= 1 ? 1 : 0.8) * Math.min(1, wxNow.gray * 1.4) * Math.min(1, day * 3 + 0.25);
     skyDome.position.copy(camera.position);
   }
   renderer.toneMappingExposure = 1.04 + (1 - Math.min(1, day * 3)) * 0.25;
@@ -266,8 +267,8 @@ function updateSkyLight(dt, t, c, W) {
   sun.target.position.copy(house.position);
   const warm = 1 - Math.min(1, day * 2.5);
   sun.color.setRGB(1, 1 - 0.3 * warm - 0.04, 1 - 0.55 * warm - 0.1);
-  sun.intensity = (0.3 + 1.35 * day) * (1 - wxNow.gray * 0.6) + fl * 2;
-  hemi.intensity = (0.38 + 0.42 * day) * (1 - wxNow.dark * 0.4) + fl;
+  sun.intensity = (0.3 + 1.25 * day) * (1 - wxNow.gray * 0.6) + fl * 2;
+  hemi.intensity = (0.38 + LOOK.shadeDay * day) * (1 - wxNow.dark * 0.4) + fl;
   {
     // 満月の夜は青白く明るく、新月の夜は暗い
     const nt = Math.max(0, 1 - day * 8);
@@ -275,6 +276,7 @@ function updateSkyLight(dt, t, c, W) {
     // 影の柔らかさ：昼はくっきり、朝夕と曇りはぼんやり
     sun.shadow.radius = 1.2 + (1 - Math.min(1, day * 1.6)) * 4 + wxNow.gray * 5;
   }
+  hemi.groundColor.set(0x46523a).lerp(KC(0x7f897c), Math.min(1, day * 1.5)); // 昼は湖面と地面の照り返しが、軒下や橋の裏にも回る
   hemi.color.set(day < 0.1 ? 0x8a9ac8 : 0xb9d3f2); // 晴れた日の影は空の青を映す
   if (day < 0.1) hemi.color.lerp(KC(0x6a6e78), 1 - G.moonLit); // 月のない夜は青みのない暗さ
   if (day < 0.05) sun.color.setRGB(0.7, 0.78, 1);
@@ -379,6 +381,7 @@ function updateSkyLight(dt, t, c, W) {
               const hv = ((i * 29) % 11) / 10 - 0.5; // 木ごとの色のむら（17-trees.js の cardForest と同じ）
               cc.setRGB(1 + hv * 0.1, 1, 1 - hv * 0.12).multiplyScalar(1.05 + ((i * 13) % 7) * 0.04);
               if (tint) cc.setRGB(cc.r * tint[0], cc.g * tint[1], cc.b * tint[2]);
+              else if (c.month === 3 && (i * 31 + I.id * 7) % 15 === 0) cc.setRGB(6.4, 2.25, 12); // 山桜：森のところどころに、淡い桃色の木
             }
             I.setColorAt(i, cc);
           }

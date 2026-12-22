@@ -130,7 +130,9 @@ c=mix(c,c*1.04+.03,smoothstep(.3,.75,v)*uDay*.6);
 {float gr=fract(sin(dot(floor(vU*vec2(1920.,1080.)),vec2(12.9898,78.233))+uTm*7.13)*43758.5453)-.5;
 c+=gr*(.022-.01*l);
 }
-    gl_FragColor=vec4(pow(c,vec3(2.2)),1.);
+    // 昼の影の底：暗い所だけをやわらかく持ち上げる（朝夕と夜は沈んだまま）
+    vec3 cd_=max(c,0.);float tk_=uDay*(1.-uWarm*.7)*(1.-uMorn*.5)*(1.-smoothstep(.1,.62,dot(cd_,vec3(.299,.587,.114))))*${glf(LOOK.toeDay)};
+    gl_FragColor=vec4(mix(pow(cd_,vec3(2.2)),pow(cd_,vec3(1.5)),tk_),1.);
 }`,
       }),
     );

@@ -102,7 +102,7 @@
   - 12-renderer.js：`QUALITY`、`scene`
 
 ## 14-water.js
-- 作る：`NW`、`W_FS_COLOR`、`W_FS_FINISH`、`W_FS_FOAM`、`W_FS_HEAD`、`W_FS_HOUSE`、`W_FS_LIGHT`、`W_FS_MIRROR`、`W_FS_NORMAL`、`W_FS_REFLECT`、`depthTex`、`dtex`、`setWaves`、`trailBound`、`water`、`waterGeom`、`waterRipples`、`waterU`、`waveH`、`waveTop`、`waves`
+- 作る：`BREATH_SPEED`、`NW`、`W_FS_COLOR`、`W_FS_FINISH`、`W_FS_FOAM`、`W_FS_HEAD`、`W_FS_HOUSE`、`W_FS_LIGHT`、`W_FS_MIRROR`、`W_FS_NORMAL`、`W_FS_REFLECT`、`depthTex`、`dtex`、`setWaves`、`trailBound`、`water`、`waterGeom`、`waterRipples`、`waterU`、`waveH`、`waveTop`、`waves`
 - 使う：
   - 01-settings.js：`RM`、`S`
   - 02-season.js：`PALETTE`
@@ -165,7 +165,7 @@
   - 16-terrain-2-mesh.js：`terrMat`
 
 ## 16-terrain-4-reeds.js
-- 作る：`INNER_Y`、`REED_CUT`、`REED_MONTH`、`REED_SITES`、`REED_TEX`、`innerMat`、`innerReedPts`、`innerReeds`、`reedGeo`、`reedGeom`、`reedMat`、`reedPts`、`reedTex`、`reedU`、`reeds`
+- 作る：`FISH_SHAKE`、`INNER_Y`、`REED_CUT`、`REED_MONTH`、`REED_SITES`、`REED_TEX`、`innerMat`、`innerReedPts`、`innerReeds`、`reedGeo`、`reedGeom`、`reedMat`、`reedPts`、`reedTex`、`reedU`、`reeds`
 - 使う：
   - 00-head.js：`G`
   - 01-settings.js：`S`
@@ -796,7 +796,7 @@
   - 12-renderer.js：`MOBILE`、`QUALITY`、`camera`、`scene`
   - 14-water.js：`water`、`waterU`
   - 16-terrain-2b-fit.js：`fitGround`
-  - 16-terrain-4-reeds.js：`REED_CUT`、`REED_MONTH`、`reedPts`、`reedU`
+  - 16-terrain-4-reeds.js：`FISH_SHAKE`、`REED_CUT`、`REED_MONTH`、`reedPts`、`reedU`
   - 20-villages-layout.js：`bHash`、`houses`、`landY`
   - 29-controls.js：`isFar`
 
@@ -1033,6 +1033,31 @@
   - 16-terrain-4-reeds.js：`reedGeo`、`reedMat`
   - 20-villages-layout.js：`landY`
   - 29-controls.js：`isFar`
+
+## 43v-reed-fish.js
+- 作る：（なし）
+- 使う：
+  - 00-head.js：`G`、`onFrame`
+  - 01-settings.js：`S`
+  - 02-season.js：`LOOK`、`SEASON`
+  - 06-inner-lakes.js：`inLake`
+  - 12-renderer.js：`camera`
+  - 16-terrain-4-reeds.js：`reedPts`、`reedU`
+  - 29-controls.js：`isFar`
+  - 30-audio.js：`SND`
+
+## 43w-lake-breath.js
+- 作る：（なし）
+- 使う：
+  - 00-head.js：`G`、`onFrame`
+  - 01-settings.js：`S`
+  - 02-season.js：`LOOK`
+  - 03-coords.js：`ll`
+  - 04-clock.js：`DAY`
+  - 12-renderer.js：`camera`
+  - 14-water.js：`BREATH_SPEED`、`waterU`
+  - 29-controls.js：`isFar`
+  - 30-audio.js：`SND`
 
 ## 44-life.js
 - 作る：（なし）
@@ -1441,6 +1466,7 @@
 - `G.karasaki`：43l-karasaki.js
 - `G.kihan`：43i-kihan.js
 - `G.kosei`：24-shore-landmarks.js
+- `G.lakeBreath`：43w-lake-breath.js
 - `G.lastDrag`：29-controls.js
 - `G.lastInput`：42-ambience.js
 - `G.lastT`：43g-prayer.js
@@ -1476,6 +1502,7 @@
 - `G.reedBundleTx`：18-buildings-2-list-b.js
 - `G.reedCycle`：45c-reed-cycle.js
 - `G.reedExtra`：43u-meisho3.js
+- `G.reedFish`：43v-reed-fish.js
 - `G.reedLanterns`：43h-reed-lanterns.js
 - `G.resUp`：53-frame.js
 - `G.resetSky`：49-frame-sky-light.js
