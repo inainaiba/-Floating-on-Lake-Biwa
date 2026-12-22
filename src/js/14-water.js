@@ -107,6 +107,8 @@ const waterU = {
   uMnt: { value: 0 }, // 夜の暗さ（日が沈んでから 0→1）：月の照り返し・灯りの映り込み・星や茜の照り返しなど、夜の水面の判定に使う（uSun は影のために高さを 0.05 より下げないので、夜の判定には使えない）
   uLead: { value: 0 },
   uTr: { value: Array.from({ length: 40 }, () => new THREE.Vector4(0, 0, 99, 0)) },
+  uTrB: { value: new THREE.Vector3() }, // 残っている航跡の輪をすべて囲む円（中心 x, z・半径。0 は輪なし）。この外の画素は、輪の計算をしない
+  uRA: { value: new Float32Array(60) }, // 短い波15本の決まった値（waterRipples が毎コマ入れる）
   uHL: { value: new THREE.Vector4() },
   uHLc: { value: new THREE.Vector3() },
   uFW: { value: Array.from({ length: 8 }, () => new THREE.Vector4()) },
@@ -115,6 +117,34 @@ const waterU = {
   uRainR: { value: 0 },
   uMurk: { value: 0 },
 };
+// 短い波15本の、画素ごとに変わらない値を先に計算する（水面のプログラムでは、画面の1点ごとに同じ計算を15回くり返していた）。
+// 波長ごとに水の波の速さ（重力と表面張力）で進み、風が強いほど高く、向きのばらつきは風の向きを中心に狭い。はじめの3本は、ごく近くだけの細かいさざ波
+function waterRipples() {
+  const A = waterU.uRA.value,
+    wa = Math.atan2(waterU.uWd.value.y, waterU.uWd.value.x),
+    ws = 0.35 + 0.65 * (1 - waterU.uCalm.value),
+    fr = (v) => v - Math.floor(v);
+  for (let j = 0; j < 15; j++) {
+    const f = j - 3,
+      L = 0.35 * Math.pow(1.28, f),
+      k = 6.2832 / L,
+      off = (fr(Math.sin(f * 12.9898) * 43758.5) - 0.5) * 2.2 * (0.5 + 0.5 * fr(Math.sin(f * 7.13) * 91.3));
+    A[j * 4] = Math.cos(wa + off) * k;
+    A[j * 4 + 1] = Math.sin(wa + off) * k;
+    A[j * 4 + 2] = Math.sqrt(9.8 * k + (0.074 / 1000) * k * k * k * 30) * 0.6;
+    A[j * 4 + 3] = 0.0045 * L * ws * Math.pow(Math.cos(off) * 0.5 + 0.5, 2);
+  }
+}
+// 残っている航跡の輪（uTr）をすべて囲む円
+function trailBound() {
+  let x = 0,
+    y = 0,
+    n = 0,
+    r = 0;
+  for (const v of waterU.uTr.value) if (v.z <= 14 && v.w > 0) (x += v.x), (y += v.y), n++;
+  if (n) for (const v of waterU.uTr.value) if (v.z <= 14 && v.w > 0) r = Math.max(r, Math.hypot(v.x - x / n, v.y - y / n) + v.z * 1.6 + 0.5 + 3 * (1.2 + v.z * 0.35));
+  waterU.uTrB.value.set(n ? x / n : 0, n ? y / n : 0, r);
+}
 /* 水面の描画（フラグメント）：処理の順に区切った部品。上から順に一つの main の中でつながる。
    どの部品も前の部品で作った値（V, dc, N, body, skyR, foam, c など）を使うので、順番は入れ替えない。 */
 const W_FS_HEAD = `uniform vec3 uSky,uDeep,uShal,uSun,uSunC,uFogC;
@@ -147,6 +177,8 @@ ${GLSL_NOISE}
 uniform mat4 uTM;
 uniform float uWy;
 uniform vec4 uTr[40];
+uniform vec3 uTrB;
+uniform vec4 uRA[15];
 uniform float uT;
 uniform vec4 uW[${NW}];
 uniform vec2 uA[${NW}];
@@ -184,32 +216,27 @@ float fa=1.;
 vec2 pp=rp*1.1;
 for(int o=0;
 o<5;
-o++){vec2 q=pp-uWd*t2*(.35+float(o)*.12)+vec2(sin(pp.y*.7+t2*.21),cos(pp.x*.6-t2*.17))*.35;
+o++){float fo=smoothstep(160.+float(o)*-20.,4.,dc*(1.+float(o)*.4))*(1.-smoothstep(.15,.45,fwR*1.1*pow(2.,float(o))));
+if(fo<=0.)break; // ここより細かい波は、遠くてどれも見えない
+vec2 q=pp-uWd*t2*(.35+float(o)*.12)+vec2(sin(pp.y*.7+t2*.21),cos(pp.x*.6-t2*.17))*.35;
 vec2 i=floor(q),f=fract(q);
 vec2 u=f*f*(3.-2.*f);
  float a=fract(sin(dot(i,vec2(127.1,311.7)))*43758.5),b=fract(sin(dot(i+vec2(1,0),vec2(127.1,311.7)))*43758.5),c2=fract(sin(dot(i+vec2(0,1),vec2(127.1,311.7)))*43758.5),d2=fract(sin(dot(i+vec2(1,1),vec2(127.1,311.7)))*43758.5);
  vec2 du=6.*f*(1.-f);
-g+=fa*vec2((b-a)*(1.-u.y)+(d2-c2)*u.y,(c2-a)*(1.-u.x)+(d2-b)*u.x)*du*.09*smoothstep(160.+float(o)*-20.,4.,dc*(1.+float(o)*.4))*(1.-smoothstep(.15,.45,fwR*1.1*pow(2.,float(o))));
+g+=fa*vec2((b-a)*(1.-u.y)+(d2-c2)*u.y,(c2-a)*(1.-u.x)+(d2-b)*u.x)*du*.09*fo;
 pp=mat2(1.6,1.2,-1.2,1.6)*pp+vec2(1.7,9.2);
 fa*=.55;
 }
-// 風の向きのまわりに広がる短い波（12本）。波長ごとに水の波の速さ（重力と表面張力）で進み、
-// 風が強いほど高く、向きのばらつきは風の向きを中心に狭い
-{vec2 wd=normalize(uWd+1e-4);float wa=atan(wd.y,wd.x),ws=.35+.65*(1.-uCalm);
-for(int j=0;j<15;j++){float fj=float(j)-3.; // 3本は、ごく近くだけの細かいさざ波
- float L=.35*pow(1.28,fj);float k=6.2832/L;
- float om=sqrt(9.8*k+.074/1000.*k*k*k*30.);
- float ang=wa+(fract(sin(fj*12.9898)*43758.5)-.5)*2.2*(.5+.5*fract(sin(fj*7.13)*91.3));
- vec2 d=vec2(cos(ang),sin(ang));
- float A=.0045*L*ws*pow(cos(ang-wa)*.5+.5,2.);
- float ph=k*dot(d,rp)-om*t2*.6+fj*1.7;
- g+=d*k*A*cos(ph)*smoothstep(L*60.,L*6.,dc)*(1.-smoothstep(.15,.45,fwR/L));
-}}
+// 風の向きのまわりに広がる短い波。向き・速さ・高さ（uRA）は画素ごとに変わらないので、先に計算してある（waterRipples）
+{float L=.35/pow(1.28,3.);
+for(int j=0;j<15;j++){if(dc<L*60.&&fwR<L*.45){vec4 w_=uRA[j]; // 遠くて見えない細かい波はとばす
+ g+=w_.xy*w_.w*cos(dot(w_.xy,rp)-w_.z*t2+(float(j)-3.)*1.7)*smoothstep(L*60.,L*6.,dc)*(1.-smoothstep(.15,.45,fwR/L));}
+ L*=1.28;}}
 g+=vec2(cos(dot(rp,vec2(.05,.03))+t2*.6+sin(rp.y*.021)*3.),cos(dot(rp,vec2(-.02,.06))+t2*.5+sin(rp.x*.017)*3.))*.01;
 vec2 mg=vec2(sin(rp.x*3.1+t2*1.9+sin(rp.y*2.3)),sin(rp.y*2.9+t2*1.7+sin(rp.x*2.1)))*.018*smoothstep(25.,2.,dc)*(1.-smoothstep(.15,.45,fwR*.5));
 g+=mg;
 float wf=0.;
-for(int i=0;
+if(uTrB.z>0.&&length(vP0.xz-uTrB.xy)<uTrB.z)for(int i=0;
 i<40;
 i++){vec4 tr=uTr[i];
 if(tr.z>14.)continue;
@@ -331,7 +358,7 @@ body=mix(body,stone,smoothstep(.75,0.,depS)*.45);
 body+=vec3(.05,.06,.04)*smoothstep(.4,0.,dep)*pow(abs(sin(vP0.x*1.7+uT2)*sin(vP0.z*1.9-uT2*.8)),3.)*clamp(uSun.y*3.,0.,1.);
 float rr=0.;
 // 雨の波紋：小さく、まばらに、場所も間合いも不揃いに。広がりながら細く薄れて消える（遠くでは見分けられないので消す）
-{for(int k=0;
+if(uRainR>0.){for(int k=0;
 k<3;
 k++){vec2 q=vP.xz*(2.6+float(k)*1.37)+float(k)*7.3,ci=floor(q),cf=fract(q)-.5;
 float h=fract(sin(dot(ci,vec2(12.9,78.2)))*43758.5),ph=fract(uT2*(.55+h*.9)+h*7.);

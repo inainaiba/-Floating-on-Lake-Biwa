@@ -328,6 +328,8 @@ gl_FragColor=vec4(b/w*1.6,1.);}`,
     waterU.uWy.value = wy;
     waterU.uRes.value.set(w, h);
     waterU.uCalm.value = Math.max(0, 1 - W.s / 6) * (wxNow.rain > 0.3 ? 0.3 : 1);
+    waterRipples();
+    trailBound();
   }
   // 影：家や木は動かず、太陽はゆっくり動くので、2フレームに1回で足りる。映り込みの描画では描き直さない
   //（以前は映り込みと本描画の2回、毎フレーム描いていた）

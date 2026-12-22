@@ -102,7 +102,7 @@
   - 12-renderer.js：`QUALITY`、`scene`
 
 ## 14-water.js
-- 作る：`NW`、`W_FS_COLOR`、`W_FS_FINISH`、`W_FS_FOAM`、`W_FS_HEAD`、`W_FS_HOUSE`、`W_FS_LIGHT`、`W_FS_MIRROR`、`W_FS_NORMAL`、`W_FS_REFLECT`、`depthTex`、`dtex`、`setWaves`、`water`、`waterGeom`、`waterU`、`waveH`、`waveTop`、`waves`
+- 作る：`NW`、`W_FS_COLOR`、`W_FS_FINISH`、`W_FS_FOAM`、`W_FS_HEAD`、`W_FS_HOUSE`、`W_FS_LIGHT`、`W_FS_MIRROR`、`W_FS_NORMAL`、`W_FS_REFLECT`、`depthTex`、`dtex`、`setWaves`、`trailBound`、`water`、`waterGeom`、`waterRipples`、`waterU`、`waveH`、`waveTop`、`waves`
 - 使う：
   - 01-settings.js：`RM`、`S`
   - 02-season.js：`PALETTE`
@@ -1303,7 +1303,7 @@
   - 11-state.js：`B`、`camX`、`camZ`
   - 12-renderer.js：`QUALITY`、`camera`、`renderer`、`scene`
   - 13-sky-dome.js：`skyDome`、`skyU`、`sun`
-  - 14-water.js：`water`、`waterU`
+  - 14-water.js：`trailBound`、`water`、`waterRipples`、`waterU`
   - 16-terrain-2-mesh.js：`TERR_RF`
   - 18-buildings-3-build.js：`house`
 
