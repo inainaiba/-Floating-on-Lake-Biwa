@@ -19,7 +19,7 @@
     for (const y of [h * 0.22, h * 0.55, h * 0.85]) g.fillRect(0, y, w, 1.5);
   });
   reedTx.wrapS = reedTx.wrapT = THREE.RepeatWrapping;
-  const mat = new THREE.MeshLambertMaterial({ map: reedTx, color: 0xffffff, emissive: 0x15110a, side: THREE.DoubleSide });
+  const mat = fitGround(new THREE.MeshLambertMaterial({ map: reedTx, color: 0xffffff, emissive: 0x15110a, side: THREE.DoubleSide }));
   const M = new THREE.Matrix4(),
     Q = new THREE.Quaternion(),
     E = new THREE.Euler(),

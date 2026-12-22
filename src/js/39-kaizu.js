@@ -78,7 +78,7 @@ G.kaizu = (() => {
   thinQ(rocks);
   const ri = new THREE.InstancedMesh(
     new THREE.DodecahedronGeometry(1, 0),
-    new THREE.MeshLambertMaterial({ color: 0xffffff }),
+    fitGround(new THREE.MeshLambertMaterial({ color: 0xffffff })),
     Math.max(1, rocks.length),
   );
   const M = new THREE.Matrix4(),
@@ -96,6 +96,7 @@ G.kaizu = (() => {
     ri.setColorAt(i, c.setRGB(0.42 + R() * 0.14, 0.41 + R() * 0.13, 0.39 + R() * 0.11));
   });
   g.add(ri);
+  fitGround(wm);
   mergeStatic(g); // 石垣の部品を材質ごとに束ねる
   return { g, n: rocks.length };
 })();

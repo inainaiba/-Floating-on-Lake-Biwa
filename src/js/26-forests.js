@@ -81,7 +81,7 @@ function treeFade(m, near, far) {
   for (const kd of ["cedar", "broad", "bamboo"]) {
     const sel = pts
       .filter((p) => (p[4] || (p[3] < 0.45 ? "cedar" : "broad")) === kd)
-      .map(([x, y, h, r]) => [x, y, h * S * VEX + 0.4, (1.1 + r * 1.6) * (kd === "cedar" ? 1.2 : 1), r * 20]);
+      .map(([x, y, h, r]) => [x, y, landY(x, y) - 0.2, (1.1 + r * 1.6) * (kd === "cedar" ? 1.2 : 1), r * 20]);
     cardForest(
       kd,
       sel,

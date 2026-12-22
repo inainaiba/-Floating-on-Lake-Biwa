@@ -21,6 +21,7 @@ noRnd(() => {
   face(0, [-0.5, 1, -0.5], [-0.5, 1, 0.5], [-0.5, 2, 0]);
   face(1, [-0.52, 1, 0.54], [0.52, 1, 0.54], [0.52, 2, 0], [-0.52, 2, 0]);
   face(1, [0.52, 1, -0.54], [-0.52, 1, -0.54], [-0.52, 2, 0], [0.52, 2, 0]);
+  for (let i = 1; i < P.length; i += 3) if (P[i] === 0) P[i] = -0.25; // 壁を地面の下まで延ばす（斜面で谷側が浮かないように）
   const geo = new THREE.BufferGeometry();
   geo.setAttribute("position", new THREE.Float32BufferAttribute(P, 3));
   geo.setAttribute("aTop", new THREE.Float32BufferAttribute(T, 1));
@@ -65,31 +66,3 @@ noRnd(() => {
   I.userData.townFar = true;
   scene.add(I);
 });
-// 家の高さの補い（21-villages-walls-roofs.js の townCut）：家ごとに、細かい地形の所なら粗い地形の高さまでの差を持たせる。
-// 同じ形を別の並びの家で使い回している物があるので、形は物ごとに分けて（頂点は共有のまま）属性を足す
-{
-  const M = new THREE.Matrix4(),
-    V = new THREE.Vector3(),
-    seen = new Set();
-  scene.updateMatrixWorld(true);
-  scene.traverse((o) => {
-    if (!o.isInstancedMesh || !TOWN_MATS.has(o.material)) return;
-    if (seen.has(o.geometry)) {
-      const g = new THREE.BufferGeometry();
-      g.index = o.geometry.index;
-      for (const [k, a] of Object.entries(o.geometry.attributes)) g.setAttribute(k, a);
-      for (const q of o.geometry.groups) g.addGroup(q.start, q.count, q.materialIndex);
-      o.geometry = g;
-    }
-    seen.add(o.geometry);
-    const gd = new Float32Array(o.instanceMatrix.count);
-    for (let i = 0; i < gd.length; i++) {
-      o.getMatrixAt(i, M);
-      V.setFromMatrixPosition(M).applyMatrix4(o.matrixWorld);
-      const x = V.x / S,
-        y = V.z / S;
-      if (nearAt(x, y) !== null) gd[i] = 0.6 + Math.max(0, terrGrid(x, y, terrHD)) * S * VEX - landY(x, y);
-    }
-    o.geometry.setAttribute("aGdy", new THREE.InstancedBufferAttribute(gd, 1));
-  });
-}

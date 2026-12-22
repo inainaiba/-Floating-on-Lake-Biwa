@@ -70,7 +70,7 @@ G.moments = (() => {
     bundles = reedPts.filter((p, i) => i % 23 === 0 && [40, 45, 50].every((d) => dry(p[0] + d, p[1] - 3) && dry(p[0] + d, p[1] + 3))).slice(0, 220);
   const bI = new THREE.InstancedMesh(
     new THREE.ConeGeometry(0.9, 3.2, 7, 1, true).translate(0, 1.6, 0),
-    new THREE.MeshLambertMaterial({ color: 0xc9a86a, side: THREE.DoubleSide }),
+    fitGround(new THREE.MeshLambertMaterial({ color: 0xc9a86a, side: THREE.DoubleSide })),
     Math.max(1, bundles.length * 3),
   );
   {

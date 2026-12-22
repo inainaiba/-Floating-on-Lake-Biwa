@@ -7,6 +7,8 @@
   ・集落の家・南湖の街並み・沖島の家：建物の四隅が湖（または島の外の水）や陸の川に出ていないか
   ・湖西線の高架：桁が地面にめり込んでいないか、本湖の上を渡っていないか
   ・置き場所の記録（placeLog）：木（森・集落・岸・島・竹林）・松並木・ススキ・桜・ヨシの束・港や湖の上の景物が、決まった側（湖の上・陸・岸の近く）にあるか
+  ・地面との高さ合わせ（中画質と低画質）：家の足もとが、遠くで描かれる粗い網目の地面から浮いていないか。
+    高さ合わせ（src/js/16-terrain-2b-fit.js）を付けた物に、数の抜けがないか
   ・代表の場面ごとの処理時間の内訳（移動・空と光・景物・描画）と、描画の回数・三角形の数（中画質。上限 BUDGET を超えたら失敗）
 この環境はソフトウェア描画なので、時間の絶対値は実機よりずっと遅い。場面どうし・部分どうしの比較に使う。
 """
@@ -56,6 +58,29 @@ OVERLAP = r"""()=>{
  return out;}"""
 
 
+# 高さ合わせ：実際に描かれる粗い網目の三角形から地面の高さを引いて、家の足もとと比べる（計算の式どうしを比べても、両方が同じ間違いをしていると気づけない）
+GROUND = r"""()=>{
+ const G=__floating,D=G.dbg,S=G.S,C=60,H=new Map(),T=[];G.scene.updateMatrixWorld(true);
+ D.terr.traverse(o=>{if(o===D.terr||!o.geometry||!o.geometry.index)return;const p=o.geometry.attributes.position.array,ix=o.geometry.index.array,e=o.matrixWorld.elements;
+  for(let i=0;i<ix.length;i+=3){const t=[];for(let k=0;k<3;k++){const a=ix[i+k]*3;t.push(p[a]+e[12],p[a+1]+e[13],p[a+2]+e[14])}const n=T.push(t)-1,f=Math.floor;
+   for(let u=f(Math.min(t[0],t[3],t[6])/C);u<=f(Math.max(t[0],t[3],t[6])/C);u++)for(let v=f(Math.min(t[2],t[5],t[8])/C);v<=f(Math.max(t[2],t[5],t[8])/C);v++){const q=u*65536+v;let l=H.get(q);if(!l)H.set(q,l=[]);l.push(n)}}});
+ const at=(x,z)=>{let r=null;for(const k of H.get(Math.floor(x/C)*65536+Math.floor(z/C))||[]){const t=T[k],d=(t[5]-t[8])*(t[0]-t[6])+(t[6]-t[3])*(t[2]-t[8]);if(Math.abs(d)<1e-9)continue;
+  const a=((t[5]-t[8])*(x-t[6])+(t[6]-t[3])*(z-t[8]))/d,b=((t[8]-t[2])*(x-t[6])+(t[0]-t[6])*(z-t[8]))/d,c=1-a-b;if(a<-1e-4||b<-1e-4||c<-1e-4)continue;const y=a*t[1]+b*t[4]+c*t[7];if(r===null||y>r)r=y}return r};
+ // 家：足もとと地面の差。水ぎわの低い所（地面が水面より下）は水面から測る
+ let n=0;const bad=[];for(const h of D.houses){const m=at(h.x*S,h.y*S);if(m===null||D.isleH(h.x,h.y)!==null)continue;n++;const d=.6+h.ground*S*2.2+D.gdy(h.x,h.y)-Math.max(0,m);if(Math.abs(d)>.9)bad.push([+h.x.toFixed(0),+h.y.toFixed(0),+d.toFixed(2)])}
+ // 高さ合わせを付けた物：1つごとの数（aGdy）がない・数でない
+ let f=0;const miss=[];G.scene.traverse(o=>{if(!o.geometry||!D.FIT_MATS.has(o.material))return;f++;const a=o.geometry.attributes.aGdy;if(!a||a.array.some(v=>!isFinite(v)))miss.push(o.type+' '+(o.count||''))});
+ return {'家の足もと（浮き・埋まり）':[n,bad.length,bad.slice(0,8)],'高さ合わせの数の抜け':[f,miss.length,miss.slice(0,5)]}}"""
+
+
+def ground_check(pg, q):
+    n = 0
+    for k, v in pg.evaluate(GROUND).items():
+        print(f'  {q}・{k}：{v[0]} 棟中 {v[1]} 棟', v[2] if v[1] else '')
+        n += v[1]
+    return n
+
+
 def main():
     import subprocess
     subprocess.run([sys.executable, str(check.R / 'build.py')], cwd=check.R, check=True, capture_output=True)
@@ -81,6 +106,8 @@ def main():
         for k, v in pg.evaluate(OVERLAP).items():
             print(f'  {k}：{v[0]} 棟中 {v[1]} 棟', v[2] if v[1] else '')
             bad_total += v[1]
+        print('■ 地面との高さ合わせ（全数／ずれ／例）')
+        bad_total += ground_check(pg, '中画質')
         print('■ 場面ごとの処理時間（ミリ秒、ソフトウェア描画）と描画の量')
         for name, sc, v in SCENES:
             pg.evaluate('a=>{__scene(a[0]);__set(...a[1])}', [sc, v])
@@ -92,6 +119,13 @@ def main():
                   f"　描画回数 {pr['calls']}　三角形 {pr['triangles']/1e6:.2f}M" + ('　★上限を超えています' if over else ''))
             if over:
                 heavy.append(name)
+        pg.close()
+        pg = b.new_page(viewport={'width': 200, 'height': 200})
+        pg.on('pageerror', lambda e: errs.append(str(e)))
+        pg.goto(f'http://127.0.0.1:{port}/docs/index.html?debug&q=low')
+        ready(pg)
+        print('■ 地面との高さ合わせ（低画質）')
+        bad_total += ground_check(pg, '低画質')
         b.close()
     srv.shutdown()
     if heavy:
@@ -102,7 +136,7 @@ def main():
             print('  ', e)
     # 最後に結果を1行で（出力の末尾だけを見ても失敗に気づけるように）
     print('■ 結果：' + ('問題なし' if not (bad_total or errs or heavy) else
-          f'失敗（はみ出し {bad_total}・重さの超過 {len(heavy)}・ページのエラー {len(set(errs))}）'))
+          f'失敗（はみ出し・高さのずれ {bad_total}・重さの超過 {len(heavy)}・ページのエラー {len(set(errs))}）'))
     # はみ出しや置き場所の誤り、ページの誤りがあれば失敗にする（自動確認で止めるため）
     if bad_total or errs or heavy:
         sys.exit(1)

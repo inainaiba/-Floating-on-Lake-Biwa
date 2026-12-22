@@ -122,30 +122,23 @@ const MODERN_WALL = [0xe9e6df, 0xdcd9d2, 0xcfd3d6, 0xe6dcc6, 0xdac9bc, 0xb9b0a5,
 // 境目は家ごとに ±15% ずらして、輪の形の切り替わりが見えないようにする（同じ家は近い形と簡略形で同じ境目）
 const TOWN_SW = 800,
   townU = { uTSw: { value: TOWN_SW }, uTCam: { value: new THREE.Vector2(1e9, 1e9) } };
-// 家の高さの補い（aGdy、21c-town-far.js の終わりで1軒ずつ決める）：家は細かい地形の高さに建つが、カメラのまわりの
-// 細かい網目の外では山は粗い地形で描かれるので、木（17-trees.js）と同じく粗い地形の高さまでの差を足す。
-// 足さないと、菅浦などの急な斜面の家が、遠くから見て山の上に浮いて見えた
-const TOWN_MATS = new Set();
 function townCut(m, far = false) {
   const base = m.onBeforeCompile,
     key = m.hasOwnProperty("customProgramCacheKey") ? m.customProgramCacheKey() : String(base);
-  TOWN_MATS.add(m);
   m.onBeforeCompile = (sh, r) => {
     base.call(m, sh, r);
     Object.assign(sh.uniforms, townU);
-    sh.uniforms.uNear = NEAR_U;
     sh.vertexShader = sh.vertexShader
-      .replace("#include <common>", "#include <common>\nuniform float uTSw;uniform vec2 uTCam;uniform vec4 uNear;attribute float aGdy;")
+      .replace("#include <common>", "#include <common>\nuniform float uTSw;uniform vec2 uTCam;")
       .replace(
         "#include <project_vertex>",
-        "#include <project_vertex>\n{vec4 g_=modelMatrix*instanceMatrix*vec4(0.,0.,0.,1.);float n_=uNear.w*step(max(abs(g_.x-uNear.x),abs(g_.z-uNear.y)),uNear.z);" +
-          "mvPosition.xyz+=(viewMatrix*vec4(0.,aGdy*(1.-n_),0.,0.)).xyz;gl_Position=projectionMatrix*mvPosition;}\n" +
+        "#include <project_vertex>\n" +
           "{vec4 o_=modelMatrix*instanceMatrix*vec4(0.,0.,0.,1.);float h_=fract(sin(dot(floor(o_.xz*4.),vec2(12.9898,78.233)))*43758.5453);" +
           `if((distance(o_.xz,uTCam)-uTSw*(.85+.3*h_))${far ? "<" : ">"}0.)gl_Position=vec4(0.,0.,2.,1.);}`,
       );
   };
   m.customProgramCacheKey = () => key + (far ? "|townFar" : "|townNear");
-  return m;
+  return fitGround(m); // 粗い地形の所では、描かれる地面の高さに合わせる（16-terrain-2b-fit.js）
 }
 // 区画ごとの見え隠れ（53-frame.js）：近い形の区画は境目より先を描かない
 const townNear = (...ms) => ms.forEach((o) => (o.userData.townNear = true));
@@ -396,7 +389,7 @@ for (const o of [walls, walls2, roofs, roofs2, skirt]) {
     M = new THREE.Matrix4();
   houses.forEach((h, i) => {
     M.compose(
-      new THREE.Vector3(h.x * S + 0.8, 0.62 + h.ground * S * VEX, h.y * S + 0.8),
+      new THREE.Vector3(h.x * S + 0.8, landY(h.x, h.y) + 0.02, h.y * S + 0.8), // 田や道の上に落ちるよう、地面の少し上に
       new THREE.Quaternion().setFromEuler(new THREE.Euler(0, -h.rot, 0)),
       new THREE.Vector3(h.w * 1.4, 1, h.d * 1.4),
     );
@@ -440,6 +433,7 @@ for (const o of [walls, walls2, roofs, roofs2, skirt]) {
     hd.length,
   );
   H.material.vertexColors = false;
+  fitGround(H.material);
   H.material.color.set(0x5a7a46);
   const M = new THREE.Matrix4();
   hd.forEach(([x, y, r], i) => {
@@ -482,11 +476,12 @@ for (const o of [walls, walls2, roofs, roofs2, skirt]) {
         blending: THREE.AdditiveBlending,
       }),
     );
+    fitGround(G.street.material);
     scene.add(G.street);
   }
   const P = new THREE.InstancedMesh(
       new THREE.CylinderGeometry(0.08, 0.1, 6.5, 5).translate(0, 3.25, 0).toNonIndexed(),
-      new THREE.MeshLambertMaterial({ color: 0x8a857c }),
+      fitGround(new THREE.MeshLambertMaterial({ color: 0x8a857c })),
       pl.length,
     ),
     M = new THREE.Matrix4();
@@ -603,6 +598,62 @@ for (const o of [walls, walls2, roofs, roofs2, skirt]) {
   townNear(I); // 裏の物置も、遠くの簡略形の家では描かない
   scene.add(I);
 }
+// 斜面の家の石積みの土台：谷側の足もとが浮かないよう、いちばん低い角まで石を積む（菅浦・海津の集落の石垣）。平らな所の家には置かない
+noRnd(() => {
+  const R = rndFor("foundation"),
+    // 四隅の地面と家の足もとの差（近くの細かい地形と、遠くの粗い網目の、大きい方）
+    drop = (h) => {
+      const c = Math.cos(h.rot),
+        s = Math.sin(h.rot),
+        y0 = 0.6 + h.ground * S * VEX,
+        g0 = gdy(h.x, h.y);
+      let d = 0;
+      for (const [u, v] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) {
+        const x = h.x + ((u * h.w * c - v * h.d * s) * 0.5) / S,
+          y = h.y + ((u * h.w * s + v * h.d * c) * 0.5) / S;
+        if (inLake(x, y)) continue;
+        d = Math.max(d, y0 - (landY(x, y) - 0.6), y0 + g0 - (meshY(x, y) - 0.6));
+      }
+      return d;
+    },
+    L = houses.map((h) => [h, drop(h)]).filter(([, d]) => d > 0.45);
+  if (!L.length) return;
+  const tx = cvTex(128, 64, (g, w, h) => {
+      g.fillStyle = "#6d6a62"; // 目地の暗がり
+      g.fillRect(0, 0, w, h);
+      for (let y = 0, k = 0; y < h; y += 13, k++)
+        for (let x = -((k * 11) % 17); x < w; ) {
+          const l = 12 + R() * 13,
+            b = 150 + R() * 60;
+          g.fillStyle = `rgb(${b | 0},${(b * 0.98) | 0},${(b * 0.93) | 0})`;
+          g.beginPath();
+          g.ellipse(x + l / 2, y + 6.5, l / 2 - 0.6, 5.9, (R() - 0.5) * 0.2, 0, 7);
+          g.fill();
+          x += l;
+        }
+    }),
+    geo = new THREE.BoxGeometry(1, 1, 1).translate(0, -0.5, 0),
+    p = geo.attributes.position;
+  for (let i = 0; i < p.count; i++) if (p.getY(i) < -0.5) p.setX(i, p.getX(i) * 1.06), p.setZ(i, p.getZ(i) * 1.06); // 下ほど広い石垣の勾配
+  const I = new THREE.InstancedMesh(geo, townCut(new THREE.MeshLambertMaterial({ color: 0xffffff, map: tx })), L.length),
+    M = new THREE.Matrix4(),
+    Qf = new THREE.Quaternion(),
+    E = new THREE.Euler(),
+    c = new THREE.Color();
+  L.forEach(([h, d], i) => {
+    M.compose(
+      new THREE.Vector3(h.x * S, 0.65 + h.ground * S * VEX, h.y * S),
+      Qf.setFromEuler(E.set(0, -h.rot, 0)),
+      new THREE.Vector3(h.w * 1.03, Math.min(7, d + 0.3), h.d * 1.03),
+    );
+    I.setMatrixAt(i, M);
+    I.setColorAt(i, c.setHSL(0.1, 0.06, 0.5 + R() * 0.12));
+  });
+  I.receiveShadow = true;
+  townNear(I); // 遠くの簡略形の家は、壁を地面の下まで延ばしてある
+  scene.add(I);
+  G.found = I;
+});
 {
   const sw = [];
   for (const [x1, y1, x2, y2] of roads) {

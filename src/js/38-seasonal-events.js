@@ -247,13 +247,13 @@ G.EV = (() => {
   const NL = 4,
     sakI = new THREE.InstancedMesh(
       lumpy(1, rnd(77), 2, 0.3),
-      new THREE.MeshLambertMaterial({ color: 0xffffff, flatShading: true }),
+      fitGround(new THREE.MeshLambertMaterial({ color: 0xffffff, flatShading: true })),
       Math.max(1, sak.length * NL),
     );
   sakI.visible = false;
   const trI = new THREE.InstancedMesh(
     new THREE.CylinderGeometry(0.12, 0.22, 1, 6).translate(0, 0.5, 0),
-    new THREE.MeshLambertMaterial({ color: 0x3e3430 }),
+    fitGround(new THREE.MeshLambertMaterial({ color: 0x3e3430 })),
     Math.max(1, sak.length * 3),
   );
   trI.visible = false;

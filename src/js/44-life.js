@@ -135,7 +135,7 @@ G.life = (() => {
       gm.setAttribute(k, new THREE.BufferAttribute(arr, A.itemSize));
     }
     gm.setIndex([...geo.index.array, ...[...g2.index.array].map((i) => i + 4)]);
-    const mat = new THREE.MeshLambertMaterial({ map: tex, alphaTest: 0.45, side: THREE.DoubleSide });
+    const mat = fitGround(new THREE.MeshLambertMaterial({ map: tex, alphaTest: 0.45, side: THREE.DoubleSide }));
     mat.onBeforeCompile = (sh) => {
       sh.uniforms.uSw = susT;
       sh.vertexShader = sh.vertexShader
@@ -203,7 +203,7 @@ G.life = (() => {
       if (dp < 0.7) for (let k = 0; k < 3; k++) pts.push([xx + (R() - 0.5) * 30, yy + (R() - 0.5) * 30]);
     });
     const P = pts.slice(0, MOBILE ? 400 : 1200),
-      trunk = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.18, 0.3, 4, 5).translate(0, 2, 0), new THREE.MeshLambertMaterial({ color: 0x4a4038 }), Math.max(1, P.length)),
+      trunk = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.18, 0.3, 4, 5).translate(0, 2, 0), fitGround(new THREE.MeshLambertMaterial({ color: 0x4a4038 })), Math.max(1, P.length)),
       crownG = new THREE.IcosahedronGeometry(2.6, 1);
     {
       // 枝垂れた形：下へ伸ばし、裾を広げる
@@ -217,14 +217,14 @@ G.life = (() => {
       }
       crownG.computeVertexNormals();
     }
-    const cm = new THREE.MeshLambertMaterial({ color: 0xffffff, flatShading: true }),
+    const cm = fitGround(new THREE.MeshLambertMaterial({ color: 0xffffff, flatShading: true })),
       crown = new THREE.InstancedMesh(crownG, cm, Math.max(1, P.length)),
       M2 = new THREE.Matrix4(),
       Q2 = new THREE.Quaternion(),
       cc = new THREE.Color();
     P.forEach(([x, y], i) => {
       const s = 0.8 + R() * 0.6,
-        gy = Math.max(-0.3, terrainAt(x, y) * S * VEX);
+        gy = Math.max(-0.3, groundM(x, y) * S * VEX);
       Q2.setFromAxisAngle(new THREE.Vector3(0, 1, 0), R() * 6.28);
       M2.compose(new THREE.Vector3(x * S, gy - 0.3, y * S), Q2, new THREE.Vector3(s, s * (0.9 + R() * 0.4), s));
       trunk.setMatrixAt(i, M2);

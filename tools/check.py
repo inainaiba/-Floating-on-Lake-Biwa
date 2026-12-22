@@ -2,7 +2,7 @@
 
 使い方（リポジトリの直下で）
   python3 tools/check.py            全場面を撮る
-  python3 tools/check.py --quick    代表の4場面だけ撮る
+  python3 tools/check.py --quick    代表の7場面だけ撮る
   python3 tools/check.py --accept   今回の撮影を新しい基準にする
   python3 tools/check.py --start    開始地点の検査だけ（10回開始して、陸や島に埋まらないか）
   （撮影のあとには、画面のボタンが別の部品に覆われていないかも、パソコンとスマートフォンの大きさで調べる）
@@ -22,6 +22,9 @@ import glob
 
 R = pathlib.Path(__file__).resolve().parent.parent
 OUT, BASE = R / 'check/now', R / 'check/base'
+
+# スマートフォンの場面：縦長の画面・低画質で、別のページに開いて撮る
+PHONE = {'phone': True}
 
 # 場面：名前、URLの条件、視点 [経度, 緯度, 東へm, 南へm, 向き, 見上げ, 距離]、建物番号
 SCENES = [
@@ -67,8 +70,13 @@ SCENES = [
     ('春の三日月',         'month=3&phase=0.79&wx=0', [136.0, 35.15, 0, 0, 1.77, -0.5, 60], 0, {'t': 1259452}),
     # 近江八景「唐崎の夜雨」：雨の夜、石灯籠の明かりと、湖を背にした一つ松の影（43l-karasaki.js）
     ('唐崎の夜雨',         'month=5&phase=0.9&wx=4', [135.8743, 35.04878, 60, -60, 3.31, 0.02, 60], 0),
+    # スマートフォンの縦長・低画質（2026年12月：低画質だけで家が宙に浮いていたのを、パソコンの大きさ・中画質の場面では見つけられなかった）
+    ('スマホ・斜面の家並み',   'month=6&phase=0.45&wx=0', [136.08, 35.25, 3960, -25628, 0.0, 0.05, 60], 0, {**PHONE, 'alone': True}),
+    ('スマホ・菅浦の沖',     'month=10&phase=0.6&wx=0', [136.158, 35.47, 0, 0, 0.3, 0.05, 40], 0, PHONE),
+    ('スマホ・大津の夜',     'month=5&phase=0.9&wx=0', [135.878, 35.025, 0, 0, 3.4, 0.05, 40], 0, PHONE),
+    ('スマホ・ヨシ原の秋',   'month=9&phase=0.6&wx=0', [135.9295, 35.124, 320, 0, 1.57, 0.08, 60], 0, PHONE),
 ]
-QUICK = [0, 1, 2, 3, 16, 24]
+QUICK = [0, 1, 2, 3, 16, 24, SCENES.index(next(s for s in SCENES if s[0] == 'スマホ・斜面の家並み'))]
 # 場面を切り替えてから、描画を何回進めて撮るか。場面ごとに状態を初期化しているので少なくてよい
 FRAMES = 3
 
@@ -80,9 +88,9 @@ def snap(pg, path):
     pg.evaluate(f'()=>__frames({FRAMES})')
     pg.evaluate('()=>__pause(true)')
     try:
-        pg.screenshot(path=str(path), timeout=180000)
+        pg.screenshot(path=str(path), timeout=180000, scale='css')
     finally:
-        pg.evaluate('()=>__pause(false)')  # 代表4場面と全体地図
+        pg.evaluate('()=>__pause(false)')
 
 
 def serve():
@@ -111,53 +119,66 @@ def gl_error(m, errs):
 
 
 def shoot(idx):
+    """場面を撮る。パソコンの大きさの場面を1枚のページで順に撮り、そのあとスマートフォンの場面を縦長・低画質の別のページで撮る。"""
     OUT.mkdir(parents=True, exist_ok=True)
     srv = serve()
     port = srv.server_address[1]
     errs = []
+    phone = [i for i in idx if len(SCENES[i]) > 4 and SCENES[i][4].get('phone')]
     with sync_playwright() as p:
         b = p.chromium.launch(args=['--use-gl=swiftshader'])
-        pg = b.new_page(viewport={'width': 640, 'height': 400})
-        pg.on('pageerror', lambda e: errs.append(str(e)))
-        pg.on('console', lambda m: gl_error(m, errs))
-        loaded = False
-        for i in idx:
-            name, q, v, bnum = SCENES[i][:4]
-            ex = SCENES[i][4] if len(SCENES[i]) > 4 else {}
-            if not loaded:
-                pg.goto(f'http://127.0.0.1:{port}/docs/index.html?debug&b={bnum}&{q}')
-                ready(pg)
-                pg.evaluate("()=>{try{localStorage.setItem('floating.hint2','1')}catch(e){}}")
-                pg.wait_for_timeout(900)
-                pg.evaluate("()=>document.getElementById('title').click()")
-                pg.wait_for_timeout(1500)
-                sel = [k for k in idx if len(SCENES[k]) > 4 and SCENES[k][4].get('act') == 'select']
-                if sel:   # 選択画面は湖に出る前にしか撮れないので、最初に撮る
-                    # 実際の時計で空が変わらないよう、その場面の月・時刻・天気と時計を固定してから撮る
-                    q2 = dict(kv.split('=') for kv in SCENES[sel[0]][1].split('&'))
-                    pg.evaluate('a=>__scene(a)', {'month': int(q2['month']), 'phase': float(q2['phase']), 'wx': int(q2['wx']), 'b': SCENES[sel[0]][3], 't': 1000000})
-                    snap(pg, OUT / f'{sel[0]:02d}.png')
-                    print(f'  {sel[0]:02d} {SCENES[sel[0]][0]}')
-                pg.evaluate("()=>document.getElementById('go').click()")
-                loaded = True
-            if ex.get('act') == 'select':
-                continue
-            sc = dict(kv.split('=') for kv in q.split('&'))
-            try:
-                pg.evaluate('a=>{__scene(a[0]);__set(...a[1])}', [{'month': int(sc['month']), 'phase': float(sc['phase']), 'wx': int(sc['wx']), 'b': bnum, 't': ex.get('t', 1000000)}, v])
-            except Exception:
-                errs.append('視点を動かせませんでした（読み込み時のエラーの可能性）')
-                break
-            if ex.get('act') == 'map':
-                pg.evaluate("()=>document.getElementById('view').click()")
-                pg.wait_for_timeout(2500)  # 地図は少しずつ現れる（画面の切り替えの動き）
-            snap(pg, OUT / f'{i:02d}.png')
-            if ex.get('act') == 'map':
-                pg.evaluate("()=>document.getElementById('view').click()")
-            print(f'  {i:02d} {name}')
+        for part, opt, q in [
+            ([i for i in idx if i not in phone], {'viewport': {'width': 640, 'height': 400}}, ''),
+            (phone, {'viewport': {'width': 360, 'height': 720}, 'device_scale_factor': 2, 'is_mobile': True, 'has_touch': True}, '&q=low'),
+        ]:
+            if part:
+                pg = b.new_page(**opt)
+                pg.on('pageerror', lambda e: errs.append(str(e)))
+                pg.on('console', lambda m: gl_error(m, errs))
+                shoot_page(pg, f'http://127.0.0.1:{port}/docs/index.html?debug{q}', part, errs)
+                pg.close()
         b.close()
     srv.shutdown()
     return errs
+
+
+def shoot_page(pg, url, idx, errs):
+    loaded = False
+    for i in idx:
+        name, q, v, bnum = SCENES[i][:4]
+        ex = SCENES[i][4] if len(SCENES[i]) > 4 else {}
+        if not loaded:
+            pg.goto(f'{url}&b={bnum}&{q}')
+            ready(pg)
+            pg.evaluate("()=>{try{localStorage.setItem('floating.hint2','1')}catch(e){}}")
+            pg.wait_for_timeout(900)
+            pg.evaluate("()=>document.getElementById('title').click()")
+            pg.wait_for_timeout(1500)
+            sel = [k for k in idx if len(SCENES[k]) > 4 and SCENES[k][4].get('act') == 'select']
+            if sel:   # 選択画面は湖に出る前にしか撮れないので、最初に撮る
+                # 実際の時計で空が変わらないよう、その場面の月・時刻・天気と時計を固定してから撮る
+                q2 = dict(kv.split('=') for kv in SCENES[sel[0]][1].split('&'))
+                pg.evaluate('a=>__scene(a)', {'month': int(q2['month']), 'phase': float(q2['phase']), 'wx': int(q2['wx']), 'b': SCENES[sel[0]][3], 't': 1000000})
+                snap(pg, OUT / f'{sel[0]:02d}.png')
+                print(f'  {sel[0]:02d} {SCENES[sel[0]][0]}')
+            pg.evaluate("()=>document.getElementById('go').click()")
+            loaded = True
+        if ex.get('act') == 'select':
+            continue
+        sc = dict(kv.split('=') for kv in q.split('&'))
+        try:
+            pg.evaluate('a=>{__scene(a[0]);__set(...a[1])}', [{'month': int(sc['month']), 'phase': float(sc['phase']), 'wx': int(sc['wx']), 'b': bnum, 't': ex.get('t', 1000000)}, v])
+            pg.evaluate('v=>{__floating.dbg.house.visible=v}', not ex.get('alone'))  # alone：岸の家を見るために、真ん中の自分の建物を隠す
+        except Exception:
+            errs.append('視点を動かせませんでした（読み込み時のエラーの可能性）')
+            break
+        if ex.get('act') == 'map':
+            pg.evaluate("()=>document.getElementById('view').click()")
+            pg.wait_for_timeout(2500)  # 地図は少しずつ現れる（画面の切り替えの動き）
+        snap(pg, OUT / f'{i:02d}.png')
+        if ex.get('act') == 'map':
+            pg.evaluate("()=>document.getElementById('view').click()")
+        print(f'  {i:02d} {name}')
 
 
 def start_check(n=10):
@@ -194,26 +215,29 @@ def start_check(n=10):
 
 def sheet(idx):
     idx = [i for i in idx if (OUT / f'{i:02d}.png').exists()]
-    W, H = 400, 250
-    img = Image.new('RGB', (W * 2 + 12, (H + 22) * len(idx)), 'white')
+    W = 400
+    # 横長の場面は幅400、縦長（スマートフォン）の場面は高さ500に縮めて並べる
+    fit = lambda im: im.resize((W, W * im.height // im.width) if im.width >= im.height else (500 * im.width // im.height, 500))
+    img = Image.new('RGB', (W * 2 + 12, sum((500 if len(SCENES[i]) > 4 and SCENES[i][4].get('phone') else 250) + 22 for i in idx)), 'white')
     d = ImageDraw.Draw(img)
     fs = sorted(glob.glob('/usr/share/fonts/**/NotoSansCJK-Regular.ttc', recursive=True) + glob.glob('/System/Library/Fonts/ヒラギノ角ゴシック W3.ttc'))
     font = ImageFont.truetype(fs[0], 13) if fs else None
     report = []
-    for row, i in enumerate(idx):
+    y = 0
+    for i in idx:
         now = Image.open(OUT / f'{i:02d}.png').convert('RGB')
         bp = BASE / f'{i:02d}.png'
-        y = row * (H + 22)
         diff = None
         if bp.exists():
             base = Image.open(bp).convert('RGB').resize(now.size)
             diff = sum(ImageChops.difference(base, now).convert('L').histogram()[40:]) / (now.width * now.height)
-            img.paste(base.resize((W, H)), (0, y + 20))
-        img.paste(now.resize((W, H)), (W + 12, y + 20))
+            img.paste(fit(base), (0, y + 20))
+        img.paste(fit(now), (W + 12, y + 20))
         mark = '' if diff is None else (' !' if diff > 0.08 else '')
         label = f'{i:02d} {SCENES[i][0]}' + ('' if diff is None else f'  差 {diff:.3f}{mark}')
         d.text((4, y + 2), label, fill=(0, 0, 0), font=font)
         report.append(label)
+        y += fit(now).height + 22
     img.save(R / 'check/sheet.png')
     return report
 
