@@ -348,7 +348,7 @@ body*=(1.-.38*smoothstep(uHouse.z*1.15,uHouse.z*.3,ub))*(.9+.22*clamp(dot(N,norm
 {float shal=smoothstep(5.,.3,dep);vec2 bo=hso-normalize(uSun.xz+1e-4)*dep*1.8/max(uSun.y,.3);float bsh=smoothstep(uHouse.z*1.1,uHouse.z*.35,length(vP.xz-bo));body*=1.-bsh*.38*shal*clamp(uSun.y*3.,0.,1.);}
 if(uLowSun>0.){float msh=0.;vec2 sdir=normalize(uSun.xz+1e-4);float stp=55.*(1.+6.*(1.-clamp(uSun.y*4.,0.,1.)));for(int k=1;k<=10;k++){vec2 q=(vP.xz+sdir*float(k)*stp-uBox.xy)/uBox.zw;float d2=texture2D(uDepth,q).r;msh=max(msh,step(d2,.002)*(1.-float(k)/11.));}body*=1.-msh*.5*uLowSun;skyR*=1.-msh*.35*uLowSun;}
 {float gp=smoothstep(.6,.72,.5+.5*sin((vP.x-uT2*5.)*.0024+sin(vP.z*.0019)*2.3)*sin((vP.z+uT2*2.5)*.0021+sin(vP.x*.0017)*1.9));body*=1.+gp*.85*uGap;skyR*=1.+gp*.55*uGap;}
-float wlf=exp(-pow((ub-uHouse.z*.92)/(.6+uHouse.z*.05),2.))*(.55+.45*sin(atan(vP.z-uHouse.y,vP.x-uHouse.x)*9.+uT2*1.3))*(.1+1.*smoothstep(.36,.78,nzF4(vP0.xz*5.2+vec2(uT2*.34,-uT2*.27))));/* 建物の足もとの泡：升ではなく、ゆっくり形の変わる泡のまとまり */
+float wlf=exp(-pow((ub-uHouse.z*.92)/(.6+uHouse.z*.05),2.))*smoothstep(.34,.7,nzN(vP0.xz*.42+vec2(uT2*.05,uT2*.031)))*(.1+1.*smoothstep(.36,.78,nzF4(vP0.xz*5.2+vec2(uT2*.34,-uT2*.27))))*min(1.,.05+1.1*smoothstep(.62,.1,uCalm)+.35*uHV.z);/* 建物の足もとの泡：ゆっくり形の変わる泡のまとまり。並びは不ぞろいに。なぎではほとんど消え、風が立つか、進むと現れる */
 skyR=mix(skyR,vec3(.18,.26,.2),lowR*.65);
 skyR*=1.-cpw*.3;
 // 水面に映る雲：凪の日ほどはっきり

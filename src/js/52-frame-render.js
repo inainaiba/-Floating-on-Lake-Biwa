@@ -302,7 +302,7 @@ function renderFrame(c, W, wxNow, day, sunAngle) {
         if (o.isPoints || o.userData.noRefl) return G.noRefl.push(o); // noRefl：水面に貼りつく帯（航跡など）。映り込みに描くと暗い帯になる
         if (!o.isInstancedMesh) return;
         if (!o.geometry.boundingSphere) o.geometry.computeBoundingSphere();
-        if (o.geometry.boundingSphere.radius < 1.6) G.noRefl.push(o); // 形の大きさが約1.6より小さい物（小物・草・石）
+        if (o.geometry.boundingSphere.radius * (o.material.transparent ? 1 : instScale(o)) < 1.6) G.noRefl.push(o); // 透ける板（地面の影など）と、置いた大きさが約1.6より小さい物（小物・草・石）。形は1の大きさで作り、家ごとに伸ばして置く壁や屋根があるので、伸ばした後の大きさで
       });
     }
     const nrVis = G._nrVis || (G._nrVis = []);
@@ -349,10 +349,12 @@ function renderFrame(c, W, wxNow, day, sunAngle) {
     }
     renderer.setRenderTarget(G.rf);
     renderer.clear();
+    G.groveLod(true); // 山の森も
     G.reedLod(true); // 映り込みのヨシは、少ない板で
     TERR_RF.value = 1; // 映り込みの山肌は、細かい模様を省く（16-terrain-1-colors.js）
     renderer.render(scene, rc);
     G.reedLod(false);
+    G.groveLod(false);
     TERR_RF.value = 0;
     renderer.setRenderTarget(null);
     renderer.setClearColor(cc, ca);

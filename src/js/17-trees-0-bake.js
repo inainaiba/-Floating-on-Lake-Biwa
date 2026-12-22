@@ -2,7 +2,7 @@
    読み込みのときに、枝と葉を立体に組んだ木（4種類×2本）を、まわりの8方向から1度だけ描いて1枚の絵（姿絵）にまとめる。
    景色の中の木は、いつもこちらを向く板1枚。見る向きに近い2方向の姿絵を混ぜて使うので、回り込むと姿が少しずつ変わる。
    姿絵には色でなく「面の向き・暗がり・抜け」を入れ、山や家と同じ光（13b-lite.js）と季節の色を、描くときに当てる。
-   遠くでは1本ずつ薄れて、山肌の樹冠の絵（16-terrain-1b-relief.js）につながる */
+   遠くでは1本ずつ低く縮んで、山肌の樹冠の絵（16-terrain-1b-relief.js）につながる */
 const TREE_KIND = {
   // row 絵の段・w, h 組むときの幅と高さ（m）・base 葉の色（山肌の森 16-terrain-1-colors.js と同じ調子）・wood 幹の色
   broad: { row: 0, w: 11, h: 10, base: [0.165, 0.235, 0.078], wood: [0.12, 0.1, 0.08] },
@@ -12,7 +12,7 @@ const TREE_KIND = {
 };
 const TREE_VIEWS = 8,
   TREE_PX = { high: 256, mid: 192, low: 128 }[QUAL] || 192, // 1つの姿絵の大きさ（点）
-  TREE_U = { tTree: { value: null }, uSn: { value: 0 } }; // 姿絵・枝に積もる雪（49-frame-sky-light.js）
+  TREE_U = { tTree: { value: null }, uSn: { value: 0 }, uCS: { value: new THREE.Vector2() } }; // uCS 雲の影（流れる時刻・濃さ）・ 姿絵・枝に積もる雪（49-frame-sky-light.js）
 // 立体の木を組む。葉（房）と枝の点を [x, y, z, 大きさ, 向き x, y, z, 明るさ, 種類（0 葉・1 枝）, 番号] で並べる
 function growTree(kind, seed) {
   const R = rnd(seed),

@@ -181,7 +181,7 @@
   - 16-terrain-2-mesh.js：`terrMat`
 
 ## 16-terrain-4-reeds.js
-- 作る：`FISH_SHAKE`、`INNER_Y`、`REED_CARDS`、`REED_CUT`、`REED_MONTH`、`REED_SITES`、`REED_SWAP`、`REED_TEX`、`innerMat`、`innerReedPts`、`innerReeds`、`reedGeo`、`reedGeom`、`reedMat`、`reedPts`、`reedTex`、`reedU`、`reeds`
+- 作る：`FISH_SHAKE`、`INNER_Y`、`REED_BED_COL`、`REED_CARDS`、`REED_CUT`、`REED_MONTH`、`REED_SITES`、`REED_SWAP`、`REED_TEX`、`innerMat`、`innerReedPts`、`innerReeds`、`reedBed`、`reedGeo`、`reedGeom`、`reedMat`、`reedPts`、`reedTex`、`reedU`、`reeds`
 - 使う：
   - 00-head.js：`G`、`chunkCenter`
   - 01-settings.js：`S`
@@ -205,7 +205,7 @@
   - 12-renderer.js：`QUAL`、`renderer`
 
 ## 17-trees-1-cards.js
-- 作る：`TREE_FRAG`、`TREE_VARY`、`TREE_VERT`、`cardForest`、`cardTreeGeom`、`cardTreeMat`、`treeDepthMat`、`treeHue`
+- 作る：`GROVE_VERT`、`TREE_FRAG`、`TREE_VARY`、`TREE_VERT`、`cardForest`、`cardTreeGeom`、`cardTreeMat`、`treeDepthMat`、`treeHue`
 - 使う：
   - 00-head.js：`G`、`chunkOf`、`placeLog`
   - 01-settings.js：`S`
@@ -214,9 +214,12 @@
   - 06-inner-lakes.js：`inRiver`
   - 12-renderer.js：`QUALITY`、`scene`
   - 13b-lite.js：`LITE`、`LITE_GLSL`
-  - 16-terrain-2b-fit.js：`fitGround`、`gdy`
+  - 16-terrain-2-mesh.js：`MIST_U`
+  - 16-terrain-2b-fit.js：`fitGround`、`gdy`、`meshY`
   - 16-terrain-4-reeds.js：`reedU`
-  - 17-trees-0-bake.js：`TREE_KIND`、`TREE_U`
+  - 17-trees-0-bake.js：`TREE_KIND`、`TREE_U`、`TREE_VIEWS`
+  - 20-villages-layout.js（後ろの部品・関数なので可）：`landY`
+  - 31-ui.js（後ろの部品・要注意）：`$`
 
 ## 18-buildings-0-common.js
 - 作る：`BUILDINGS`、`HOUSE_SEASON`、`MAT`、`WOODTX`、`bbox`、`box`、`gable`、`glassMats`、`glowBox`、`posts`、`ring`、`ringPts`、`rod`、`seasonal`
@@ -275,6 +278,7 @@
   - 07-depth.js：`depth`、`distShore`
   - 10-start.js：`rndFor`
   - 12-renderer.js：`QUALITY`
+  - 13b-lite.js：`LITE`
   - 16-terrain-0-ground.js：`TH`、`TW`、`VEX`、`nearAt`、`tdx`、`tdy`、`terrH`、`tx0`、`ty0`
   - 16-terrain-2b-fit.js：`meshM`
   - 16-terrain-3-isles.js：`isleH`
@@ -291,6 +295,7 @@
   - 07-depth.js：`distShore`
   - 10-start.js：`rnd`、`rndFor`
   - 12-renderer.js：`QUALITY`、`scene`
+  - 13b-lite.js：`LITE`
   - 16-terrain-0-ground.js：`VEX`
   - 16-terrain-2b-fit.js：`fitGround`、`gdy`、`meshY`
   - 17-trees-1-cards.js：`cardForest`
@@ -424,6 +429,7 @@
 ## 26-forests.js
 - 作る：`treeFade`
 - 使う：
+  - 01-settings.js：`RAIL`
   - 03-coords.js：`ll`
   - 05-lake.js：`inPoly`、`outer`
   - 06-inner-lakes.js：`inInner`、`inLake`、`inRiver`、`innerPolys`
@@ -431,7 +437,7 @@
   - 10-start.js：`rnd`、`rndFor`
   - 12-renderer.js：`MOBILE`、`QUALITY`
   - 17-trees-1-cards.js：`cardForest`
-  - 20-villages-layout.js：`houseNear`、`landY`、`luNearest`、`luPts`、`terrainAt`
+  - 20-villages-layout.js：`houseNear`、`landY`、`luNearest`、`luPts`、`streets`、`terrainAt`
 
 ## 26b-rivers.js
 - 作る：（なし）
@@ -1344,7 +1350,7 @@
   - 13b-lite.js：`LITE`、`liteUp`
   - 14-water.js：`setWaves`、`water`、`waterU`、`waves`
   - 16-terrain-2-mesh.js：`SNOW`、`terrMat`
-  - 16-terrain-4-reeds.js：`REED_CUT`、`REED_MONTH`、`REED_TEX`、`innerReeds`、`reedU`、`reeds`
+  - 16-terrain-4-reeds.js：`REED_BED_COL`、`REED_CUT`、`REED_MONTH`、`REED_TEX`、`innerReeds`、`reedBed`、`reedU`、`reeds`
   - 17-trees-0-bake.js：`TREE_U`
   - 17-trees-1-cards.js：`treeHue`
   - 18-buildings-0-common.js：`glassMats`
@@ -1372,7 +1378,7 @@
   - 19-boats.js：`wakeBob`
 
 ## 50b-frame-far.js
-- 作る：`FAR_ST`、`FAR_STEP`、`updateFar`
+- 作る：`FAR_ST`、`FAR_STEP`、`instScale`、`updateFar`
 - 使う：
   - 00-head.js：`G`、`chunkCenter`
   - 12-renderer.js：`camera`、`scene`
@@ -1405,6 +1411,7 @@
   - 16-terrain-2-mesh.js：`TERR_RF`
   - 18-buildings-3-build.js：`house`
   - 33-resize.js：`setRes`
+  - 50b-frame-far.js：`instScale`
 
 ## 53-frame.js
 - 作る：`FRAME_ERR`、`PACE`、`SENT`、`SLOW`、`frame`、`frameErr`、`frameStep`、`sendTextures`、`slowLog`
@@ -1524,6 +1531,7 @@
 - `G.gq`：52-frame-render.js
 - `G.grass`：21-villages-walls-roofs.js
 - `G.groundH`：53-frame.js
+- `G.groveLod`：17-trees-1-cards.js
 - `G.gs`：52-frame-render.js
 - `G.hallMarks`：44c-halls-8-frame.js
 - `G.hallSpot`：44c-halls-0-common.js

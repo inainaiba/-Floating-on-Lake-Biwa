@@ -2,6 +2,17 @@
    カメラが約30m 動いたとき（か、1秒ごと。船などの動く物のため）だけ見直す。隠す距離には、その分のゆとりを足す */
 const FAR_ST = { x: 1e9, z: 1e9, t: 0, n: 0 };
 const FAR_STEP = 8;
+// 置いた物の大きさの倍率：8個ほどを見て、いちばん大きいもの
+function instScale(o) {
+  const M = new THREE.Matrix4(),
+    n = Math.min(o.count, 8);
+  let m = 0;
+  for (let i = 0; i < n; i++) {
+    o.getMatrixAt(Math.floor((i * o.count) / n), M);
+    m = Math.max(m, M.getMaxScaleOnAxis());
+  }
+  return m;
+}
 function updateFar(now) {
   const cp = camera.position;
   townU.uTCam.value.set(cp.x, cp.z); // 町の家の近い形と遠い形の切り替え（1軒ずつ。描き方の中で）
@@ -17,21 +28,10 @@ function updateFar(now) {
   // 距離は、区画の中の物ひとつの大きさ（形の大きさ × 置いた大きさ）の約650倍。家のような大きな物は遠くまで描く
   if (!G.lodC) {
     G.lodC = [];
-    const M = new THREE.Matrix4(),
-      sc = new THREE.Vector3(),
-      q = new THREE.Quaternion(),
-      p = new THREE.Vector3();
     for (const c of G.chunks) {
       if ((G.forest || []).includes(c) || !c.isInstancedMesh || !c.count) continue;
       if (!c.geometry.boundingSphere) c.geometry.computeBoundingSphere();
-      let m = 0;
-      const n = Math.min(c.count, 8);
-      for (let i = 0; i < n; i++) {
-        c.getMatrixAt(Math.floor((i * c.count) / n), M);
-        M.decompose(p, q, sc);
-        m = Math.max(m, sc.x, sc.y, sc.z);
-      }
-      const far = 650 * c.geometry.boundingSphere.radius * m;
+      const far = 650 * c.geometry.boundingSphere.radius * instScale(c);
       if (far < 9000) G.lodC.push([c, far]), (c.userData.lodFar = far);
       else if (c.userData.townNear || c.userData.townFar) G.lodC.push([c, Infinity]);
     }

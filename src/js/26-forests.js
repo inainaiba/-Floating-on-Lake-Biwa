@@ -107,18 +107,65 @@ function treeFade(m, near, far) {
       }
     }
   }
+  // 森の裾：上の森は標高14m以上で家から70m以上離れているので、集落の裏に木のない帯が残る。
+  // 山が湖に迫る岸だけ、低い木や竹やぶで、家並みと森のあいだをつなぐ（道・線路・田・家のそばは空ける）
+  {
+    const R4 = rndFor("foot-thicket"),
+      way = new Set(), // 道と線路の通る升（25m）
+      G25 = (x, y) => Math.floor(x / 25) * 65536 + Math.floor(y / 25),
+      mark = (p, wide) => {
+        for (let i = 1; i < p.length; i++) {
+          const [ax, ay] = p[i - 1],
+            [bx, by] = p[i],
+            n = Math.ceil(Math.hypot(bx - ax, by - ay) / 12) || 1;
+          for (let k = 0; k <= n; k++) {
+            const x = ax + ((bx - ax) * k) / n,
+              y = ay + ((by - ay) * k) / n;
+            for (let u = -wide; u <= wide; u++) for (let v = -wide; v <= wide; v++) way.add(G25(x + u * 25, y + v * 25));
+          }
+        }
+      };
+    const SITES = [
+      [136.03, 35.565, 136.25, 35.44, 3600], // 奥琵琶湖
+      [135.985, 35.31, 136.035, 35.245, 900], // 白鬚の山
+      [136.04, 35.2, 136.125, 35.145, 1200], // 長命寺と奥島山
+      [136.18, 35.475, 136.215, 35.435, 400], // 山本山
+    ].map(([lo0, la0, lo1, la1, cap]) => [...ll(lo0, la0), ...ll(lo1, la1), cap]);
+    for (const { p } of streets) if (SITES.some(([x0, y0, x1, y1]) => p[0][0] > x0 && p[0][0] < x1 && (p[0][1] - y0) * (p[0][1] - y1) < 0)) mark(p, 0);
+    for (const l of [RAIL.kosei, RAIL.biwako]) mark(l.map((q) => ll(q[0], q[1])), 1);
+    for (const [x0, y0, x1, y1, cap] of SITES) {
+      const CAP = MOBILE ? cap * 0.7 : cap;
+      for (let n = 0, got = 0; n < CAP * 26 && got < CAP; n++) {
+        const x = x0 + (x1 - x0) * R4(),
+          y = y0 + (y1 - y0) * R4(),
+          h = terrainAt(x, y);
+        if (h < 3 || h > 90 || way.has(G25(x, y))) continue;
+        if (Math.max(terrainAt(x + 130, y), terrainAt(x - 130, y), terrainAt(x, y + 130), terrainAt(x, y - 130)) < h + 9) continue; // すぐ裏が山の所だけ
+        if (h >= 14 && !houseNear(x, y, 70, true) && !(h < 60 && luPts.length && luNearest(x, y, 200, [0, 1]))) continue; // 上の森の受け持ち
+        if (houseNear(x, y, 30, true) || inLake(x, y) || inRiver(x, y) || inInner(x, y)) continue;
+        if (luPts.length && luNearest(x, y, 80, [0, 1])) continue;
+        const ds = distShore(x, y, 1000);
+        if (ds < 45 || ds >= 1000) continue;
+        const k = R4();
+        pts.push([x, y, h, R4(), k < 0.2 ? "cedar" : k < 0.38 ? "bamboo" : "broad", 0.42 + R4() * 0.3]);
+        got++;
+      }
+    }
+  }
   for (const kd of ["cedar", "broad", "bamboo"]) {
     const sel = pts
       .filter((p) => (p[4] || (p[3] < 0.45 ? "cedar" : "broad")) === kd)
-      .map(([x, y, h, r]) => [x, y, landY(x, y) - 0.2, (1.1 + r * 1.6) * (kd === "cedar" ? 1.2 : 1), r * 20]);
+      .map(([x, y, h, r, , low = 1]) => [x, y, landY(x, y) - 0.2, (1.1 + r * 1.6) * (kd === "cedar" ? 1.2 : 1) * low, r * 20]);
     cardForest(
       kd,
       sel,
       kd === "cedar" ? 12 : 10,
       kd === "cedar" ? 7 : 11,
-      QUALITY.nearTrees[0], // 山の森も近くの木と同じ距離で消す（遠くの山肌は地形の色で森に見せる）
+      QUALITY.nearTrees[0], // 山の森も近くの木と同じ距離で減らし、残した木を少し大きくして grove.far まで描く。その先は山肌の樹冠の絵
       QUALITY.nearTrees[1],
       false,
+      undefined,
+      QUALITY.grove,
     );
   }
 }

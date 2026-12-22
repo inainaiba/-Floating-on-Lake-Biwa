@@ -15,15 +15,9 @@ noRnd(() => {
     R = rnd(9191),
     H = new Float32Array(N * N),
     I = new Float32Array(N * N);
-  for (let n = 0; n < 820; n++) {
-    // 木ひとつ：少しゆがんだ丸い樹冠。高さはまちまち
-    const cx = R() * N,
-      cy = R() * N,
-      q = R(),
-      r = 12 + q * q * 24,
-      id = R(),
-      top = (0.5 + R() * 0.5) * (0.72 + r / 90),
-      ex = 0.82 + R() * 0.36,
+  // ふくらみ1つ：中心 cx, cy・半径 r・てっぺん top・裾の高さ low（てっぺんに対する割合）
+  const dome = (cx, cy, r, top, low, id) => {
+    const ex = 0.82 + R() * 0.36,
       sk = (R() - 0.5) * 0.5,
       w = Math.ceil(r * 1.35);
     for (let y = -w; y <= w; y++)
@@ -32,10 +26,26 @@ noRnd(() => {
           v = y / ex / r,
           d = u * u + v * v;
         if (d >= 1) continue;
-        const h = top * (0.35 + 0.65 * Math.sqrt(1 - d)),
+        const h = top * (low + (1 - low) * Math.sqrt(1 - d)),
           k = ((Math.round(cy) + y + N) % N) * N + ((Math.round(cx) + x + N) % N);
         if (h > H[k]) (H[k] = h), (I[k] = id);
       }
+  };
+  for (let n = 0; n < 820; n++) {
+    // 木ひとつ：丸い樹冠1つだと、近くで石積みや鱗に見える。大小の葉のかたまりを寄せて、もこもこした樹冠にする
+    const cx = R() * N,
+      cy = R() * N,
+      q = R(),
+      r = 11 + q * q * 20,
+      id = R(),
+      top = (0.5 + R() * 0.5) * (0.72 + r / 90);
+    dome(cx, cy, r * 0.8, top * 0.86, 0.35, id);
+    for (let i = 0, m = 7 + Math.floor(r / 3); i < m; i++) {
+      const a = i * 2.4 + R(),
+        t = Math.sqrt((i + 0.5) / m) * 0.95,
+        c = r * (0.24 + R() * 0.16);
+      dome(cx + Math.cos(a) * r * t, cy + Math.sin(a) * r * t, c, top * (1.04 - 0.42 * t * t) * (0.9 + R() * 0.15), 0.62, (id + (R() - 0.5) * 0.16 + 1) % 1);
+    }
   }
   for (let k = 0; k < N * N; k++) H[k] += (R() - 0.5) * 0.08; // 葉のざらつき
   const A = new Uint8Array(N * N * 4);

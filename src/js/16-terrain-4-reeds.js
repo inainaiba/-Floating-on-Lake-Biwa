@@ -222,16 +222,18 @@ function reedMat(near) {
     sh.uniforms.uNt = reedU.uNt;
     sh.uniforms.uHaze = reedU.uHaze;
     sh.vertexShader = sh.vertexShader
-      .replace("#include <common>", "#include <common>\n" + FIT_GLSL + REED_SWAP + "uniform float uT;uniform vec2 uW;varying vec2 vRW;varying float vRH;varying float vRY;varying float vGust;")
+      .replace("#include <common>", "#include <common>\n" + FIT_GLSL + REED_SWAP + "uniform float uT;uniform vec2 uW;varying vec2 vRW;varying float vRH;varying float vRY;varying float vGust;varying float vTp;")
       .replace(
         "#include <project_vertex>",
         // 風に波打つ：風が渡ると、明るい帯が波のように群落の上を風下へ走る（帯の所は大きくなびく）
         "vec2 cc_=(modelMatrix*instanceMatrix*vec4(normal.x,0.,normal.z,1.)).xz;float lf_=smoothstep(120.,210.,distance(cc_,cameraPosition.xz));transformed=mix(transformed,vec3(normal.x,0.,normal.z),reedNear(cc_));transformed.xz=normal.xz+(transformed.xz-normal.xz)*(normal.y<3.5?1.+.6*lf_:1.-lf_);" + // 遠くでは4枚を広げ、残りを畳む
-          "vec4 wp=modelMatrix*instanceMatrix*vec4(transformed,1.);wp.y+=fitY((modelMatrix*instanceMatrix*vec4(0.,0.,0.,1.)).xz);float hh=clamp(transformed.y/4.2,0.,1.);vec2 wd_=normalize(uW+1e-4);float gb=smoothstep(.45,1.,sin(dot(wp.xz,wd_)*.045-uT*1.25+sin(wp.x*.013+wp.z*.011)*2.));float sw=(.35+.65*sin(uT*1.6+wp.x*.35+wp.z*.27)+.3*sin(uT*.6+dot(wp.xz,wd_)*.08)+gb*1.4)*hh*hh;wp.xz+=uW*sw;vec4 mvPosition=viewMatrix*wp;gl_Position=projectionMatrix*mvPosition;vRW=wp.xz;vRH=hh;vRY=wp.y;vGust=gb*min(1.,length(uW)*2.5);",
+          // 見下ろすときは、株のまとまりが粒に見えないよう、まとまりを少し広げ、穂先を奥と外へ寝かせる。穂が重なり合って、群落の面になる
+          "vec2 cv_=cc_-cameraPosition.xz;float cd_=max(length(cv_),1.);vTp=smoothstep(.1,.5,(cameraPosition.y-2.)/cd_);transformed.xz+=normal.xz*.25*vTp;" +
+          "vec4 wp=modelMatrix*instanceMatrix*vec4(transformed,1.);wp.xz+=(cv_/cd_*.65+normalize((modelMatrix*instanceMatrix*vec4(normal.x,0.,normal.z,0.)).xz+1e-4)*.3)*transformed.y*vTp;wp.y-=transformed.y*.22*vTp;wp.y+=fitY((modelMatrix*instanceMatrix*vec4(0.,0.,0.,1.)).xz);float hh=clamp(transformed.y/4.2,0.,1.);vec2 wd_=normalize(uW+1e-4);float gb=smoothstep(.45,1.,sin(dot(wp.xz,wd_)*.045-uT*1.25+sin(wp.x*.013+wp.z*.011)*2.));float sw=(.35+.65*sin(uT*1.6+wp.x*.35+wp.z*.27)+.3*sin(uT*.6+dot(wp.xz,wd_)*.08)+gb*1.4)*hh*hh;wp.xz+=uW*sw;vec4 mvPosition=viewMatrix*wp;gl_Position=projectionMatrix*mvPosition;vRW=wp.xz;vRH=hh;vRY=wp.y;vGust=gb*min(1.,length(uW)*2.5);",
       );
     // 刈り取り後のヨシ原・焼け跡：刈り残し（焼け残り）の立ったヨシの群れ、株の高さのむら、まばらな所と水の見える すき間
     sh.fragmentShader = sh.fragmentShader
-      .replace("#include <common>", "#include <common>\nuniform float uT;" + LITE_GLSL + FISH_SHAKE + "uniform float uCutT;uniform float uBurnOn;uniform vec4 uBurn[8];uniform float uGold;uniform vec3 uSunD;uniform sampler2D tAlt;uniform float uNt;uniform vec3 uHaze;varying vec2 vRW;varying float vRH;varying float vRY;varying float vGust;float rh_(vec2 p){return fract(sin(dot(p,vec2(12.9898,78.233)))*43758.5);}float rn_(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(rh_(i),rh_(i+vec2(1,0)),f.x),mix(rh_(i+vec2(0,1)),rh_(i+1.),f.x),f.y);}")
+      .replace("#include <common>", "#include <common>\nuniform float uT;" + LITE_GLSL + FISH_SHAKE + "uniform float uCutT;uniform float uBurnOn;uniform vec4 uBurn[8];uniform float uGold;uniform vec3 uSunD;uniform sampler2D tAlt;uniform float uNt;uniform vec3 uHaze;varying vec2 vRW;varying float vRH;varying float vRY;varying float vGust;varying float vTp;float rh_(vec2 p){return fract(sin(dot(p,vec2(12.9898,78.233)))*43758.5);}float rn_(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(rh_(i),rh_(i+vec2(1,0)),f.x),mix(rh_(i+vec2(0,1)),rh_(i+1.),f.x),f.y);}")
       .replace(
         "#include <map_fragment>",
         `// 板は幅が広く、角の点を動かすと株ごと揺れてしまうので、絵のほうを画素ごとに横へずらす（先ほど大きく）
@@ -249,12 +251,12 @@ float keep=uBurnOn>0.?1.-bm:(uCutT>0.?smoothstep(uCutT-.04,uCutT+.04,pn):1.);
 bool alt=uBurnOn>0.||uCutT>0.;
 if(alt&&keep>.5){vec4 tA=texture2D(tAlt,vMapUv);diffuseColor=vec4(diffuse*tA.rgb,opacity*tA.a);}
 float tu_=fract(vMapUv.x*4.); // 株の中の横の位置
-if(!alt||keep>.5){diffuseColor.a*=step(.05*rh_(vec2(floor(vMapUv.x*220.),floor(dot(vRW,vec2(.7,.9))))),vRH); // 水ぎわの縁を、茎ごとに不ぞいに
+if(!alt||keep>.5){float rs_=rh_(vec2(floor(vMapUv.x*220.),floor(dot(vRW,vec2(.7,.9))))),rt_=rh_(vec2(floor(vMapUv.x*88.),floor(dot(vRW,vec2(.31,-.47)))));diffuseColor.a*=step((.05+.13*vTp)*rs_,vRH)*step(vRH,1.-vTp*.55*rt_*rt_); // 水ぎわの縁を、茎ごとに不ぞいに。見下ろすときは、穂先の高さも不ぞいに
  // 穂が光をとらえる：朝日・夕日を背にしたヨシ原の上の方（穂）が、金色に透けて光る。風の帯の所は少し明るい
  vec3 vd=normalize(vec3(vRW.x,vRY,vRW.y)-cameraPosition);vec3 sd_=normalize(uSunD);
  float bl=pow(max(dot(vd,sd_),0.),4.)*smoothstep(.5,.02,sd_.y)*smoothstep(-.06,.04,sd_.y),top=smoothstep(.5,.95,vRH);
  diffuseColor.rgb+=vec3(1.,.72,.36)*bl*top*uGold*.85+vec3(1.,.92,.75)*top*uGold*.07*smoothstep(0.,.3,sd_.y);
- diffuseColor.rgb*=(1.+vGust*.18*top)*(.7+.56*pn)*mix(vec3(.6,.64,.66),vec3(1.05,1.03,.98),smoothstep(.02,.75,vRH)); // 群落の中の、株の古さや密さによる淡い濃淡
+ diffuseColor.rgb*=(1.+vGust*.18*top)*(.7+.56*pn)*mix(mix(vec3(.6,.64,.66),vec3(.86,.86,.83),vTp*.8),vec3(1.05,1.03,.98),smoothstep(.02,.75,vRH)); // 群落の中の、株の古さや密さによる淡い濃淡
 }
 else{float col=rh_(floor(vRW*2.3)+floor(vMapUv.x*144.));
   diffuseColor.a*=step(vRH,(.08+.16*col)*(.55+.9*pn));
@@ -356,6 +358,35 @@ const innerReeds = new THREE.InstancedMesh(reedGeo, reedMat(), innerReedPts.leng
 scene.add(innerReeds);
 // 遠景の線画とヨシ帯の判定にも加える
 scene.add(reeds);
+// 株の足もと：根もとの茂みと、その下の暗い水。上から見たとき、株と株のすき間に明るい水がのぞいて粒の集まりに見えないよう、
+// にじんだ暗がりで群落をひと続きにする。低い目線では薄れる
+const REED_BED_COL = { winter: 0x6b5126, autumn: 0x5b4c28, summer: 0x1f3413, spring: 0x33401c, cut: 0x4a3c22, burnt: 0x17130f };
+const reedBed = (() => {
+  const L = reedPts.filter(([x, y]) => inLake(x, y)),
+    m = new THREE.MeshBasicMaterial({ color: REED_BED_COL.summer, transparent: true, depthWrite: false });
+  m.onBeforeCompile = (sh) => {
+    Object.assign(sh.uniforms, LITE);
+    sh.vertexShader = sh.vertexShader
+      .replace("#include <common>", "#include <common>\nvarying vec2 vBu;varying float vBa;")
+      .replace(
+        "#include <project_vertex>",
+        `vec4 wp=modelMatrix*instanceMatrix*vec4(transformed,1.);vBu=position.xz;vec3 tb_=cameraPosition-wp.xyz;float bd_=length(tb_);
+vBa=smoothstep(.02,.22,tb_.y/max(length(tb_.xz),1.));vec4 mvPosition=viewMatrix*wp;gl_Position=projectionMatrix*mvPosition;
+vec4 bz_=projectionMatrix*viewMatrix*vec4(wp.xyz+tb_/bd_*min(3.,bd_*.3),1.);gl_Position.z=bz_.z/bz_.w*gl_Position.w; // 小さな波に隠れないよう、奥行きだけ少し手前に`,
+      );
+    sh.fragmentShader = sh.fragmentShader
+      .replace("#include <common>", "#include <common>\nvarying vec2 vBu;varying float vBa;" + LITE_GLSL)
+      .replace("#include <map_fragment>", "float br_=length(vBu);if(br_>1.)discard;diffuseColor.a=.42*vBa*pow(1.-br_*br_,1.5);diffuseColor.rgb*=lite(vec3(0.,1.,0.),.3);");
+  };
+  const I = new THREE.InstancedMesh(new THREE.PlaneGeometry(2, 2).rotateX(-Math.PI / 2), m, L.length),
+    M = new THREE.Matrix4();
+  L.forEach(([x, y], i) => I.setMatrixAt(i, M.makeScale(11, 1, 11).setPosition(x * S, 0.15, y * S)));
+  I.userData.chunkSize = 1600;
+  I.userData.noRefl = true;
+  I.renderOrder = 1;
+  scene.add(I);
+  return I;
+})();
 reeds.userData.chunkSize = 1600; // ヨシ原の中で、遠い所だけ板を減らせるよう、細かい区画に分ける
 // 区画ごとに、板の数を選ぶ（近いほうの端が210より遠ければ4枚。reedMat の lf_ で、残りの板が畳み終わる距離）。映り込み（refl）ではどこも4枚
 G.reedLod = (refl) => {

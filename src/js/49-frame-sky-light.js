@@ -228,6 +228,8 @@ function updateSkyLight(dt, t, c, W) {
       r.material.map = REED_TEX[REED_CUT[c.month] > 0 ? "cut" : rk];
       r.position.y = r === reeds ? lvl * 1.2 : 0;
     }
+    reedBed.position.y = lvl * 1.2;
+    reedBed.material.color.setHex(REED_BED_COL[rk]);
     reedU.uT.value = t;
     reedU.uSunD.value.copy(sunDirSky); // 木の板の明暗に使う日の向き
     reedU.uW.value.set(W.x * 0.09, W.y * 0.09);
@@ -294,6 +296,7 @@ function updateSkyLight(dt, t, c, W) {
       reedU.uNt.value = su.uNt.value;
       reedU.uHaze.value.copy(terrMat.userData.haze.value);
       su.uCSh.value = waterU.uCSh.value;
+      TREE_U.uCS.value.set(su.uCT.value, su.uCSh.value * Math.min(1, Math.max(0, su.uSunT.value.y * 3)));
     }
     terrMat.userData.sh.uniforms.uSpr.value = SEASON.greenery[c.month];
     terrMat.userData.sh.uniforms.uSea.value.set(c.month === 3 ? 1 : 0, c.month === 4 ? 1 : c.month === 5 ? 0.6 : 0, c.month === 11 || c.month === 1 ? 0.7 : c.month === 0 ? 1 : 0);
