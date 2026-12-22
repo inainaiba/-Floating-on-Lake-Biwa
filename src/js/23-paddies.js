@@ -1,14 +1,11 @@
 // 田んぼ（季節で色が変わる。春は水が張られて空を映す）
-const paddyM = new THREE.MeshLambertMaterial({ color: 0xffffff });
 // 板の大きさは田の並びの間隔（81×46m）に合わせる。小さいと、田の間に地面の筋が通って高い所から方眼紙に見えた
 const paddyI = new THREE.InstancedMesh(
   new THREE.PlaneGeometry(20.6, 11.8).rotateX(-Math.PI / 2),
-  paddyM,
+  undefined, // 塗り方は 23b-land-picture.js
   paddies.length,
 );
-paddyI.userData.noRefl = true; // 上を向いた片面の板なので、水面の下からの映り込みには写らない（描かずに済ませる）
-paddyI.userData.noChunk = true; // 季節ごとに1枚ずつ色を変える（区画に分けない）
-paddyM.map = cvTex(64, 32, (g, w, h) => {
+const PADDY_TEX = cvTex(64, 32, (g, w, h) => {
   // 田の面：規則正しい縞や黒い縁は描かない（太陽光パネルの升目と枠に見えるため。2026年11月）。
   // 縁は明るい土と草の畦、内側はやわらかなむらと、かすかな苗の列（列は少し揺らす）
   const Rr = rnd(2311);
@@ -41,7 +38,7 @@ paddyM.map = cvTex(64, 32, (g, w, h) => {
       h2 = bHash(p.y + 3, p.x - 7);
     q.setFromEuler(new THREE.Euler(0, -p.rot + (h1 - 0.5) * 0.1, 0));
     M.compose(
-      new THREE.Vector3(p.x * S, landY(p.x, p.y) + 0.03 + h2 * 0.03, p.y * S), // 隣と重なる所で、ちらつかないよう高さを少しずつ変える
+      new THREE.Vector3(p.x * S, 0, p.y * S),
       q,
       // 隣の田と少し重ねて、田の間に地面の暗いすき間（升目の枠に見える）を作らない。境は畦の色で見せる
       new THREE.Vector3(1.0 + h1 * 0.06, 1, 1.0 + h2 * 0.06),
@@ -52,20 +49,7 @@ paddyM.map = cvTex(64, 32, (g, w, h) => {
 // 水を張った田（aWet）：空の雲が映るように、隣り合う田にまたがる明るさのむらと、風のさざ波の細かなきらめき
 const paddyWet = new Float32Array(paddies.length);
 paddyI.geometry.setAttribute("aWet", new THREE.InstancedBufferAttribute(paddyWet, 1));
-paddyM.onBeforeCompile = (sh) => {
-  sh.vertexShader = sh.vertexShader
-    .replace("#include <common>", "#include <common>\nattribute float aWet;varying float vWet;varying vec2 vWp;")
-    .replace("#include <worldpos_vertex>", "#include <worldpos_vertex>\nvWet=aWet;vWp=(modelMatrix*instanceMatrix*vec4(transformed,1.)).xz;");
-  sh.fragmentShader = sh.fragmentShader
-    .replace("#include <common>", "#include <common>\nvarying float vWet;varying vec2 vWp;\n" + GLSL_NOISE)
-    .replace(
-      "#include <map_fragment>",
-      "#include <map_fragment>\n{float fd_=smoothstep(40.,220.,length(cameraPosition.xz-vWp));diffuseColor.rgb=mix(diffuseColor.rgb,diffuse*texture2D(map,vec2(.5)).rgb,fd_*.95)*(1.+fd_*(nzN(vWp*.004+1.3)-.5)*.22);}\nif(vWet>.01){float cl=nzF4(vWp*.0045+vec2(3.1,1.7));float rp=nzN(vWp*.9);diffuseColor.rgb*=mix(1.,.88+.24*cl+.05*rp,vWet);}",
-    );
-};
-paddyM.customProgramCacheKey = () => "paddy-wet";
-fitGround(paddyM);
-scene.add(paddyI);
+// 田の板は景色には置かず、真上から見た地面の絵に描く（23b-land-picture.js）
 const ghI = new THREE.InstancedMesh(
   new THREE.CylinderGeometry(1.6, 1.6, 14, 10, 1, false, 0, Math.PI)
     .rotateZ(Math.PI / 2)
@@ -89,6 +73,7 @@ const ghI = new THREE.InstancedMesh(
   });
   ghI.count = n;
 }
+ghI.userData.noRefl = true; // 低いので、映り込みには描かない
 scene.add(ghI);
 const PADDY = SEASON.paddy;
 function paddySeason(m, sky) {
@@ -126,4 +111,5 @@ function paddySeason(m, sky) {
   }
   paddyI.instanceColor.needsUpdate = true;
   paddyI.geometry.attributes.aWet.needsUpdate = true;
+  LAND_PIC.season();
 }

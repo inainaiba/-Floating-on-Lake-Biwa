@@ -8,12 +8,13 @@
 - `data/rail.json` … 湖西線と対岸の琵琶湖線（東海道本線・北陸本線）の道筋・トンネル・駅（国土地理院のベクトルタイルから作成。作り直しは `python3 tools/rail.py`）
 - `data/isles.json` … 島の高さ（国土地理院の標高タイルから作成。作り直しは `python3 tools/isles.py`）
 - `data/near.json` … 岸近くの細かい地形（標高タイルから、岸から約2kmの帯を30m間隔で。作り直しは `python3 tools/near.py`）。カメラのまわりだけ細かい網目で描く
+- `data/relief.webp` … 山ひだの絵（65m間隔の高さと、200mの地形との差を灰色の1枚に。作り直しは `python3 tools/relief.py`）。公開の形では `docs/r-<hash>.webp` になり、作品が開いたあとに読み込まれて、尾根と谷の陰影になる（届かなくても、なめらかな山のまま動く）
 - `data/rivers.json` … 陸の川と池（国土地理院のベクトルタイルの水域から作成。作り直しは `python3 tools/rivers.py`）
 - `data/towns.json` … 湖岸の家並みと道（国土地理院のベクトルタイルの建物・道路から作成。作り直しは `python3 tools/towns.py`）
 - `data/landuse.json` … 田・畑・森の地図記号（国土地理院のベクトルタイルから作成。作り直しは `python3 tools/landuse.py`）。田の区画の場所と、森の木の種類に使う
 - `data/depth.json` … 湖の深さ（国土地理院のベクトルタイルの等深線から作成。作り直しは `python3 tools/depth.py`）
 - `docs/index.html` … 組み立て後の公開用ファイル
-- `tools/` … データ準備（prep.py・dem.py・isles.py・near.py・rivers.py・towns.py・landuse.py・shore.py・ports.py・rail.py・depth.py と、まとめて動かす data.py）と、Playwrightによる確認用の撮影スクリプト
+- `tools/` … データ準備（prep.py・dem.py・isles.py・near.py・relief.py・rivers.py・towns.py・landuse.py・shore.py・ports.py・rail.py・depth.py と、まとめて動かす data.py）と、Playwrightによる確認用の撮影スクリプト
 
 ## ファイルの構成
 
@@ -25,6 +26,7 @@
   - `12-renderer.js` … 描画の準備と**画質の表** `QUALITY_TABLE`（高・中・低）
   - `13-sky-dome.js` … 空（`SKY_FS_*`。夜の月は、天文の計算の位置に、満ち欠けの形で描く。春のかすむ夜は輪郭のにじむ朧月、昼の空にも白く淡い月）　／　`14-water.js` … 水面（`W_FS_*`。夕方のきらめきは日の真下へのびる道に集まり、夜は月の下に月の道ができ、岸の灯りが縦に長く映る。日が沈んだら太陽のきらめきは消す）。どちらもシェーダーを処理の順の部品に区切ってある
   - `16-terrain-0-ground.js` … 山並みの高さ（`data/dem.json` の標高・岸近くの細かい地形 `nearAt`）　／　`16-terrain-1-colors.js` … 山肌の色のシェーダー `TERR_FS_*`（冬の朝夕、山が影に沈んでも山の上の雪が空の明かりを映して淡く浮かぶ「比良の暮雪」は `TERR_FS_BOSETSU`。強さは `LOOK.bosetsu`）　／　`16-terrain-2-mesh.js` … 地形の材質と網目（カメラのまわりの細かい網目 `G.nearPatch`）
+  - `16-terrain-1b-relief.js` … 山ひだ（実際の尾根と谷）と樹冠の絵
   - `16-terrain-3-isles.js` … 島（島の高さ `isleH`）　／　`16-terrain-4-reeds.js` … ヨシ原と内湖
   - `18-buildings-0-common.js`（材質・形の道具）・`-1-list-a.js`・`-2-list-b.js`（水上建築10種類の形）・`-3-build.js`（組み立て・色と灯り）
   - `20-villages-layout.js` … 集落の配置と**地面の高さの窓口** `groundH`（島・湖・陸を振り分ける）・`landY`（陸の地面）
@@ -48,6 +50,7 @@
   - `43s-ukisu.js` … カイツブリの浮巣：5〜7月、ヨシ原の縁の水面に浮く小さな巣（卵の見えるものも）。親鳥は描かず、近づくと巣の脇に輪がひとつ（琵琶湖の古名「鳰の海」）
   - `43v-reed-fish.js` … ヨシ原に来るフナ：4〜7月（5月がいちばん）、卵を産みに来たニゴロブナが根もとを抜けると、風もないのにひとところのヨシだけが震え、小さな水音と輪がひとつ。魚の姿は描かない（多さは `SEASON.reedFish`、入切は `LOOK.show.reedFish`）
   - `43w-lake-breath.js` … びわ湖の深呼吸：冬ごとに一度だけ、1月か2月の夜明け前に、水の奥の淡い光と低い息のような音が、今津の沖から満ちて引く（全層循環。時は時計から決まり、だれもが同じ息に出会う。強さは `LOOK.lakeBreath`）
+  - `43x-higanbana.js` … 桂浜の彼岸花：今津の北の松の浜に、9月だけ赤い花がひとむらずつ咲く（10月は色のあせた名残）。ここだけヨシ原を空ける（多さは `SEASON.higanbana`、入切は `LOOK.show.higanbana`）
   - `45c-reed-cycle.js` … ヨシのめぐり：冬、刈った束を積んだ田舟と、家の脇の葦簀の編み場（編みかけの葦簀と立てかけた束）
   - `44-life.js` … 竹林・山肌の雲・ススキ・水辺の林・松並木（近江舞子・北小松・萩の浜・宮ヶ浜と、近江八景「粟津の晴嵐」の粟津の松原：膳所から瀬田川の口へ続く湖岸。晴れて風のある日は梢が揺れ、近くでは松風が聞こえる）　／　`44b-bass.js` … 南湖のバスボート
   - `44c-halls-0-common.js` … 湖に浮かぶ建築の共通の道具 `HALL`（岸の点・着岸と漂う道・材質・灯り）　／　`44c-halls-1〜7` … 図書館・映画館・音楽堂・花屋・茶屋・郵便局・ギャラリー　／　`44c-halls-8-frame.js` … 屋根の鳥とカモ・毎フレームの更新・近くの音　／　`45-boats.js` … 田舟・航跡・遊覧船・シジミ舟　／　`46-shore-life.js` … 家々の灯り・えり

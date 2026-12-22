@@ -1,0 +1,176 @@
+/* ---------- 平地の絵：道と田を、板として立てずに地面の色として塗る ----------
+   田（23-paddies.js）と道（20-villages-layout.js の roads・streets）を、真上から見た1枚の絵に描いておき、
+   地形の材質（16-terrain-1-colors.js の landPic）が山肌の色と同じ所で読む。地面にぴったり付き、縁もなめらか。
+   描く三角形は絵を描き直すときだけ（湖全体の道 約4.5万枚を毎コマ描かずに済む）。映り込みでは読まない。
+   絵は3枚：0 家のまわり（細かい）・1 その外（約5km まで）・2 湖全体（粗い。月が変わったときだけ描き直す） */
+const LAND_PIC = (() => {
+  // 道の帯：[幅の半分（実寸m）, 色]。地理院の幅の段 0〜5（家と同じく実物大に見えるよう、約5倍）
+  const W = [
+      [8, 0x8e8872],
+      [10, 0x89857a],
+      [14, 0x85827a],
+      [19, 0x807e79],
+      [23, 0x7d7c78],
+      [27, 0x7d7c78],
+    ],
+    pos = [],
+    side = [],
+    col = [],
+    C = new THREE.Color(),
+    strip = (ax, ay, bx, by, k) => {
+      const L = Math.hypot(bx - ax, by - ay) || 1,
+        [hw, hex] = W[k],
+        ex = ((bx - ax) / L) * hw * 0.35, // 曲がり角にすき間ができないよう、少し延ばす
+        ey = ((by - ay) / L) * hw * 0.35,
+        nx = (-(by - ay) / L) * hw,
+        ny = ((bx - ax) / L) * hw;
+      (ax -= ex), (ay -= ey), (bx += ex), (by += ey);
+      C.set(hex);
+      for (const [x, y, s] of [[ax + nx, ay + ny, 1], [bx + nx, by + ny, 1], [bx - nx, by - ny, -1], [ax + nx, ay + ny, 1], [bx - nx, by - ny, -1], [ax - nx, ay - ny, -1]]) {
+        pos.push(x * S, y * S, hw * S);
+        side.push(s);
+        col.push(C.r, C.g, C.b);
+      }
+    };
+  // 岸沿いの道（集落の配置で決めたもの）。湖にかかる所は省く
+  for (const [x1, y1, x2, y2] of roads) {
+    const L = Math.hypot(x2 - x1, y2 - y1) || 1,
+      nx = (-(y2 - y1) / L) * 30,
+      ny = ((x2 - x1) / L) * 30;
+    let bad = false;
+    for (let u = 0; u <= 1 && !bad; u += 0.125)
+      for (const s of [-1, 1]) {
+        const x = x1 + (x2 - x1) * u + nx * s,
+          y = y1 + (y2 - y1) * u + ny * s;
+        if (inLake(x, y) || distShore(x, y) < 15) bad = true;
+      }
+    if (bad) continue;
+    const ex = (x2 - x1) * 0.12,
+      ey = (y2 - y1) * 0.12;
+    strip(x1 - ex, y1 - ey, x2 + ex, y2 + ey, 2);
+  }
+  // 実際の道：約60mごとに湖と川を確かめ、続いている所は1本の帯にまとめる
+  for (const { w, p } of streets)
+    for (let i = 0; i < p.length - 1; i++) {
+      const [ax, ay] = p[i],
+        [bx, by] = p[i + 1],
+        L = Math.hypot(bx - ax, by - ay);
+      if (L < 1) continue;
+      const n = Math.max(1, Math.ceil(L / 60)),
+        at = (k) => [ax + ((bx - ax) * k) / n, ay + ((by - ay) * k) / n];
+      let k0 = -1;
+      for (let k = 0; k <= n; k++) {
+        let ok = k < n;
+        if (ok) {
+          const a = at(k),
+            b = at(k + 1);
+          ok = !inLake(...a) && !inLake(...b) && !inRiver((a[0] + b[0]) / 2, (a[1] + b[1]) / 2);
+        }
+        if (ok && k0 < 0) k0 = k;
+        else if (!ok && k0 >= 0) {
+          strip(...at(k0), ...at(k), Math.min(5, w));
+          k0 = -1;
+        }
+      }
+    }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3)); // z は幅の半分（縁のぼかしに使う）
+  g.setAttribute("aSide", new THREE.Float32BufferAttribute(side, 1));
+  g.setAttribute("aCol", new THREE.Float32BufferAttribute(col, 3));
+  const uC = { value: new THREE.Vector4() }, // 絵の範囲：中心 x, z・1/半分の幅
+    uPx = { value: 1 }, // 1画素の幅（作品の単位）
+    mk = (o) =>
+      new THREE.ShaderMaterial({
+        depthTest: false,
+        depthWrite: false,
+        side: THREE.DoubleSide,
+        transparent: true,
+        premultipliedAlpha: true, // 抜けの分だけ薄めた色で重ねる
+        ...o,
+        uniforms: { uC, uPx, ...NZ_U, ...o.uniforms },
+      }),
+    road = new THREE.Mesh(
+      g,
+      mk({
+        vertexShader:
+          "attribute float aSide;attribute vec3 aCol;uniform vec4 uC;varying float vS;varying vec3 vC;varying vec2 vP;void main(){vS=aSide;vC=aCol;vP=position.xy;gl_Position=vec4((position.xy-uC.xy)*uC.zw,0.,1.);}",
+        // 縁は1画素分でなめらかに。色は、わだちと土ぼこりのむらをわずかに
+        fragmentShader: `varying float vS;varying vec3 vC;varying vec2 vP;${GLSL_NOISE}
+void main(){float f=max(fwidth(vS),.12),a=clamp((1.-abs(vS))/f,0.,1.)*min(1.,2./f)*.92;
+vec3 c=vC*(.9+.2*nzN(vP*.35))*(1.-.1*smoothstep(.35,.0,abs(abs(vS)-.45)));gl_FragColor=vec4(sqrt(c)*a,a);}`,
+      }),
+    );
+  // 田（縁は1画素だけ外へ広げて、そこでなめらかに薄める）：区画ごとの色（季節。23-paddies.js の paddySeason）と、畦の模様・大きなむら・水を張った田に映る雲
+  paddyI.material = mk({
+    uniforms: { map: { value: PADDY_TEX } },
+    vertexShader:
+      "attribute float aWet;uniform vec4 uC;uniform float uPx;varying vec2 vU,vP,vE;varying vec3 vC;varying float vW;void main(){vec2 q=position.xz+sign(position.xz)*uPx;vE=(abs(position.xz)+uPx)/uPx*sign(position.xz);vU=q/vec2(20.6,11.8)+.5;vW=aWet;vC=instanceColor;vec4 w=instanceMatrix*vec4(q.x,0.,q.y,1.);vP=w.xz;gl_Position=vec4((w.xz-uC.xy)*uC.zw,0.,1.);}",
+    fragmentShader: `uniform sampler2D map;uniform vec4 uC;uniform float uPx;varying vec2 vU,vP,vE;varying vec3 vC;varying float vW;${GLSL_NOISE}
+void main(){// 畦の模様は家の近くだけ。遠くでは田の平均の色にならす（高い所から方眼紙に見えないよう）
+float fd=mix(smoothstep(40.,200.,length(vP-uC.xy)),1.,step(uC.z,1./400.));
+vec3 c=vC*mix(texture2D(map,clamp(vU,0.,1.)).rgb,texture2D(map,vec2(.5)).rgb,mix(.25,.97,fd))*(1.+fd*(nzN(vP*.004+1.3)-.5)*.22);
+if(vW>.01){float cl=nzF4(vP*.0045+vec2(3.1,1.7));c*=mix(1.,.88+.24*cl+.05*nzN(vP*.9),vW);}
+vec2 h=vec2(10.3,5.9)/uPx+1.-abs(vE);float a=clamp(min(h.x,h.y),0.,1.);gl_FragColor=vec4(sqrt(c)*a,a);}`,
+  });
+  const sc = new THREE.Scene(),
+    cam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
+  paddyI.frustumCulled = road.frustumCulled = false;
+  road.renderOrder = 1; // 田の上に道
+  sc.add(paddyI, road);
+  const N = { high: 1536, mid: 1024, low: 768 }[QUAL] || 1024,
+    rt = (w, h, an) => new THREE.WebGLRenderTarget(w, h, { depthBuffer: false, generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter, anisotropy: an }),
+    an = { high: 8, mid: 4, low: 2 }[QUAL] || 4,
+    // 湖全体の絵の範囲：田と道のある所
+    box = (() => {
+      let a = 1e9,
+        b = -1e9,
+        c = 1e9,
+        d = -1e9;
+      const add = (x, y) => ((a = Math.min(a, x)), (b = Math.max(b, x)), (c = Math.min(c, y)), (d = Math.max(d, y)));
+      for (const p of paddies) add(p.x * S, p.y * S);
+      for (let i = 0; i < pos.length; i += 3) add(pos[i], pos[i + 1]);
+      return { x: (a + b) / 2, y: (c + d) / 2, w: (b - a) / 2 + 40, h: (d - c) / 2 + 40 };
+    })(),
+    hN = Math.min(4096, Math.round(((N / 2) * box.h) / box.w / 64) * 64),
+    L = [rt(N, N, an), rt(N, N, an), rt(N / 2, hN, 2)].map((t, k) => ((LAND_U["tLd" + k].value = t.texture), { t, u: LAND_U["uLd" + k].value, x: 1e9, y: 1e9, r: 0, old: true }));
+  const draw = (l, x, y, rx, ry) => {
+    const o = renderer.getRenderTarget(),
+      cc = renderer.getClearColor(new THREE.Color()),
+      ca = renderer.getClearAlpha();
+    uC.value.set(x, y, 1 / rx, 1 / ry);
+    uPx.value = (2 * rx) / l.t.width;
+    renderer.setRenderTarget(l.t);
+    renderer.setClearColor(0, 0);
+    renderer.clear();
+    renderer.render(sc, cam);
+    renderer.setRenderTarget(o);
+    renderer.setClearColor(cc, ca);
+    l.u.set(x, y, 0.5 / rx, 0.5 / ry);
+    (l.x = x), (l.y = y), (l.r = rx), (l.old = false);
+  };
+  return {
+    prep: [sc, cam], // 描き方を先に用意しておくための場面とカメラ（53-frame.js）
+    // 季節の色が変わったら、3枚とも描き直す
+    season() {
+      for (const l of L) l.old = true;
+    },
+    // 毎コマ：家が動いて絵の端に近づいたら（か、視点を引いたら）描き直す。1コマに1枚だけ
+    update() {
+      if (L[2].old) draw(L[2], box.x, box.y, box.w, box.h);
+      const wide = dist > 210 ? 1 : dist < 170 ? 0 : L[0].r > 400 ? 1 : 0;
+      for (const [k, r] of [
+        [0, wide ? 760 : 340],
+        [1, wide ? 2600 : 1500],
+      ]) {
+        const l = L[k],
+          d = Math.max(Math.abs(camX - l.x), Math.abs(camZ - l.y));
+        if (!l.old && l.r === r && d < r * 0.22) continue;
+        const q = ((2 * r) / N) * 8, // 画素の升にそろえて置く（描き直しても、道の縁がずれて見えない）
+          far = l.old || d > r * 0.6;
+        draw(l, Math.round(camX / q) * q, Math.round(camZ / q) * q, r, r);
+        if (!far) return;
+      }
+    },
+  };
+})();
+onFrame(4, () => LAND_PIC.update());

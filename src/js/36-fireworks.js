@@ -516,7 +516,7 @@ FW = (() => {
     uploadTo(lgeo.attributes.position, nl * 6), uploadTo(lgeo.attributes.color, nl * 6);
     lines.visible = pts.visible;
     uploadTo(geo.attributes.position, n * 3), uploadTo(geo.attributes.color, n * 3), uploadTo(geo.attributes.aS, n), uploadTo(geo.attributes.aA, n);
-    mat.uniforms.uPx.value = renderer.domElement.height / (2 * Math.tan((camera.fov * Math.PI) / 360));
+    mat.uniforms.uPx.value = VIEW.h / (2 * Math.tan((camera.fov * Math.PI) / 360));
     self.flash *= Math.exp(-dt * 3.5);
     flashL.intensity = self.flash * 2.5;
     glows.forEach((g, k) => {

@@ -18,16 +18,22 @@
 
 ## 「反映して」と言われたら（公開）
 1. main への取り込み：PR を作ってマージする
-2. claude.ai の公開ページ https://claude.ai/artifact/1jku4UraQEbLNZVetyzKD9 を更新する。`docs/index.html` を本体にして、`docs/c-*.js` と `docs/d-*.json` を一緒に載せる（`.lz` は載せられない）
+2. claude.ai の公開ページ https://claude.ai/artifact/1jku4UraQEbLNZVetyzKD9 を更新する。`docs/index.html` を本体にして、`docs/c-*.js`・`docs/d-*.json`・`docs/r-*.webp` を一緒に載せる（`.lz` は載せられない）
 3. GitHub の自動確認（`.github/workflows/check.yml`）の結果を1回だけ確かめる
 
 ## 作りの決まり
-- コードとデータは `docs/` に分けて出力する（`c-<hash>.js`・`d-<hash>.json`）。ページ本体 `docs/index.html` は読み込み役だけ
+- コードとデータは `docs/` に分けて出力する（`c-<hash>.js`・`d-<hash>.json`・山ひだの絵 `r-<hash>.webp`）。ページ本体 `docs/index.html` は読み込み役だけ
 - 確認用の窓口は `?debug`（`G` が `window.__floating` に見える）、遅れたコマの記録は `?debug&perf`
 - 部品 `src/js/NN-*.js` は名前の順につながって1つのモジュールになる。部品をまたぐ値は `G`（00-head.js）に。`G.xxx` を2つの部品で書き換えるとビルドが止まる
 - 読み込みの間の乱数は決まった種から出る（00-head.js）。部品の順番や乱数を使う順番を変えると、配置が変わる
+- 物の位置の計算は `updTree`（00-head.js）が、動いた物だけ行う。遠くて見えない物を描かない決まりは `50b-frame-far.js`
+- 描く細かさは `VIEW`（12-renderer.js）。解像度は `setRes`（33-resize.js）で変え、画面を作り直さない。点の大きさなど画素で決める値には `VIEW.h`・`VIEW.s` を使う（canvas の大きさではなく）
+- 開く前に用意する描き方（シェーダー）は、最初の景色に見えている物だけ。隠れている物は開いた後に `LATE` で用意する（53-frame.js）。岸までの距離 `distShore` と最寄りの地図記号 `luNearest` は、tools/test.mjs が全部を調べた答えと比べる
+- 水面のきらめきは `spk`、浅瀬の光の網目は `netL`（14-water.js）。`floor` の升ごとに濃さを変えると、近くで四角く見えるので使わない（粒を丸く描くか、雑音 `nzN`・`nzF4` で）。シェーダーの中で `gl_` で始まる名前は使えない
 - 見た目の調整値・要素の入切は、まず `src/js/02-season.js` の `LOOK`・`PALETTE` で
-- 地形は `16-terrain-0-ground`（高さ）・`-1-colors`（山肌の色）・`-2-mesh`（網目）・`-2b-fit`（地面との高さ合わせ。陸に物を置くときは `landY` の高さに置き、材質に `fitGround` を付ける）・`-3-isles`（島）・`-4-reeds`（ヨシ）
+- 地形は `16-terrain-0-ground`（高さ）・`-1-colors`（山肌の色）・`-1b-relief`（山ひだと樹冠の絵）・`-2-mesh`（網目）・`-2b-fit`（地面との高さ合わせ。陸に物を置くときは `landY` の高さに置き、材質に `fitGround` を付ける）・`-3-isles`（島）・`-4-reeds`（ヨシ）
+- 道と田は `23b-land-picture.js` が真上から見た絵に描き、山肌の色と同じ所（`landPic`）で読む。立体の道や田の板は無い
+- 木は `17-trees-0-bake`（立体の木を組み、8方向の姿絵を1枚に焼く。葉の色の基準 `TREE_KIND`）と `-1-cards`（こちらを向く板・影・`cardForest`）。季節の色は 49-frame-sky-light.js
 - 自分が乗る建物は `18-buildings-0-common`（材質・形の道具）・`-1-list-a`・`-2-list-b`（10種類の形）・`-3-build`（組み立て・色と灯り）
 - 水上建築は `44c-halls-0-common.js`（共通の道具 `HALL`）・`44c-halls-1〜7`（建物ごと）・`44c-halls-8-frame.js`（毎コマの更新・音）
 

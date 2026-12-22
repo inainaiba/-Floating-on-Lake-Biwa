@@ -5,74 +5,67 @@ let INST = null;
 function hideEmpty() {
   if (!INST) {
     INST = [];
-    scene.traverse((o) => o.isInstancedMesh && INST.push(o));
+    scene.traverse((o) => o.isInstancedMesh && !o.userData.chunkOf && !o.children.length && INST.push(o)); // 区画の子（数は変わらない）は見ない
   }
   const hid = G._hid || (G._hid = []);
   hid.length = 0;
   // 区画ごとの子に分けた物（00-head.js の chunkify）の親は数が0でも隠さない（隠すと子の区画もすべて消える）
   for (const o of INST)
-    if (o.visible && o.count === 0 && !o.children.length) {
+    if (o.visible && o.count === 0) {
       o.visible = false;
       hid.push(o);
     }
   return hid;
 }
-// 物の位置（行列）の計算は、1コマに1回だけ。three.js は描くたび（映り込み・本描画）に、動かない物も含めて
-// すべての物の位置を計算し直すので、自動の計算は止めて（12-renderer.js の scene.matrixWorldAutoUpdate）、
-// そのコマで最初に景色を描く直前にここで済ませる
-function renderFrame(c, W, wxNow, day, sunAngle) {
-  let updDone = false;
-  const upd = () => {
-    if (!updDone) scene.updateMatrixWorld();
-    updDone = true;
-  };
-  {
-    const q = 5000 / (QUALITY.waterGrid);
-    water.position.x = Math.round(camX / q) * q;
-    water.position.z = Math.round(camZ / q) * q;
-  }
-  if (!G.rt) {
-    // 後処理の前の描画もマルチサンプルで滑らかに（細い部材や遠景のちらつきを抑える）
-    G.rt = new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType, samples: QUALITY.msaa });
-    G.gq = new THREE.Mesh(
-      new THREE.PlaneGeometry(2, 2),
-      new THREE.ShaderMaterial({
-        uniforms: {
-          tD: { value: null },
-          tBl: { value: null },
-          tBl2: { value: null },
-          uAsp: { value: 1.6 },
-          uSunS: { value: new THREE.Vector3(0, 0, 0) },
-          uBlue: { value: 0 },
-          uTm: { value: 0 },
-          uWarm: { value: 0 },
-          uDay: { value: 1 },
-          uMorn: { value: 0 },
-          uMoonL: { value: 1 },
-          uVeil: { value: 0 },
-          uDeep: { value: 0 },
-        },
-        depthTest: false,
-        depthWrite: false,
-        vertexShader: `varying vec2 vU;void main(){vU=uv;gl_Position=vec4(position.xy,0.,1.);}`,
-        fragmentShader: `uniform sampler2D tD;uniform sampler2D tBl;uniform sampler2D tBl2;uniform float uAsp;uniform vec3 uSunS;uniform float uBlue;
+// 物の位置（行列）の計算は、1コマに1回だけ、自分で行う（00-head.js の updTree）。three.js が描くたびに行う計算は止めてある（12-renderer.js）
+// 本描画の描く先と、仕上げ・にじみの材質を作る（53-frame.js が、読み込みの終わりに1回呼ぶ）
+function initPost() {
+  setRes(VIEW.s); // 33-resize.js より後の部品が作った光の粒にも、点の大きさを合わせる
+  // 後処理の前の描画もマルチサンプルで滑らかに（細い部材や遠景のちらつきを抑える）
+  G.rt = new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType, samples: QUALITY.msaa });
+  G.gq = new THREE.Mesh(
+    new THREE.PlaneGeometry(2, 2),
+    new THREE.ShaderMaterial({
+      uniforms: {
+        tD: { value: null },
+        tBl: { value: null },
+        tBl2: { value: null },
+        uSc: { value: new THREE.Vector4() }, // tD・tBl・tBl2 の、使っている範囲（fitRT）
+        uSb: { value: new THREE.Vector4() },
+        uSb2: { value: new THREE.Vector4() },
+        ...NZ_U,
+        uAsp: { value: 1.6 },
+        uSunS: { value: new THREE.Vector3(0, 0, 0) },
+        uBlue: { value: 0 },
+        uTm: { value: 0 },
+        uWarm: { value: 0 },
+        uDay: { value: 1 },
+        uMorn: { value: 0 },
+        uMoonL: { value: 1 },
+        uVeil: { value: 0 },
+        uDeep: { value: 0 },
+      },
+      depthTest: false,
+      depthWrite: false,
+      vertexShader: `varying vec2 vU;void main(){vU=uv;gl_Position=vec4(position.xy,0.,1.);}`,
+      fragmentShader: `uniform sampler2D tD;uniform sampler2D tBl;uniform sampler2D tBl2;uniform vec4 uSc,uSb,uSb2;uniform float uAsp;uniform vec3 uSunS;uniform float uBlue;
 
 uniform float uWarm,uDay,uMorn,uTm,uMoonL,uVeil,uDeep;
 varying vec2 vU;
    vec3 aces(vec3 x){return clamp((x*(2.51*x+.03))/(x*(2.43*x+.59)+.14),0.,1.);
 }
-float bh(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5);}
-float bn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(bh(i),bh(i+vec2(1,0)),f.x),mix(bh(i+vec2(0,1)),bh(i+1.),f.x),f.y);}
+${GLSL_NOISE}
+vec3 sD(vec2 u){return texture2D(tD,min(u*uSc.xy,uSc.zw)).rgb;}
    void main(){
 // 輪郭をほどく：画面を筆の流れのような向きの場に沿って、少しずつずらした色を重ねる。
 // 輪郭がにじんで隣の色と溶け合う。画面の上（遠景）ほど強く、下（手前）は控えめ。場はゆっくり漂うだけで、ちらつかない
 vec2 q=vU*vec2(uAsp,1.);
-float fa=(bn(q*9.+uTm*.004)*.7+bn(q*23.-uTm*.003)*.3)*6.2832;
+float fa=(nzN(q*9.+uTm*.004)*.7+nzN(q*23.-uTm*.003)*.3)*6.2832;
 vec2 dir=vec2(cos(fa),sin(fa))*vec2(1./uAsp,1.)*(.00015+.00025*smoothstep(.15,.75,vU.y));
-vec2 jt=(vec2(bn(q*61.),bn(q*61.+7.3))-.5)*.0001;
-vec3 c0=texture2D(tD,vU+jt).rgb*.76+texture2D(tD,vU+dir+jt).rgb*.09+texture2D(tD,vU-dir).rgb*.09+texture2D(tD,vU+dir*2.2-jt).rgb*.06;
+vec2 jt=(vec2(nzN(q*61.),nzN(q*61.+7.3))-.5)*.0001;
+vec3 c0=sD(vU+jt)*.76+sD(vU+dir+jt)*.09+sD(vU-dir)*.09+sD(vU+dir*2.2-jt)*.06;
 vec3 c=aces(c0*1.15);
-vec3 bl=texture2D(tBl,vU).rgb,bl2=texture2D(tBl2,vU).rgb; // 明るい所のにじみ：近いにじみ（半分の解像度）と、広く空気ごと光るにじみ（8分の1の解像度）
+vec3 bl=texture2D(tBl,min(vU*uSb.xy,uSb.zw)).rgb,bl2=texture2D(tBl2,min(vU*uSb2.xy,uSb2.zw)).rgb; // 明るい所のにじみ：近いにじみ（半分の解像度）と、広く空気ごと光るにじみ（8分の1の解像度）
 vec3 glowT=mix(vec3(1.,.98,.95),vec3(1.,.95,.86),uWarm); // にじみの色：朝夕は金色に
 float gk=mix(1.,.3,uDay*(1.-uWarm)); // 昼の明るい空まで光らせない（朝夕・夜に強く）
 c+=bl*vec3(.15,.14,.13)*glowT+bl2*.02*glowT*gk;
@@ -81,121 +74,141 @@ if(uSunS.z>.01){vec2 d=(vU-uSunS.xy)*vec2(uAsp,1.);float r=length(d);c+=vec3(1.,
 // 逆光のとき、太陽の側の画面の縁から、ごくわずかに光がさしこむ（ほんの僅か）
 if(uSunS.z>.01){vec2 sd_=(vU-uSunS.xy)*vec2(uAsp,1.);float ed_=length(sd_);c+=vec3(1.,.95,.86)*exp(-ed_*2.2)*.018*uSunS.z;c=mix(c,c+vec3(.012,.01,.008),uSunS.z*smoothstep(1.4,.2,ed_));}
 c=pow(c,vec3(1./2.2));
-    float l=dot(c,vec3(.299,.587,.114));
-    c=mix(vec3(l),c,.86);
-                                  // 彩度を抑えて淡く
-    float lift=max(uDay*.7*(1.-uMorn*.6),uWarm*.9);
+  float l=dot(c,vec3(.299,.587,.114));
+  c=mix(vec3(l),c,.86);
+                                // 彩度を抑えて淡く
+  float lift=max(uDay*.7*(1.-uMorn*.6),uWarm*.9);
 c*=mix(vec3(1.),${v3(PALETTE.gradeGolden)},uWarm*.6);
 c=c*(.9-.05*uWarm)+mix(vec3(.08,.09,.1),vec3(.1,.085,.09),uWarm)*lift+.012;
-                                  // 影を持ち上げて明るい調子に
-    float ngt=1.-max(uDay,uWarm);
+                                // 影を持ち上げて明るい調子に
+  float ngt=1.-max(uDay,uWarm);
 vec3 tint=mix(mix(${v3(PALETTE.gradeDayTint)},${v3(PALETTE.gradeDuskTint)},uWarm),${v3(PALETTE.gradeNightTint)},ngt);
  // 昼は水色、朝夕は桃色寄り
-    c*=tint;
+  c*=tint;
 // 月のない夜：青みを抜いて暗く。灯りの暖かさが引き立つ
 {float dk=ngt*(1.-uMoonL);float ll=dot(c,vec3(.299,.587,.114));c=mix(c,mix(vec3(ll),c,.75)*vec3(1.02,1.,.94),dk*.7);c*=1.-dk*.18;}
 c=mix(c,mix(${v3(PALETTE.gradeHorizonLow)},${v3(PALETTE.gradeHorizonHigh)},smoothstep(.35,1.,vU.y)),uWarm*.32);
-          // 朝夕は地平が桃・ラベンダー
-    vec3 hi=vec3(1.,.98,.96);
+        // 朝夕は地平が桃・ラベンダー
+  vec3 hi=vec3(1.,.98,.96);
 c=mix(c,hi,smoothstep(.7,1.1,l)*.35*lift);
    // ハイライトのにじみ
-    {float l2=dot(c,vec3(.299,.587,.114));
+  {float l2=dot(c,vec3(.299,.587,.114));
 vec3 mint=mix(vec3(.62,.72,.70),vec3(.86,.91,.90),smoothstep(.0,1.,l2));
 vec3 cm=mix(vec3(.36,.5,.5),vec3(.84,.89,.88),smoothstep(.15,.95,l2));
 c=mix(c,cm,uMorn*.6);
 c=mix(c,vec3(.86,.9,.88),uMorn*.45*smoothstep(.55,.95,vU.y));
 }
-    // 夜明け前の青：空と湖の境目が消える、青一色の時間
-    {float lb=dot(c,vec3(.299,.587,.114));c=mix(c,vec3(.5,.68,1.)*(lb*1.15+.04),uBlue*.55);}
-    // 影を色で塗る：暗い所を黒ではなく、空の色（昼は青、朝夕は紫、夜は藍）で満たす。明るい所はわずかに暖かく。真っ黒は残さない
-    {float ls=dot(c,vec3(.299,.587,.114));
-    vec3 shC=mix(mix(vec3(.30,.38,.62),vec3(.42,.30,.58),uWarm),vec3(.16,.19,.36),ngt);
-    float sh=1.-smoothstep(.04,.5,ls);
-    c=mix(c,shC*(ls*1.5+.05),sh*.035);
-    c*=mix(vec3(1.),mix(vec3(1.04,1.01,.95),vec3(1.08,.98,.86),uWarm),smoothstep(.5,1.,ls)*.07);
-    c=max(c,shC*.01);}
-    // 夜は暗い所を深い藍に沈める（灯りの暖かさは明るい所に残る）。月のない夜は控えめに
-    {float ln=dot(c,vec3(.299,.587,.114)),dn=ngt*(1.-smoothstep(.04,.45,ln))*(.4+.6*uMoonL);
-    c=mix(c,c*vec3(.84,.9,1.12),dn*${glf(LOOK.nightIndigo)});}
-    // 雲が日をかすめる：画面全体がわずかに沈んで青み、また明るむ（光の色の小さな揺らぎ）
-    c*=mix(vec3(1.),vec3(.93,.95,.99),uVeil);
-    // 夜更け：全体をわずかに暗く、静かに
-    c*=1.-.12*uDeep;
-    // 淡く明るい調子（ほんの少し）：明るい昼ほど、明るい所を上でやわらかく白へ寄せ、暗い所をわずかに持ち上げ、全体を乳白に少しだけ
-    {float lp=dot(c,vec3(.299,.587,.114)),dk=uDay*(1.-uWarm*.6);
-    c=mix(c,vec3(1.,.995,.985),smoothstep(.62,1.05,lp)*.1*dk);
-    c=c*(1.-.035*dk)+vec3(.035,.035,.034)*dk;}
-    float v=distance(vU,vec2(.5));
+  // 夜明け前の青：空と湖の境目が消える、青一色の時間
+  {float lb=dot(c,vec3(.299,.587,.114));c=mix(c,vec3(.5,.68,1.)*(lb*1.15+.04),uBlue*.55);}
+  // 影を色で塗る：暗い所を黒ではなく、空の色（昼は青、朝夕は紫、夜は藍）で満たす。明るい所はわずかに暖かく。真っ黒は残さない
+  {float ls=dot(c,vec3(.299,.587,.114));
+  vec3 shC=mix(mix(vec3(.30,.38,.62),vec3(.42,.30,.58),uWarm),vec3(.16,.19,.36),ngt);
+  float sh=1.-smoothstep(.04,.5,ls);
+  c=mix(c,shC*(ls*1.5+.05),sh*.035);
+  c*=mix(vec3(1.),mix(vec3(1.04,1.01,.95),vec3(1.08,.98,.86),uWarm),smoothstep(.5,1.,ls)*.07);
+  c=max(c,shC*.01);}
+  // 夜は暗い所を深い藍に沈める（灯りの暖かさは明るい所に残る）。月のない夜は控えめに
+  {float ln=dot(c,vec3(.299,.587,.114)),dn=ngt*(1.-smoothstep(.04,.45,ln))*(.4+.6*uMoonL);
+  c=mix(c,c*vec3(.84,.9,1.12),dn*${glf(LOOK.nightIndigo)});}
+  // 雲が日をかすめる：画面全体がわずかに沈んで青み、また明るむ（光の色の小さな揺らぎ）
+  c*=mix(vec3(1.),vec3(.93,.95,.99),uVeil);
+  // 夜更け：全体をわずかに暗く、静かに
+  c*=1.-.12*uDeep;
+  // 淡く明るい調子（ほんの少し）：明るい昼ほど、明るい所を上でやわらかく白へ寄せ、暗い所をわずかに持ち上げ、全体を乳白に少しだけ
+  {float lp=dot(c,vec3(.299,.587,.114)),dk=uDay*(1.-uWarm*.6);
+  c=mix(c,vec3(1.,.995,.985),smoothstep(.62,1.05,lp)*.1*dk);
+  c=c*(1.-.035*dk)+vec3(.035,.035,.034)*dk;}
+  float v=distance(vU,vec2(.5));
 c=mix(c,c*1.04+.03,smoothstep(.3,.75,v)*uDay*.6);
 {float gr=fract(sin(dot(floor(vU*vec2(1920.,1080.)),vec2(12.9898,78.233))+uTm*7.13)*43758.5453)-.5;
 c+=gr*(.022-.01*l);
 }
-    // 昼の影の底：暗い所だけをやわらかく持ち上げる（朝夕と夜は沈んだまま）
-    vec3 cd_=max(c,0.);float tk_=uDay*(1.-uWarm*.7)*(1.-uMorn*.5)*(1.-smoothstep(.1,.62,dot(cd_,vec3(.299,.587,.114))))*${glf(LOOK.toeDay)};
-    gl_FragColor=vec4(mix(pow(cd_,vec3(2.2)),pow(cd_,vec3(1.5)),tk_),1.);
+  // 昼の影の底：暗い所だけをやわらかく持ち上げる（朝夕と夜は沈んだまま）
+  vec3 cd_=max(c,0.);float tk_=uDay*(1.-uWarm*.7)*(1.-uMorn*.5)*(1.-smoothstep(.1,.62,dot(cd_,vec3(.299,.587,.114))))*${glf(LOOK.toeDay)};
+  gl_FragColor=vec4(mix(pow(cd_,vec3(2.2)),pow(cd_,vec3(1.5)),tk_),1.);
 }`,
-      }),
-    );
-    G.gs = new THREE.Scene();
-    G.gs.add(G.gq);
-    // 明るい所のにじみを、縦横半分の解像度で計算する（にじみはもともとぼやけているので、画面の全部の点で16か所ずつ調べなくてよい）
-    G.blRT = new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType, depthBuffer: false });
-    G.blQ = new THREE.Mesh(
-      new THREE.PlaneGeometry(2, 2),
-      new THREE.ShaderMaterial({
-        uniforms: { tD: { value: null }, uNt: { value: 0 } },
-        depthTest: false,
-        depthWrite: false,
-        vertexShader: `varying vec2 vU;void main(){vU=uv;gl_Position=vec4(position.xy,0.,1.);}`,
-        fragmentShader: `uniform sampler2D tD;uniform float uNt;varying vec2 vU;
+    }),
+  );
+  G.gs = new THREE.Scene();
+  G.gs.add(G.gq);
+  // 明るい所のにじみを、縦横半分の解像度で計算する（にじみはもともとぼやけているので、画面の全部の点で16か所ずつ調べなくてよい）
+  G.blRT = new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType, depthBuffer: false });
+  G.blQ = new THREE.Mesh(
+    new THREE.PlaneGeometry(2, 2),
+    new THREE.ShaderMaterial({
+      uniforms: { tD: { value: null }, uSc: G.gq.material.uniforms.uSc, uNt: { value: 0 } },
+      depthTest: false,
+      depthWrite: false,
+      vertexShader: `varying vec2 vU;void main(){vU=uv;gl_Position=vec4(position.xy,0.,1.);}`,
+      fragmentShader: `uniform sampler2D tD;uniform vec4 uSc;uniform float uNt;varying vec2 vU;
 vec3 aces(vec3 x){return clamp((x*(2.51*x+.03))/(x*(2.43*x+.59)+.14),0.,1.);}
+vec3 sD(vec2 u){return texture2D(tD,min(u*uSc.xy,uSc.zw)).rgb;}
 void main(){vec3 bl=vec3(0.);
 for(int i=0;i<16;i++){float a=float(i)*2.399,r=.003+.0032*float(i);
-vec3 s=aces(texture2D(tD,vU+vec2(cos(a),sin(a))*r*vec2(1.,1.6)).rgb*1.15);
+vec3 s=aces(sD(vU+vec2(cos(a),sin(a))*r*vec2(1.,1.6))*1.15);
 bl+=max(s-.55,0.)*(1.-float(i)/20.);}
 // 夜の灯りの尾：強い光だけを、下へ長く・上へ短く、縦に薄く引きのばす（長く開けた写真のにじみ。ほんの少し）
 if(uNt>0.){vec3 st=vec3(0.);for(int j=1;j<9;j++){float o=float(j)*.0022,k=1.-float(j)/9.;
-st+=(max(aces(texture2D(tD,vU+vec2(0.,o)).rgb*1.15)-.7,0.)+max(aces(texture2D(tD,vU-vec2(0.,o*.5)).rgb*1.15)-.7,0.)*.6)*k;}
+st+=(max(aces(sD(vU+vec2(0.,o))*1.15)-.7,0.)+max(aces(sD(vU-vec2(0.,o*.5))*1.15)-.7,0.)*.6)*k;}
 bl+=st*uNt*${glf(LOOK.nightStreak)};}
 gl_FragColor=vec4(bl,1.);}`,
-      }),
-    );
-    G.blS = new THREE.Scene();
-    G.blS.add(G.blQ);
-    // 広いにじみ：近いにじみをさらに8分の1の解像度で大きく広げる（明るい所が周りの空気ごと光る）
-    G.bl2RT = new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType, depthBuffer: false });
-    G.bl2Q = new THREE.Mesh(
-      new THREE.PlaneGeometry(2, 2),
-      new THREE.ShaderMaterial({
-        uniforms: { tB: { value: null } },
-        depthTest: false,
-        depthWrite: false,
-        vertexShader: `varying vec2 vU;void main(){vU=uv;gl_Position=vec4(position.xy,0.,1.);}`,
-        fragmentShader: `uniform sampler2D tB;varying vec2 vU;
+    }),
+  );
+  G.blS = new THREE.Scene();
+  G.blS.add(G.blQ);
+  // 広いにじみ：近いにじみをさらに8分の1の解像度で大きく広げる（明るい所が周りの空気ごと光る）
+  G.bl2RT = new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType, depthBuffer: false });
+  G.bl2Q = new THREE.Mesh(
+    new THREE.PlaneGeometry(2, 2),
+    new THREE.ShaderMaterial({
+      uniforms: { tB: { value: null }, uSb: G.gq.material.uniforms.uSb },
+      depthTest: false,
+      depthWrite: false,
+      vertexShader: `varying vec2 vU;void main(){vU=uv;gl_Position=vec4(position.xy,0.,1.);}`,
+      fragmentShader: `uniform sampler2D tB;uniform vec4 uSb;varying vec2 vU;
 void main(){vec3 b=vec3(0.);float w=0.;
 for(int i=0;i<24;i++){float a=float(i)*2.399,r=.01+.0075*float(i),k=1.-float(i)/28.;
-b+=texture2D(tB,vU+vec2(cos(a),sin(a))*r*vec2(1.,1.6)).rgb*k;w+=k;}
+b+=texture2D(tB,min((vU+vec2(cos(a),sin(a))*r*vec2(1.,1.6))*uSb.xy,uSb.zw)).rgb*k;w+=k;}
 gl_FragColor=vec4(b/w*1.6,1.);}`,
-      }),
-    );
-    G.bl2S = new THREE.Scene();
-    G.bl2S.add(G.bl2Q);
-    G.gc = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
+    }),
+  );
+  G.bl2S = new THREE.Scene();
+  G.bl2S.add(G.bl2Q);
+  G.gc = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
+}
+// 描く先 rt を W×H で作っておき、使うのは左下の w×h だけにする（VIEW）。sc は、それを読むシェーダーに渡す値（xy：座標に掛ける、zw：使う範囲の端）。
+// three.js は rt.width・rt.height を、作るとき（はじめて描く先にしたとき）の大きさと、縁のなめらか処理（MSAA）を1枚にまとめる範囲に使う。
+// 作り終えてから w×h に書き換えるので、まとめる手間も使う範囲だけで済む
+function fitRT(rt, W, H, w, h, sc) {
+  if (rt._W !== W || rt._H !== H) {
+    rt.width = 0;
+    rt.setSize((rt._W = W), (rt._H = H));
+    renderer.setRenderTarget(rt);
+    renderer.setRenderTarget(null);
   }
+  if (rt.width !== w || rt.height !== h) {
+    rt.width = w;
+    rt.height = h;
+    rt.viewport.set(0, 0, w, h);
+    rt.scissor.set(0, 0, w, h);
+  }
+  sc.set(w / W, h / H, (w - 0.5) / W, (h - 0.5) / H);
+}
+function renderFrame(c, W, wxNow, day, sunAngle) {
   {
-    const w = renderer.domElement.width,
-      h = renderer.domElement.height;
-    if (G.rt.width !== w || G.rt.height !== h) G.rt.setSize(w, h);
+    const q = 5000 / (QUALITY.waterGrid);
+    water.position.x = Math.round(camX / q) * q;
+    water.position.z = Math.round(camZ / q) * q;
   }
+  updTree(scene, false); // 物の位置の計算は、1コマに1回だけ（映り込みのために一部を隠す前に）
+  fitRT(G.rt, VIEW.W, VIEW.H, VIEW.w, VIEW.h, G.gq.material.uniforms.uSc.value);
   {
     if (!G.rf) {
       G.rf = new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType }); // 映り込みは波でにじむので、画面の6〜7割ほどの解像度で描く（画質の表の reflection。1コマおきに描くようにして浮いた分、以前より少し細かくした）
       G.rc = new THREE.PerspectiveCamera();
     }
-    const w = renderer.domElement.width,
-      h = renderer.domElement.height,
-      rs = QUALITY.reflection;
-    if (G.rf.width !== Math.floor(w * rs) || G.rf.height !== Math.floor(h * rs)) G.rf.setSize(Math.floor(w * rs), Math.floor(h * rs));
+    const rs = QUALITY.reflection;
+    fitRT(G.rf, Math.floor(VIEW.W * rs), Math.floor(VIEW.H * rs), Math.floor(VIEW.w * rs), Math.floor(VIEW.h * rs), waterU.uRfS.value);
     const rc = G.rc;
     const wy = water.position.y;
     camera.updateMatrixWorld();
@@ -336,9 +349,10 @@ gl_FragColor=vec4(b/w*1.6,1.);}`,
     }
     renderer.setRenderTarget(G.rf);
     renderer.clear();
+    G.reedLod(true); // 映り込みのヨシは、少ない板で
     TERR_RF.value = 1; // 映り込みの山肌は、細かい模様を省く（16-terrain-1-colors.js）
-    upd(); // 物の位置の計算は、1コマに1回だけ（下）
     renderer.render(scene, rc);
+    G.reedLod(false);
     TERR_RF.value = 0;
     renderer.setRenderTarget(null);
     renderer.setClearColor(cc, ca);
@@ -350,7 +364,6 @@ gl_FragColor=vec4(b/w*1.6,1.);}`,
     } // doRefl
     waterU.uRefl.value = G.rf.texture;
     waterU.uWy.value = wy;
-    waterU.uRes.value.set(w, h);
     waterU.uCalm.value = Math.max(0, 1 - W.s / 6) * (wxNow.rain > 0.3 ? 0.3 : 1);
     waterRipples();
     trailBound();
@@ -404,14 +417,14 @@ gl_FragColor=vec4(b/w*1.6,1.);}`,
     } else K.sig = null; // 次に雲が出たときは全体を描き直す
   }
   renderer.setRenderTarget(G.rt);
-  upd();
   renderer.render(scene, camera);
   renderer.setRenderTarget(null);
   G.gq.material.uniforms.tD.value = G.rt.texture;
   {
-    const w = Math.max(1, renderer.domElement.width >> 1),
-      h = Math.max(1, renderer.domElement.height >> 1);
-    if (G.blRT.width !== w || G.blRT.height !== h) G.blRT.setSize(w, h);
+    const u = G.gq.material.uniforms,
+      half = (v, k) => Math.max(1, v >> k);
+    fitRT(G.blRT, half(VIEW.W, 1), half(VIEW.H, 1), half(VIEW.w, 1), half(VIEW.h, 1), u.uSb.value);
+    fitRT(G.bl2RT, half(VIEW.W, 3), half(VIEW.H, 3), half(VIEW.w, 3), half(VIEW.h, 3), u.uSb2.value);
     G.blQ.material.uniforms.tD.value = G.rt.texture;
     G.blQ.material.uniforms.uNt.value = 1 - Math.max(Math.min(1, day * 2.5) * (1 - wxNow.dark), Math.max(0, 1 - Math.abs(Math.sin(sunAngle)) * 2.2)); // 夜の深さ（仕上げの ngt と同じ）
     const tm = renderer.toneMapping;
@@ -419,9 +432,6 @@ gl_FragColor=vec4(b/w*1.6,1.);}`,
     renderer.setRenderTarget(G.blRT);
     renderer.render(G.blS, G.gc);
     {
-      const w2 = Math.max(1, renderer.domElement.width >> 3),
-        h2 = Math.max(1, renderer.domElement.height >> 3);
-      if (G.bl2RT.width !== w2 || G.bl2RT.height !== h2) G.bl2RT.setSize(w2, h2);
       G.bl2Q.material.uniforms.tB.value = G.blRT.texture;
       renderer.setRenderTarget(G.bl2RT);
       renderer.render(G.bl2S, G.gc);

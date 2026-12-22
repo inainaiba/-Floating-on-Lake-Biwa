@@ -332,7 +332,6 @@ const HALL = (() => {
         pos[i * 3 + 2] = z + Math.cos(seed[i][1] + t * 0.5) * 0.25 * u;
       }
       geo.attributes.position.needsUpdate = true;
-      mat.size = 0.9;
     };
   }
   return { R, spot, villageSites, apart, nearBridge, mute, lam, box, add, M, glowMat, lit, halls, pontoon, sudareM, glassM, furin, coastPath, openPath, moor, place, STAY, MOVE, raft, curvedRoof, steamPuff, setCur: (k) => (CUR = k) };

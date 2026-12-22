@@ -98,7 +98,7 @@ G.trains = (() => {
         const dx = ((k + 0.5) / n - 0.5) * span,
           base = pos.length / 3;
         for (let i = 0; i < P.count; i++) pos.push(P.getX(i) + dx, P.getY(i), P.getZ(i)), nor.push(Nn.getX(i), Nn.getY(i), Nn.getZ(i));
-        for (let i = 0; i < one.index.count; i++) idx.push(one.index.getX(i) + base);
+        for (let i = 24; i < one.index.count; i++) idx.push(one.index.getX(i) + base); // 両側の窓の面だけ（箱の上下と端は車体に埋もれて見えない）
       }
       g.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3));
       g.setAttribute("normal", new THREE.Float32BufferAttribute(nor, 3));
@@ -157,6 +157,7 @@ G.trains = (() => {
     Y = new THREE.Vector3(0, 1, 0),
     V3 = new THREE.Vector3(),
     W3 = new THREE.Vector3(),
+    FW = new THREE.Vector3(),
     one = new THREE.Vector3(1, 1, 1),
     WIN_DAY = new THREE.Color(0x2a3036),
     WIN_NIGHT = new THREE.Color(0xffd7a0).multiplyScalar(2.6), // 1より明るくして、にじむようにする
@@ -172,6 +173,8 @@ G.trains = (() => {
         wy = water.position.y;
       let n = 0,
         ng = 0;
+      const fw = camera.getWorldDirection(FW),
+        fwl = Math.hypot(fw.x, fw.z); // 見ている向き
       const near = (G.trainNear = []); // 音のために、近くの電車（いちばん近い車両の位置・隔たり・速さ）
       if (run)
         for (const { K, LEN, sched, NT } of lines)
@@ -191,6 +194,13 @@ G.trains = (() => {
                 const [x, y, h, a, inTunnel, tilt] = at(K, LEN, s);
                 if (inTunnel) continue; // トンネルの中は見えない
                 const off = dir * 1.0; // 上下線で横にずらす（桁の幅は4）
+                // 遠い電車（車両が1画素ほどになる約10km先。夜は窓の灯りが見えるので約16km）と、背中側の電車は描かない
+                {
+                  const ex = x * S - cp.x,
+                    ez = y * S - cp.z,
+                    dd = Math.hypot(ex, ez);
+                  if (dd > (lit > 0 ? 4000 : 2500) || (dd > 160 && ex * fw.x + ez * fw.z < dd * 0.25 * fwl)) continue;
+                }
                 Qn.setFromAxisAngle(Y, -a);
                 if (tilt) Qn.multiply(Qp.setFromAxisAngle(Z, tilt)); // 坂では線路に沿って傾ける（水平のままだと、車両が段々に見える）
                 V3.set(x * S - Math.sin(a) * off, h + 0.45 + 1.75, y * S + Math.cos(a) * off);

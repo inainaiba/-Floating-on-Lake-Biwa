@@ -1,5 +1,5 @@
 /* ---------- ヨシ原を近くで（2026年11月） ----------
-   ・すぐ近くのヨシ：建物のまわり（実寸約600m）のヨシ原には、細い茎と穂を1本ずつ足す。遠くは板のヨシ（16-terrain-4-reeds.js）のまま
+   ・すぐ近くのヨシ：カメラのすぐそばでは、板のヨシ（16-terrain-4-reeds.js）を畳み、同じ所に茎・葉・穂を1本ずつ形にした株を立てる
    ・ヨシ原のそばの水：ヨシが水をきれいにするので、わずかに澄んで明るい青緑に見える（14-water.js の uReedC）
    ・小魚の波紋：ヨシ際の水面に、小さな輪がときどき広がって消える（ヨシ原は生き物のゆりかご）。朝夕に多い
    どれも言葉では説明しない */
@@ -26,36 +26,123 @@
     T.needsUpdate = true;
     waterU.uReedC.value = T;
   }
-  // 近くのヨシ：細い茎（太さ約4cm）と、秋冬は穂。建物のまわりのヨシ原の点から選び、建物が動いたら置き直す
-  const NS = MOBILE ? 600 : 1200,
-    stemG = new THREE.CylinderGeometry(0.018, 0.03, 1, 3, 1, true).translate(0, 0.5, 0),
-    plumeG = new THREE.ConeGeometry(0.09, 0.45, 4).rotateX(Math.PI).translate(0, 1.03, 0),
-    sway = (m) => {
+  // 形の株：板1枚分（幅約2.3m）に、茎9本と、弧を描いて垂れる葉、片側へなびく穂。茎と穂の毛はいつもこちらを向く細い帯で描く
+  const NC = { high: 420, mid: 260, low: 130 }[QUAL] || 260, // 立てる株の数の上限
+    NEAR_R = QUAL === "high" ? 34 : 26, // 形の株で描く距離（作品の単位。数が足りないときは、これより縮める）
+    clumpG = (() => {
+      const P = [],
+        N = [],
+        A = [],
+        I = [],
+        R = rnd(4242),
+        // role 0 茎・1 葉・2 穂。hw＝帯の半幅（茎と穂は画面の横へ、葉は面の中で広げてある）。sh＝その茎の明るさ
+        v = (x, y, z, nx, ny, nz, role, hw, sh) => (P.push(x, y, z), N.push(nx, ny, nz), A.push(role, hw, sh, R.q), P.length / 3 - 1),
+        band = (pts, role, w0, w1, sh) => {
+          pts.forEach(([x, y, z], i) => {
+            const w = w0 + ((w1 - w0) * i) / (pts.length - 1),
+              a = v(x, y, z, 0, 1, 0, role, -w, sh);
+            v(x, y, z, 0, 1, 0, role, w, sh);
+            if (i) I.push(a - 2, a - 1, a, a - 1, a + 1, a);
+          });
+        };
+      for (let n = 0; n < 9; n++) {
+        const bx = (R() + R() - 1) * 1.05,
+          bz = (R() - 0.5) * 0.9,
+          h = 0.72 + R() * 0.28, // 高さは板の高さとの比
+          la = R() * 6.28,
+          lb = (0.04 + R() * 0.16) * 4,
+          sh = 0.82 + R() * 0.3,
+          at = (t) => [bx + Math.cos(la) * lb * t * t, h * t, bz + Math.sin(la) * lb * t * t];
+        R.q = R();
+        band([0, 0.3, 0.6, 0.85, 1].map(at), 0, 0.021, 0.009, sh);
+        for (let k = 0; k < 5; k++) {
+          const t = 0.28 + (0.66 * (k + R() * 0.7)) / 5,
+            [x, y, z] = at(t),
+            a = k * 2.6 + R() * 1.4,
+            L = (0.55 + R() * 0.35) * (1.15 - t * 0.5),
+            ca = Math.cos(a),
+            sa = Math.sin(a),
+            // 付け根から斜め上へ、途中から先が垂れる（高さは板の高さ約4mとの比）
+            q = [0, 0.4, 0.75, 1].map((u) => [x + ca * L * u, y + (0.42 * u - 0.62 * u * u) * L * 0.3, z + sa * L * u]),
+            wd = [0.012, 0.026, 0.017, 0.001];
+          R.q = R();
+          q.forEach(([qx, qy, qz], i) => {
+            const nn = [-ca * (0.42 - 1.24 * [0, 0.4, 0.75, 1][i]) * 1.2, 1, -sa * (0.42 - 1.24 * [0, 0.4, 0.75, 1][i]) * 1.2],
+              e = v(qx - sa * wd[i], qy, qz + ca * wd[i], ...nn, 1, 0, sh);
+            v(qx + sa * wd[i], qy, qz - ca * wd[i], ...nn, 1, 0, sh);
+            if (i) I.push(e - 2, e - 1, e, e - 1, e + 1, e);
+          });
+        }
+        const [tx, ty, tz] = at(1),
+          pa = R() * 6.28;
+        R.q = R();
+        for (let k = 0; k < 9; k++) {
+          const u = k / 8,
+            s0 = ty - 0.075 * u,
+            o = 0.05 + 0.1 * Math.sin(Math.min(1, u * 1.1 + 0.15) * 3),
+            b = pa + (R() - 0.5) * 1.6;
+          band(
+            [
+              [tx, s0, tz],
+              [tx + Math.cos(b) * o * 0.7, s0 + 0.012, tz + Math.sin(b) * o * 0.7],
+              [tx + Math.cos(b) * o * 1.5, s0 - 0.022, tz + Math.sin(b) * o * 1.5],
+            ],
+            2,
+            0.012,
+            0.02,
+            sh * (0.9 + R() * 0.25),
+          );
+        }
+      }
+      const g = new THREE.BufferGeometry();
+      g.setAttribute("position", new THREE.Float32BufferAttribute(P, 3));
+      g.setAttribute("normal", new THREE.Float32BufferAttribute(N, 3));
+      g.setAttribute("aRd", new THREE.Float32BufferAttribute(A, 4));
+      g.setIndex(I);
+      return g;
+    })(),
+    clumpU = { uCS: { value: new THREE.Color() }, uCL: { value: new THREE.Color() }, uCP: { value: new THREE.Color() }, uShow: { value: new THREE.Vector2(1, 1) } }, // 茎・葉・穂の色、葉と穂を残す割合
+    clumpM = (() => {
+      const m = new THREE.MeshBasicMaterial({ color: 0xffffff, side: THREE.DoubleSide });
       m.onBeforeCompile = (sh) => {
-        sh.uniforms.uT = reedU.uT;
-        sh.uniforms.uFish = reedU.uFish;
-        sh.uniforms.uW = reedU.uW;
+        Object.assign(sh.uniforms, LITE, clumpU);
+        for (const k of ["uT", "uFish", "uW", "uReedN"]) sh.uniforms[k] = reedU[k];
         sh.vertexShader = sh.vertexShader
-          .replace("#include <common>", "#include <common>\n" + FISH_SHAKE + "uniform float uT;uniform vec2 uW;")
+          .replace(
+            "#include <common>",
+            "#include <common>\n" + FISH_SHAKE + REED_SWAP + LITE_GLSL + "uniform float uT;uniform vec2 uW,uShow;uniform vec3 uCS,uCL,uCP;attribute vec4 aRd;varying vec3 vRC;",
+          )
           .replace(
             "#include <project_vertex>",
-            // 板のヨシと同じなびき方（高い所ほど大きく、風の帯で大きく揺れる）
-            "vec4 wp=modelMatrix*instanceMatrix*vec4(transformed,1.);float hh=clamp(transformed.y,0.,1.1);vec2 wd_=normalize(uW+1e-4);float gb=smoothstep(.45,1.,sin(dot(wp.xz,wd_)*.045-uT*1.25+sin(wp.x*.013+wp.z*.011)*2.));float sw=(.35+.65*sin(uT*1.6+wp.x*.35+wp.z*.27)+gb*1.4)*hh*hh;wp.xz+=uW*sw*1.3+fishShake(wp.xz,uT)*hh;vec4 mvPosition=viewMatrix*wp;gl_Position=projectionMatrix*mvPosition;",
+            // 板のヨシと同じなびき方（高い所ほど大きく、風の帯で大きく揺れる）。葉はそれぞれ少し遅れて震える
+            `mat4 mi_=modelMatrix*instanceMatrix;vec4 wp=mi_*vec4(transformed,1.);vec2 cc_=(mi_*vec4(0.,0.,0.,1.)).xz;float hh=clamp(transformed.y,0.,1.1);
+vec2 wd_=normalize(uW+1e-4);float gb=smoothstep(.45,1.,sin(dot(wp.xz,wd_)*.045-uT*1.25+sin(wp.x*.013+wp.z*.011)*2.));
+float sw=(.35+.65*sin(uT*1.6+wp.x*.35+wp.z*.27)+.3*sin(uT*.6+dot(wp.xz,wd_)*.08)+gb*1.4)*hh*hh;wp.xz+=uW*sw;
+wp.xz+=fishShake(wp.xz,uT)*hh*.12;
+if(aRd.x>.5)wp.y+=sin(uT*(2.2+aRd.w*1.6)+aRd.w*40.)*length(uW)*.05*length(transformed.xz);
+vec3 tc_=wp.xyz-cameraPosition;float dc_=length(tc_);
+// 細い帯は画面の横へ広げる。離れても1画素より細くならないように（ちらつき止め）
+vec3 sd_=normalize(vec3(tc_.z,0.,-tc_.x)+1e-5);wp.xyz+=sd_*sign(aRd.y)*max(abs(aRd.y),step(1e-5,abs(aRd.y))*dc_*.00042);
+float keep_=aRd.x<.5?1.:aRd.x<1.5?step(aRd.w,uShow.x):step(aRd.w,uShow.y);
+wp.xyz=mix(cc_.xyy*vec3(1.,0.,1.)+vec3(0.,-50.,0.),wp.xyz,reedNear(cc_)*keep_);
+vec4 mvPosition=viewMatrix*wp;gl_Position=projectionMatrix*mvPosition;
+vec3 n_=normalize(mat3(mi_)*vec3(normal.x,normal.y*4.,normal.z)+1e-5),tv_=normalize(vec3(-tc_.x,0.,-tc_.z)+1e-5);
+if(aRd.x<.5||aRd.x>1.5)n_=normalize(tv_*.75+vec3(0.,.35+.3*hh,0.));else n_*=dot(n_,-tc_)<0.?-1.:1.;
+vec3 b_=aRd.x<.5?uCS:aRd.x<1.5?uCL:uCP;
+vRC=b_*aRd.z*lite(n_,.4)*(.45+.6*smoothstep(0.,.75,hh));
+// 葉と穂は、日を背にすると透けて明るい
+if(aRd.x>.5)vRC+=b_*uLS*pow(max(dot(normalize(tc_),uLD),0.),3.)*.32*hh;`,
           );
+        sh.fragmentShader = sh.fragmentShader.replace("#include <common>", "#include <common>\nvarying vec3 vRC;").replace("#include <map_fragment>", "diffuseColor.rgb*=vRC;");
       };
       return m;
-    },
-    stemM = sway(new THREE.MeshLambertMaterial({ color: 0xffffff })),
-    plumeM = sway(new THREE.MeshLambertMaterial({ color: 0xffffff })),
-    stems = new THREE.InstancedMesh(stemG, stemM, NS),
-    plumes = new THREE.InstancedMesh(plumeG, plumeM, NS);
-  for (const m of [stems, plumes]) {
-    m.userData.noChunk = true;
-    m.userData.noRefl = true;
-    m.frustumCulled = false;
-    m.count = 0;
-    scene.add(m);
-  }
+    })(),
+    clumps = new THREE.InstancedMesh(clumpG, clumpM, NC);
+  clumps.userData.noChunk = true;
+  clumps.userData.noRefl = true;
+  clumps.frustumCulled = false;
+  clumps.count = 0;
+  scene.add(clumps);
   // 小魚の波紋：水面に寝かせた輪。広がりながら薄れる
   const NR = 24,
     ringM = new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, depthWrite: false, opacity: 0.35 }),
@@ -72,8 +159,13 @@
     V = new THREE.Vector3(),
     Sc = new THREE.Vector3(),
     c = new THREE.Color(),
-    STEM = { summer: 0x58733d, spring: 0x86a85a, autumn: 0xa58c56, winter: 0xc8a96c, cut: 0x9c8a66, burnt: 0x5a4c3e },
-    PLUME = { summer: 0x7a6a50, autumn: 0x8f6e55, winter: 0xe2d2ac };
+    // 茎・葉・穂の色と、葉・穂を残す割合（株の絵 reedTex と同じ調子に）
+    LOOKS = {
+      summer: [0x7c9258, 0x86a35c, 0x7a6a50, 1, 0],
+      spring: [0x869f5c, 0x92ae62, 0, 1, 0],
+      autumn: [0xb69a60, 0xae9c5a, 0xa6886c, 1, 0.8],
+      winter: [0xd4b070, 0xdcba7a, 0xe4d0a4, 0.35, 0.8],
+    };
   // ヨシの先から落ちたしずくの輪（43f-fragments.js から）
   G.dropRing = (x, z) => {
     const r = rs.find((q) => q.a < 0);
@@ -92,6 +184,7 @@
   let at = null,
     kindNow = "",
     near = [],
+    nearR = 0,
     nextFish = 0;
   onFrame(133, (f) => {
     const mo = f.c.month,
@@ -100,41 +193,46 @@
       cx = camera.position.x,
       cz = camera.position.z;
     const show = tall && !isFar;
-    stems.visible = plumes.visible = show;
-    // 置き直す：建物のまわり（作品の単位で120）のヨシの点から
-    if (show && (!at || Math.hypot(at[0] - cx, at[1] - cz) > 30 || kind !== kindNow)) {
-      at = [cx, cz];
-      kindNow = kind;
-      near = reedPts.filter(([x, y]) => Math.abs(x * S - cx) < 120 && Math.abs(y * S - cz) < 120);
-      let n = 0;
-      const R = rnd(Math.floor(cx) * 7 + Math.floor(cz)),
-        hk = kind === "spring" ? 0.5 : 1,
-        wy = water.position.y;
-      if (near.length)
-        for (let i = 0; i < NS; i++) {
-          const p = near[Math.floor(R() * near.length)],
-            x = p[0] * S + (R() - 0.5) * 9,
-            z = p[1] * S + (R() - 0.5) * 9;
-          const h = (3.2 + R() * 1.2) * hk;
-          M.compose(V.set(x, wy - 0.3, z), Q.setFromEuler(E.set((R() - 0.5) * 0.12, R() * 6.28, (R() - 0.5) * 0.12)), Sc.set(1, h, 1));
-          stems.setMatrixAt(n, M);
-          plumes.setMatrixAt(n, M);
-          const k = 0.85 + R() * 0.3;
-          stems.setColorAt(n, c.setHex(STEM[kind] || STEM.summer).multiplyScalar(k));
-          plumes.setColorAt(n, c.setHex(PLUME[kind] || PLUME.summer).multiplyScalar(k));
-          n++;
-        }
-      stems.count = n;
-      plumes.count = kind === "autumn" || kind === "winter" || kind === "summer" ? n : 0;
-      for (const m of [stems, plumes]) {
-        m.instanceMatrix.needsUpdate = true;
-        if (m.instanceColor) m.instanceColor.needsUpdate = true;
-      }
+    if (kind !== kindNow && LOOKS[kind]) {
+      const L = LOOKS[(kindNow = kind)];
+      clumpU.uCS.value.set(L[0]);
+      clumpU.uCL.value.set(L[1]);
+      clumpU.uCP.value.set(L[2]);
+      clumpU.uShow.value.set(L[3], L[4]);
+      at = null;
     }
-    // 明るさ：日暮れと夜は暗く（板のヨシと同じ）
-    const br = 0.12 + 0.88 * Math.min(1, f.day * 2.5);
-    stemM.color.setScalar(br);
-    plumeM.color.setScalar(br);
+    // 置き直す：カメラのそばのまとまり（16-terrain-4-reeds.js の G.reedCells）の、板の1枚ずつの所へ。近い順に数の上限まで
+    if (!at || Math.hypot(at[0] - cx, at[1] - cz) > 5) {
+      at = [cx, cz];
+      near = reedPts.filter(([x, y]) => Math.abs(x * S - cx) < 120 && Math.abs(y * S - cz) < 120); // 波紋にも使う
+      const hk = kind === "spring" ? 0.55 : 1,
+        L = [],
+        lim = NEAR_R + 6;
+      for (let a = Math.floor((cx - lim) / 32); a <= Math.floor((cx + lim) / 32); a++)
+        for (let b = Math.floor((cz - lim) / 32); b <= Math.floor((cz + lim) / 32); b++)
+          for (const q of G.reedCells.get(a * 65536 + b) || [])
+            REED_CARDS.forEach((k, i) => {
+              if (QUALITY.reedPlanes === 2 && i > 5) return;
+              const x = q[0] + q[2] * k.x + q[3] * k.z,
+                z = q[1] + q[4] * k.x + q[5] * k.z,
+                d = Math.hypot(x - cx, z - cz);
+              if (d < lim) L.push([d, x, z, q, k]);
+            });
+      L.sort((p, q) => p[0] - q[0]);
+      const n = Math.min(NC, L.length);
+      nearR = L.length > NC ? L[NC][0] - 5 : NEAR_R; // 立てきれないときは、境目を手前に寄せる（5＝次に置き直すまでに動く分）
+      for (let i = 0; i < n; i++) {
+        const [, x, z, q, k] = L[i],
+          s = Math.hypot(q[2], q[4]);
+        M.compose(V.set(x, 0, z), Q.setFromEuler(E.set(0, Math.atan2(q[3], q[5]) - k.a, 0)), Sc.set(s, k.h * q[6] * hk, s));
+        clumps.setMatrixAt(i, M);
+      }
+      clumps.count = n;
+      clumps.instanceMatrix.needsUpdate = true;
+    }
+    clumps.visible = show && clumps.count > 0;
+    clumps.position.y = reeds.position.y;
+    reedU.uReedN.value = show ? Math.max(0, nearR) : 0;
     // 小魚の波紋：ヨシの近くの水面に。朝夕に多く、真夜中や雨の日は少ない
     const h = f.c.phase * 24,
       rate = (0.55 + 1.3 * Math.max(0, 1 - Math.abs(h - 6.5) / 2.5) + 1.2 * Math.max(0, 1 - Math.abs(h - 18) / 2.5)) * (f.wxNow.rain > 0.3 ? 0.3 : 1) * (h < 4 || h > 22 ? 0.2 : 1);

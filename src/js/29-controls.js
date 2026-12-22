@@ -9,6 +9,25 @@ let distT = 60,
   isFar = false;
 const ptrs = new Map();
 let pinch0 = 0;
+// 視点を回す。指の動きは、その場で画面に出す（yaw と目標 yawT を同じだけ動かす）。自動の見回し（51-frame-camera.js）だけが、目標へゆっくり寄る
+const turnView = (dy, dp) => {
+  G.lastDrag = performance.now();
+  yaw += dy;
+  yawT += dy;
+  pitch = Math.max(-0.7, Math.min(1.45, pitch + dp));
+};
+// 指を離したあとの、わずかな余韻：離す直前の速さ（1秒あたりの角度）で回り、すぐ静まる
+const SPIN = { y: 0, p: 0, log: [] };
+const spinStart = (now) => {
+  const L = SPIN.log.filter((q) => now - q[0] < 140);
+  SPIN.log.length = 0;
+  if (RM || L.length < 2 || now - L[L.length - 1][0] > 60) return; // 止めてから離したときは、そのまま止まる
+  const T = Math.max(16, now - L[0][0]) / 1000,
+    lim = (v, m) => Math.max(-m, Math.min(m, v)),
+    sum = (k) => L.slice(1).reduce((a, q) => a + q[k], 0) / T;
+  SPIN.y = lim(sum(1) * 0.45, 1.1);
+  SPIN.p = lim(sum(2) * 0.3, 0.4);
+};
 const setFar = (v) => {
   isFar = v;
   document.body.classList.toggle("far", v);
@@ -68,6 +87,7 @@ joy.addEventListener("pointercancel", joyEnd);
 const gl = document.getElementById("gl");
 gl.addEventListener("pointerdown", (e) => {
   ptrs.set(e.pointerId, [e.clientX, e.clientY]);
+  SPIN.y = SPIN.p = SPIN.log.length = 0; // 触れたら余韻を止める
   gl.setPointerCapture(e.pointerId);
   if (ptrs.size === 2) {
     const [a, b] = [...ptrs.values()];
@@ -79,9 +99,13 @@ gl.addEventListener("pointermove", (e) => {
   if (!p) return;
   G.lastDrag = performance.now();
   if (ptrs.size === 1 && STATE === "lake") {
-    yawT = (typeof yawT === "number" ? yawT : yaw) - (e.clientX - p[0]) * (3.6 / Math.max(400, innerWidth));
-    pitch = Math.max(-0.7, Math.min(1.45, pitch + (e.clientY - p[1]) * 0.005));
+    const dy = -(e.clientX - p[0]) * (3.6 / Math.max(400, innerWidth)),
+      dp = (e.clientY - p[1]) * 0.005;
+    turnView(dy, dp);
+    SPIN.log.push([e.timeStamp, dy, dp]);
+    if (SPIN.log.length > 12) SPIN.log.shift();
   } else if (ptrs.size === 2) {
+    SPIN.log.length = 0;
     ptrs.set(e.pointerId, [e.clientX, e.clientY]);
     const [a, b] = [...ptrs.values()],
       d = Math.hypot(a[0] - b[0], a[1] - b[1]);
@@ -108,6 +132,7 @@ gl.addEventListener("dblclick", (e) => {
   }
 });
 const up = (e) => {
+  if (ptrs.size === 1 && ptrs.has(e.pointerId) && STATE === "lake") spinStart(e.timeStamp);
   ptrs.delete(e.pointerId);
   if (ptrs.size < 2) G.pm = undefined;
 };

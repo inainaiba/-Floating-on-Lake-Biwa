@@ -444,7 +444,7 @@ void main(){
       fire.visible = smoke.visible = any;
       fu.uT.value = t;
       fu.uDay.value = 1 - night;
-      fu.uPx.value = renderer.domElement.height / (2 * Math.tan((camera.fov * Math.PI) / 360));
+      fu.uPx.value = VIEW.h / (2 * Math.tan((camera.fov * Math.PI) / 360));
       refl.count = nr;
       if (nr) {
         refl.instanceMatrix.needsUpdate = true;

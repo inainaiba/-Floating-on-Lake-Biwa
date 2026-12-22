@@ -9,10 +9,10 @@
   const R = rndFor("reed-uses");
   // ヨシの縦縞の模様（簀・垣・束に共通）
   const reedTx = cvTex(64, 64, (g, w, h) => {
-    g.fillStyle = "#c4a46a";
+    g.fillStyle = "#bda880";
     g.fillRect(0, 0, w, h);
     for (let x = 0; x < w; x += 2) {
-      g.fillStyle = `rgba(${90 + Math.random() * 60},${70 + Math.random() * 40},30,${(0.15 + Math.random() * 0.25).toFixed(2)})`;
+      g.fillStyle = `rgba(${92 + Math.random() * 60},${80 + Math.random() * 45},56,${(0.15 + Math.random() * 0.25).toFixed(2)})`;
       g.fillRect(x, 0, 1, h);
     }
     g.fillStyle = "rgba(60,40,20,.45)"; // 編み糸
@@ -79,12 +79,78 @@
   }
   placeLog("ヨシ垣", "land", fence.map(([x, y]) => [x, y]));
   placeLog("干したヨシの束", "land", stack);
-  const fI = new THREE.InstancedMesh(new THREE.PlaneGeometry(1, 1.3).translate(0, 0.65, 0), mat, Math.max(1, fence.length));
-  fence.forEach(([x, y, a, len], i) => {
-    M.compose(V.set(x * S, landY(x, y), y * S), Q.setFromEuler(E.set(0, -a, 0)), Sc.set(len * S * 5, 1, 1));
+  // ヨシ垣の1区切り（幅2.4m・高さ1.5m）：縦に並べた茎を、割り竹3本で両側から押さえ、杭に結ぶ。茎の先は不ぞろい
+  const PW_ = 2.4,
+    fenceTx = noRnd(() =>
+      cvTex(256, 160, (g, w, h) => {
+        const r = rndFor("reed-fence-tex");
+        g.clearRect(0, 0, w, h);
+        for (let k = 0; k < 330; k++) {
+          const x = r() * w,
+            top = 3 + r() * r() * 26, // 茎の先の高さ
+            v = r(),
+            c = v < 0.18 ? [112, 101, 78] : v < 0.7 ? [172, 157, 122] : [201, 189, 156], // 古びた灰・枯れ草色・日の当たる淡い色
+            n = 0.86 + r() * 0.24;
+          g.strokeStyle = `rgb(${c.map((q) => Math.round(Math.min(255, q * n))).join(",")})`;
+          g.lineWidth = 0.9 + r() * 1.1;
+          g.beginPath();
+          g.moveTo(x, h);
+          g.lineTo(x + (r() - 0.5) * 7, top);
+          g.stroke();
+        }
+        for (const y of [0.3, 0.57, 0.84]) {
+          g.fillStyle = "rgba(48,40,30,.5)"; // 竹の下の影
+          g.fillRect(0, h * y + 4, w, 3);
+          g.fillStyle = "#8f8560";
+          g.fillRect(0, h * y, w, 4.5);
+          g.fillStyle = "rgba(222,212,176,.55)";
+          g.fillRect(0, h * y, w, 1.4);
+          g.fillStyle = "#3c342a"; // 結び目（黒い縄）
+          for (let x = 21; x < w; x += 42.7) g.fillRect(x, h * y - 1.5, 2.4, 8);
+        }
+        g.fillStyle = "#5b5040"; // 杭の色（右の端の帯。杭の面はここだけを読む）
+        g.fillRect(w - 5, 0, 5, h);
+      }),
+    ),
+    fenceG = noRnd(() => {
+      const p = new THREE.PlaneGeometry(PW_, 1.85).translate(0, 0.575, 0), // 下の35cmは地面の中へ（段差の隙間をふさぐ）
+        q = new THREE.CylinderGeometry(0.05, 0.06, 1.95, 5, 1, true).translate(PW_ / 2, 0.6, 0),
+        u = p.attributes.uv,
+        v = q.attributes.uv;
+      for (let i = 0; i < u.count; i++) u.setX(i, u.getX(i) * 0.97);
+      for (let i = 0; i < v.count; i++) v.setXY(i, 0.992, 0.5);
+      const g = new THREE.BufferGeometry(),
+        L = [p.toNonIndexed(), q.toNonIndexed()];
+      for (const [k, n] of [["position", 3], ["normal", 3], ["uv", 2]]) g.setAttribute(k, new THREE.Float32BufferAttribute(L.flatMap((o) => [...o.attributes[k].array]), n));
+      return g;
+    }),
+    fenceM = noRnd(() => fitGround(new THREE.MeshLambertMaterial({ map: fenceTx, alphaTest: 0.4, color: 0xffffff, emissive: 0x0c0a07, side: THREE.DoubleSide }))),
+    pan = [];
+  for (const [x, y, a, len] of fence) {
+    const n = Math.round((len * S * 5) / PW_),
+      ca = Math.cos(a) / S,
+      sa = Math.sin(a) / S;
+    for (let k = 0; k < n; k++) {
+      const o = (k - (n - 1) / 2) * PW_,
+        px = x + ca * o,
+        py = y + sa * o;
+      if (!inLake(px, py) && !inRiver(px, py) && !katsuraShore(px, py)) pan.push([px, py, a]); // 桂浜は彼岸花の前なので立てない
+    }
+  }
+  const fI = noRnd(() => new THREE.InstancedMesh(fenceG, fenceM, Math.max(1, pan.length))),
+    fC = new THREE.Color();
+  for (let i = 0; i < 8; i++) Math.random(); // 前の作りで使っていた乱数の数だけ進める（後の部品の配置を変えない）
+  pan.forEach(([x, y, a], i) => {
+    const h = bHash(x + 5, y + 2),
+      h2 = bHash(x + 9, y + 4),
+      e = PW_ / 2 / S,
+      sl = Math.atan2(landY(x + Math.cos(a) * e, y + Math.sin(a) * e) - landY(x - Math.cos(a) * e, y - Math.sin(a) * e), PW_); // 地面の傾き
+    // 1区切りずつ、地面の高さと傾きに沿って置き、ほんの少しゆがめる。明るさも少しずつ違える（古い所・直した所）
+    M.compose(V.set(x * S, landY(x, y), y * S), Q.setFromEuler(E.set((h2 - 0.5) * 0.09, -a, Math.max(-0.3, Math.min(0.3, sl)) + (h - 0.5) * 0.03, "YXZ")), Sc.set(1.01, 0.94 + h * 0.12, 1));
     fI.setMatrixAt(i, M);
+    fI.setColorAt(i, fC.setScalar(0.84 + h2 * 0.22));
   });
-  fI.count = fence.length;
+  fI.count = pan.length;
   scene.add(fI);
   // 束：細い円錐（高さ2.6m）。上を縛った形に、少しずつ傾けて
   const stG = new THREE.ConeGeometry(0.75, 2.6, 7, 1, true).translate(0, 1.3, 0);

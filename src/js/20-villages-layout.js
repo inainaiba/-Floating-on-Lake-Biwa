@@ -71,34 +71,70 @@ const houses = [],
   streets = []; // 実際の道（地理院のベクトルタイル）：{ w: 幅の段, p: [[x, y], …] }。描くのは 22-village-lights-roads.js
 // 田・畑・森の地図記号（tools/landuse.py → data/landuse.json）：種類 0 田・1 畑・2 広葉樹林・3 針葉樹林・4 竹林。500m四方の升で引く
 const LANDUSE = DATA.landuse;
+// 升ごとの記号の番号は、1本の並び LU_L に詰めておく（升 k の分は LU_S[k]〜LU_S[k+1]）
 const luPts = [],
-  luIdx = new Map();
+  LU_CELL = 500;
+let luU0 = 0,
+  luV0 = 0,
+  luW = 0,
+  luH = 0,
+  LU_S = null,
+  LU_L = null;
 if (LANDUSE && LANDUSE.n) {
   const B = Uint8Array.from(atob(LANDUSE.d), (ch) => ch.charCodeAt(0)),
     dv = new DataView(B.buffer);
+  let a = 1e9,
+    b = -1e9,
+    c = 1e9,
+    d = -1e9;
   for (let i = 0; i < LANDUSE.n; i++) {
-    const p = [B[i * 5], dv.getInt16(i * 5 + 1, true) * 10, dv.getInt16(i * 5 + 3, true) * 10];
+    const p = [B[i * 5], dv.getInt16(i * 5 + 1, true) * 10, dv.getInt16(i * 5 + 3, true) * 10],
+      u = Math.floor(p[1] / LU_CELL),
+      v = Math.floor(p[2] / LU_CELL);
     luPts.push(p);
-    const k = Math.floor(p[1] / 500) * 65536 + Math.floor(p[2] / 500);
-    if (!luIdx.has(k)) luIdx.set(k, []);
-    luIdx.get(k).push(p);
+    (a = Math.min(a, u)), (b = Math.max(b, u)), (c = Math.min(c, v)), (d = Math.max(d, v));
   }
+  (luU0 = a), (luV0 = c), (luW = b - a + 1), (luH = d - c + 1);
+  const cell = (p) => (Math.floor(p[2] / LU_CELL) - luV0) * luW + Math.floor(p[1] / LU_CELL) - luU0;
+  LU_S = new Int32Array(luW * luH + 1);
+  for (const p of luPts) LU_S[cell(p) + 1]++;
+  for (let k = 0; k < luW * luH; k++) LU_S[k + 1] += LU_S[k];
+  const at = LU_S.slice();
+  LU_L = new Int32Array(luPts.length);
+  luPts.forEach((p, i) => (LU_L[at[cell(p)]++] = i));
 }
-// (x, y) からいちばん近い記号（kinds の種類だけ）。r より遠ければ null
+// (x, y) からいちばん近い記号（kinds の種類だけ）。r より遠ければ null。近い升から輪のように広げて、それより近いものがなくなったら終える
 function luNearest(x, y, r, kinds) {
-  const n = Math.ceil(r / 500),
-    cu = Math.floor(x / 500),
-    cv = Math.floor(y / 500);
+  if (!LU_S) return null;
+  let mask = 0;
+  for (const k of kinds) mask |= 1 << k;
+  const n = Math.ceil(r / LU_CELL),
+    cu = Math.floor(x / LU_CELL) - luU0,
+    cv = Math.floor(y / LU_CELL) - luV0,
+    fx = x - (cu + luU0) * LU_CELL,
+    fy = y - (cv + luV0) * LU_CELL,
+    edge = Math.min(fx, LU_CELL - fx, fy, LU_CELL - fy);
   let best = null,
     bd = r * r;
-  for (let u = cu - n; u <= cu + n; u++)
-    for (let v = cv - n; v <= cv + n; v++)
-      for (const p of luIdx.get(u * 65536 + v) || []) {
-        if (!kinds.includes(p[0])) continue;
-        const d = (p[1] - x) ** 2 + (p[2] - y) ** 2;
-        // 同じ距離なら、種類・x・y の小さいほう（記号の並び順によらず同じものを選ぶ）
-        if (d < bd || (d === bd && best && (p[0] - best[0] || p[1] - best[1] || p[2] - best[2]) < 0)) (bd = d), (best = p);
+  for (let k = 0; k <= n; k++) {
+    const v1 = Math.min(luH - 1, cv + k),
+      u1 = Math.min(luW - 1, cu + k);
+    for (let v = Math.max(0, cv - k); v <= v1; v++) {
+      const side = v === cv - k || v === cv + k;
+      for (let u = side ? Math.max(0, cu - k) : cu - k; u <= u1; u += side || !k ? 1 : 2 * k) {
+        if (u < 0) continue;
+        const c = v * luW + u;
+        for (let i = LU_S[c]; i < LU_S[c + 1]; i++) {
+          const p = luPts[LU_L[i]];
+          if (!((mask >> p[0]) & 1)) continue;
+          const d = (p[1] - x) ** 2 + (p[2] - y) ** 2;
+          // 同じ距離なら、種類・x・y の小さいほう（記号の並び順によらず同じものを選ぶ）
+          if (d < bd || (d === bd && best && (p[0] - best[0] || p[1] - best[1] || p[2] - best[2]) < 0)) (bd = d), (best = p);
+        }
       }
+    }
+    if (best && bd < (k * LU_CELL + edge) ** 2) break;
+  }
   return best;
 }
 // 実際の家並み（tools/towns.py → data/towns.json）：岸に近い順に並んでいる。1軒8バイト（x/2, y/2, 幅, 奥行き, 向き×40, 種類）

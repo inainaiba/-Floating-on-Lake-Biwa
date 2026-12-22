@@ -73,6 +73,7 @@ void main(){
         transparent: true,
         depthWrite: false,
         uniforms: {
+          ...NZ_U,
           uT: { value: 0 },
           uA: { value: 0 },
           uFl: { value: 0 },
@@ -105,7 +106,7 @@ void main(){
       new THREE.ShaderMaterial({
         transparent: true,
         depthWrite: false,
-        uniforms: { uT: { value: 0 }, uA: { value: 0 }, uC: { value: new THREE.Color() }, uSeed: { value: 0 } },
+        uniforms: { ...NZ_U, uT: { value: 0 }, uA: { value: 0 }, uC: { value: new THREE.Color() }, uSeed: { value: 0 } },
         vertexShader: `varying vec2 vP;void main(){vP=position.xz;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
         fragmentShader: `${GLSL_NOISE}
 uniform float uT,uA,uSeed;uniform vec3 uC;varying vec2 vP;

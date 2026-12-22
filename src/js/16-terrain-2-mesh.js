@@ -6,6 +6,8 @@ const terrMat = new THREE.MeshLambertMaterial({ vertexColors: true });
 terrMat.onBeforeCompile = (sh) => {
   sh.uniforms.uHaze = { value: new THREE.Color(0x9fb4c8) };
   sh.uniforms.uLow = { value: 0 };
+  sh.uniforms.uLT = LITE.uLT; // 薄明の霞（13b-lite.js）
+  Object.assign(sh.uniforms, NZ_U, REL_UNI, LAND_U); // 山ひだと樹冠の絵（16-terrain-1b-relief.js）・平地の道と田の絵（23b-land-picture.js）
   terrMat.userData.low = sh.uniforms.uLow;
   terrMat.userData.haze = sh.uniforms.uHaze;
   sh.uniforms.uSnow = { value: 0 };
@@ -38,13 +40,15 @@ terrMat.onBeforeCompile = (sh) => {
   sh.fragmentShader = sh.fragmentShader
     .replace(
       "#include <common>",
-      "#include <common>\n" + GLSL_NOISE + "\nuniform float uRf;varying float vH;varying vec2 vXZ;varying float vCv;varying vec3 vWN;varying float vNear;uniform vec4 uNear;uniform float uMist;uniform float uSnow;uniform float uSL;uniform float uSpr;uniform vec3 uSea;uniform float uCT;uniform float uCSh;uniform vec3 uSunT;uniform float uWin;uniform float uAut;uniform vec3 uHaze;uniform float uLow;uniform vec3 uMoonT;uniform float uMoonL;uniform float uNt;",
+      "#include <common>\n" + GLSL_NOISE + LAND_GLSL + "\nuniform sampler2D tRel,tCrown;uniform float uRelOn;uniform vec4 uRelM;uniform float uLT;vec3 TN,hzC_;float hzA_;uniform float uRf;varying float vH;varying vec2 vXZ;varying float vCv;varying vec3 vWN;varying float vNear;uniform vec4 uNear;uniform float uMist;uniform float uSnow;uniform float uSL;uniform float uSpr;uniform vec3 uSea;uniform float uCT;uniform float uCSh;uniform vec3 uSunT;uniform float uWin;uniform float uAut;uniform vec3 uHaze;uniform float uLow;uniform vec3 uMoonT;uniform float uMoonL;uniform float uNt;",
     )
     .replace(
       "#include <color_fragment>",
       `#include <color_fragment>
-${TERR_FS_SLOPE}${TERR_FS_ROCK}${TERR_FS_SHORE}${TERR_FS_FOREST}${TERR_FS_AUTUMN}${TERR_FS_WINTER}${TERR_FS_SEASON}${TERR_FS_HAZE}`,
+${TERR_FS_SLOPE}${TERR_FS_ROCK}${TERR_FS_SHORE}${TERR_FS_FOREST}${TERR_FS_WINTER}${TERR_FS_SEASON}${TERR_FS_HAZE}`,
     )
+    .replace("#include <normal_fragment_maps>", "#include <normal_fragment_maps>\nnormal=normalize((viewMatrix*vec4(TN,0.)).xyz);")
+    .replace("#include <opaque_fragment>", TERR_FS_LIT + "#include <opaque_fragment>")
     .replace("#include <fog_fragment>", TERR_FS_BOSETSU + "#include <fog_fragment>\n" + TERR_FS_NIGHT);
 };
 terrGeo.setAttribute("aNear", new THREE.BufferAttribute(new Float32Array(terrGeo.attributes.position.count), 1));
@@ -285,37 +289,3 @@ G.nearPatch = (() => {
 })();
 const FOREST_TINT = SEASON.forestTint;
 const SNOW = SEASON.snowPeak;
-// 遠景用の等高線（陸）
-const landContours = (() => {
-  const out = [];
-  for (const lv of [150, 400, 700, 1000]) {
-    const P = [];
-    for (let j = 0; j < TH - 1; j++)
-      for (let i = 0; i < TW - 1; i++) {
-        const a = terrH[j * TW + i],
-          b = terrH[j * TW + i + 1],
-          c = terrH[(j + 1) * TW + i + 1],
-          d = terrH[(j + 1) * TW + i];
-        const idx = (a > lv) | ((b > lv) << 1) | ((c > lv) << 2) | ((d > lv) << 3);
-        if (!idx || idx === 15) continue;
-        const x = tx0 + i * tdx,
-          y = ty0 + j * tdy,
-          L = (p, q) => (lv - p) / (q - p || 1);
-        const e = [
-            [x + L(a, b) * tdx, y],
-            [x + tdx, y + L(b, c) * tdy],
-            [x + L(d, c) * tdx, y + tdy],
-            [x, y + L(a, d) * tdy],
-          ],
-          ed = [];
-        if ((idx & 1) !== ((idx >> 1) & 1)) ed.push(e[0]);
-        if (((idx >> 1) & 1) !== ((idx >> 2) & 1)) ed.push(e[1]);
-        if (((idx >> 2) & 1) !== ((idx >> 3) & 1)) ed.push(e[2]);
-        if (((idx >> 3) & 1) !== (idx & 1)) ed.push(e[3]);
-        for (let k = 0; k + 1 < ed.length; k += 2) P.push(ed[k], ed[k + 1]);
-      }
-    out.push(P);
-  }
-  return out;
-})();
-

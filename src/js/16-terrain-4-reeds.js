@@ -35,73 +35,92 @@ const reedPts = [];
             sg = inLake(px + nx * 60, py + ny * 60) ? 1 : -1,
             x = px + nx * q * sg + (R() - 0.5) * 20,
             y = py + ny * q * sg + (R() - 0.5) * 20;
-          if (inLake(x, y) && depth(x, y) < 4) reedPts.push([x, y]);
+          if (inLake(x, y) && depth(x, y) < 4 && !katsuraShore(x, y)) reedPts.push([x, y]);
         }
       }
     }
   }
 }
-// ヨシ：茎・葉・穂を描いた板を十字に組み、密な群落にする。背丈は3〜4m、風になびく
+// ヨシは距離で3段に描き分ける
+//  ・近く（建物を寄せた岸など）：茎・葉・穂を1本ずつ形にした株（43e-reed-near.js）
+//  ・中ほど：細い株を描いた板を、ひとまとまり9枚、向きも背丈も傾きもばらばらに散らす（まとまりの輪郭を直線にしない）
+//  ・遠く：そのうち4枚だけを少し広げて使う
+// 株の絵：4つの株を横に並べた1枚。根もとから上へ少しずつ開き、葉先・穂先が不ぞいに抜ける
 function reedTex(kind) {
-  const c = document.createElement("canvas");
-  c.width = 256;
-  c.height = 512;
-  const g = c.getContext("2d");
-  const R = rnd(kind.length * 31 + 7);
-  const P = {
-    summer: { stem: "#55703c", leaf: "#6b8746", plume: null, h: 1 },
-    spring: { stem: "#7fa257", leaf: "#94b866", plume: null, h: 0.55 },
-    autumn: { stem: "#a98d55", leaf: "#94864a", plume: "#8a6a52", h: 1 },
-    winter: { stem: "#c8a868", leaf: null, plume: "#d8c49a", h: 1 },
-    cut: { stem: "#9c8a66", leaf: null, plume: null, h: 0.2 },
-    burnt: { stem: "#6a5a48", leaf: null, plume: null, h: 0.14 },
-  }[kind];
-  // 刈り跡・焼け跡は短い株を密に並べ、点々ではなく淡い帯に見せる
-  const NS = P.h < 0.3 ? 320 : 90;
-  for (let i = 0; i < NS; i++) {
-    const u_ = R(),
-      x = 4 + u_ * 248,
-      top = 512 - (300 + R() * 200) * P.h,
-      bend = (R() - 0.5) * 30;
-    g.strokeStyle = P.stem;
-    g.lineWidth = 1.1 + R() * 1.2;
-    g.beginPath();
-    g.moveTo(x, 512);
-    g.quadraticCurveTo(x + bend * 0.3, (512 + top) / 2, x + bend, top);
-    g.stroke();
-    if (P.leaf)
-      for (let k = 0; k < 5; k++) {
-        const y = 512 - (512 - top) * (0.2 + R() * 0.7),
-          xx = x + bend * ((512 - y) / (512 - top)) ** 2,
-          d = R() < 0.5 ? -1 : 1;
-        g.strokeStyle = P.leaf;
-        g.lineWidth = 2.5;
+  const c = document.createElement("canvas"),
+    W = 1024,
+    H = 512,
+    Q = 256;
+  c.width = W;
+  c.height = H;
+  const g = c.getContext("2d"),
+    R = rnd(kind.length * 31 + 7),
+    P = {
+      summer: { stem: [108, 130, 78], leaf: [122, 150, 84], h: 1 },
+      spring: { stem: [134, 160, 92], leaf: [146, 174, 98], h: 0.55 },
+      autumn: { stem: [182, 154, 96], leaf: [174, 156, 90], plume: [166, 136, 108], h: 1 },
+      winter: { stem: [208, 168, 98], leaf: [214, 176, 104], few: 1, plume: [222, 196, 144], h: 1 },
+      cut: { stem: [156, 138, 102], h: 0.2 },
+      burnt: { stem: [106, 90, 72], h: 0.14 },
+    }[kind],
+    NS = P.h < 0.3 ? 64 : 34,
+    col = (a, k) => `rgb(${a.map((v) => Math.min(255, v * k) | 0)})`;
+  g.lineCap = "round";
+  for (let f = 0; f < 4; f++)
+    for (let i = 0; i < NS; i++) {
+      // 奥（暗い）から手前（明るい）の順に。茎の根もとは板の幅の7割ほどに散らす
+      const z = i / NS,
+        u = (R() + R() + R()) / 1.5 - 1,
+        x = Q * (f + 0.5) + u * 84,
+        top = H - (235 + 250 * R()) * P.h * (1 - 0.3 * u * u),
+        bend = (u * 20 + (R() - 0.4) * 40) * P.h,
+        k = (0.76 + 0.28 * z) * (0.86 + R() * 0.28),
+        at = (y) => x + bend * ((H - y) / (H - top)) ** 1.8;
+      for (let y = H; y > top; y -= 12) {
+        const t = (H - y) / (H - top);
+        g.strokeStyle = col(P.stem, k * (0.62 + 0.48 * t));
+        g.lineWidth = 3.8 - 2.1 * t;
         g.beginPath();
-        g.moveTo(xx, y);
-        g.quadraticCurveTo(xx + d * 22, y - 6, xx + d * 44, y + 12 + R() * 14);
+        g.moveTo(at(y), y);
+        g.lineTo(at(y - 12), y - 12);
         g.stroke();
       }
-    if (P.plume) {
-      g.fillStyle = P.plume;
-      g.save();
-      g.translate(x + bend, top);
-      g.rotate(bend * 0.012);
-      g.beginPath();
-      g.ellipse(4, 8, 6, 26, 0, 0, 7);
-      g.fill();
-      g.restore();
+      if (P.leaf)
+        for (let q = 0; q < (P.few ? 3 : 8); q++) {
+          // 葉：付け根から斜め上へ出て、弧を描いて先が垂れる
+          const t = 0.25 + R() * 0.7,
+            y = H - (H - top) * t,
+            x0 = at(y),
+            d = R() < 0.6 ? 1 : -1,
+            L = Math.min((16 + R() * 40) * (1.15 - t * 0.45) * (P.h < 1 ? 0.7 : 1), d > 0 ? Q * (f + 1) - 6 - x0 : x0 - Q * f - 6),
+            up = (34 + R() * 46) * (P.h < 1 ? 0.6 : 1), // 立ちぎみに出て、先だけ垂れる
+            dr = R() * 34;
+          if (L < 8) continue;
+          g.fillStyle = col(P.leaf, k * (0.68 + 0.4 * t) * (0.88 + R() * 0.26));
+          g.beginPath();
+          g.moveTo(x0, y - 2);
+          g.quadraticCurveTo(x0 + d * L * 0.5, y - up - 2, x0 + d * L, y - up * 0.75 + dr);
+          g.quadraticCurveTo(x0 + d * L * 0.42, y - up + 5, x0, y + 5);
+          g.fill();
+        }
+      if (P.plume && R() < 0.75) {
+        // 穂：片側へなびく、細い毛の束
+        const x0 = at(top),
+          dir = 0.5 + R() * 0.7;
+        for (let q = 0; q < 46; q++) {
+          const t = R(),
+            px = x0 + dir * 18 * t * t,
+            py = Math.max(4, top - 34) + 74 * t,
+            w = 11 * Math.sin(Math.min(1, t * 1.15 + 0.1) * 3);
+          g.strokeStyle = col(P.plume, k * (0.85 + R() * 0.35));
+          g.lineWidth = 1.8;
+          g.beginPath();
+          g.moveTo(px, py);
+          g.lineTo(px + (R() - 0.25) * w * 1.7, py + 6 + R() * 10);
+          g.stroke();
+        }
+      }
     }
-  }
-  if (P.h >= 0.3) {
-    g.globalCompositeOperation = "source-atop";
-    const gr = g.createLinearGradient(0, 0, 0, 512);
-    gr.addColorStop(0, "rgba(255,255,230,.12)");
-    gr.addColorStop(0.6, "rgba(0,0,0,0)");
-    gr.addColorStop(1, "rgba(20,25,10,.55)");
-    g.fillStyle = gr;
-    g.fillRect(0, 0, 256, 512);
-    g.globalCompositeOperation = "source-over";
-  }
   const tx = new THREE.CanvasTexture(c);
   tx.colorSpace = THREE.SRGBColorSpace;
   tx.anisotropy = 4;
@@ -124,24 +143,42 @@ const REED_MONTH = [
   "winter",
   "winter",
 ];
+// 板の置き方（まとまりの中心から）：x, z 位置・a 向き・w 半幅・h 高さ・lx, lz 上のほうの傾き。先の4枚は遠くでも使うので、離して置く
+const REED_CARDS = (() => {
+  const R = rnd(777);
+  return Array.from({ length: 9 }, (_, k) => {
+    const r = Math.sqrt((((k * 4) % 9) + 0.5) / 9) * 2.9,
+      b = k * 2.4;
+    return { x: Math.cos(b) * r, z: Math.sin(b) * r, a: R() * 3.14, w: 1.1 + R() * 0.35, h: 3.2 + R() * 1.3, lx: (R() - 0.5) * 0.7, lz: (R() - 0.5) * 0.7, u: Math.floor(R() * 4) / 4, f: R() < 0.5 };
+  });
+})();
 function reedGeom() {
-  // 3枚の板を60°おきに組む（2枚の十字だと、上から見て株が「＋」の形の綿の玉に見えた）。少し幅を広げ、隣の株と穂先がつながる帯に
-  const a = new THREE.PlaneGeometry(5.2, 4.2).translate(0, 2.1, 0),
-    // 低画質では2枚の十字にして、描く量を2/3に
-    pl = QUALITY.reedPlanes === 2 ? [a, a.clone().rotateY(Math.PI / 2)] : [a, a.clone().rotateY(Math.PI / 3), a.clone().rotateY((2 * Math.PI) / 3)],
-    pos = pl.flatMap((g) => [...g.attributes.position.array]),
-    uv = pl.flatMap((g) => [...g.attributes.uv.array]),
-    nrm = pl.flatMap((g) => [...g.attributes.normal.array]),
-    idx = pl.flatMap((g, k) => [...g.index.array].map((i) => i + k * 4));
+  const pos = [],
+    uv = [],
+    nrm = [],
+    idx = [];
+  REED_CARDS.forEach((c, k) => {
+    const dx = Math.cos(c.a) * c.w,
+      dz = Math.sin(c.a) * c.w,
+      o = k * 4,
+      A = c.f ? c.u + 0.25 : c.u,
+      B = c.f ? c.u : c.u + 0.25;
+    pos.push(c.x - dx, 0, c.z - dz, c.x + dx, 0, c.z + dz, c.x + dx + c.lx, c.h, c.z + dz + c.lz, c.x - dx + c.lx, c.h, c.z - dz + c.lz);
+    uv.push(A, 0, B, 0, B, 1, A, 1);
+    for (let i = 0; i < 4; i++) nrm.push(c.x, k, c.z); // 向きの代わりに、板の中心と番号を持たせる（距離で広げたり畳んだりするため）
+    idx.push(o, o + 1, o + 2, o, o + 2, o + 3);
+  });
   const g = new THREE.BufferGeometry();
   g.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3));
   g.setAttribute("uv", new THREE.Float32BufferAttribute(uv, 2));
-  g.setAttribute("normal", new THREE.Float32BufferAttribute(nrm, 3).clone());
-  g.setIndex(idx);
-  const n = g.attributes.normal;
-  for (let i = 0; i < n.count; i++) n.setXYZ(i, 0, 1, 0);
+  g.setAttribute("normal", new THREE.Float32BufferAttribute(nrm, 3));
+  g.setIndex(QUALITY.reedPlanes === 2 ? idx.slice(0, 36) : idx); // 低画質では6枚
+  g.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, 2, 0), 4.6);
   return g;
-} // 上向きの法線で、板の向きによる明暗の差をなくす
+}
+// 近くの形のヨシと板のヨシの境目：この距離（uReedN）より近い板は畳み、同じ所に形の株を立てる。板ごとに少しずらして、一斉に替わらないように
+const REED_SWAP =
+  "uniform float uReedN;float reedNear(vec2 c){float d=distance(c,cameraPosition.xz);return step(d,uReedN*(.72+.28*fract(sin(dot(floor(c*3.),vec2(12.9898,78.233)))*43758.5)));}\n";
 const REED_CUT = [0.22, 0.4, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]; // 刈り取られた所の割合の目安（1・2月）
 const reedU = {
   uT: { value: 0 },
@@ -155,21 +192,23 @@ const reedU = {
   uSunD: { value: new THREE.Vector3(0.5, 0.7, 0.3) },
   uNt: { value: 0 }, // 夜の度合いと地平の色（地形と同じ値。49-frame-sky-light.js）
   uHaze: { value: new THREE.Color(0x9fb4c8) },
+  uReedN: { value: 0 }, // 形の株で描く距離（43e-reed-near.js が決める。0 なら板だけ）
 };
 // フナが根もとを抜けるときの、茎の細かい震え（狭い範囲だけ。揺れのない間は計算を飛ばす）
 const FISH_SHAKE =
   "uniform vec3 uFish;vec2 fishShake(vec2 p,float t){if(uFish.z<=0.)return vec2(0.);return vec2(sin(t*26.+p.y*4.),cos(t*21.+p.x*4.))*uFish.z*smoothstep(4.,.6,distance(p,uFish.xy));}\n";
-function reedMat() {
+function reedMat(near) {
   const m = new THREE.MeshBasicMaterial({
     map: REED_TEX.summer,
-    alphaTest: 0.45,
-    alphaToCoverage: true, // 株の縁をなめらかに（遠いヨシ原が角ばった塊に見えないよう。画面の多重サンプリングを使う）
+    alphaTest: 0.34,
+    alphaToCoverage: true, // 葉先をなめらかに（画面の多重サンプリングを使う）
     side: THREE.DoubleSide,
     fog: true,
   });
   FIT_MATS.add(m); // 岸のヨシも、描かれる地面の高さに合わせる（頂点の計算が独自なので、下で fitY を足す → 16-terrain-2b-fit.js）
   m.onBeforeCompile = (sh) => {
     sh.uniforms.uNear = NEAR_U;
+    sh.uniforms.uReedN = near ? reedU.uReedN : { value: 0 }; // 形の株に替わるのは、湖岸のヨシ原だけ
     sh.uniforms.uT = reedU.uT;
     sh.uniforms.uFish = reedU.uFish;
     sh.uniforms.uW = reedU.uW;
@@ -178,49 +217,53 @@ function reedMat() {
     sh.uniforms.uBurn = reedU.uBurn;
     sh.uniforms.uGold = reedU.uGold;
     sh.uniforms.uSunD = reedU.uSunD;
+    Object.assign(sh.uniforms, LITE); // 山や家と同じ光（13b-lite.js）
     sh.uniforms.tAlt = reedU.tAlt;
     sh.uniforms.uNt = reedU.uNt;
     sh.uniforms.uHaze = reedU.uHaze;
     sh.vertexShader = sh.vertexShader
-      .replace("#include <common>", "#include <common>\n" + FIT_GLSL + "uniform float uT;uniform vec2 uW;varying vec2 vRW;varying float vRH;varying float vRY;varying float vGust;")
+      .replace("#include <common>", "#include <common>\n" + FIT_GLSL + REED_SWAP + "uniform float uT;uniform vec2 uW;varying vec2 vRW;varying float vRH;varying float vRY;varying float vGust;")
       .replace(
         "#include <project_vertex>",
         // 風に波打つ：風が渡ると、明るい帯が波のように群落の上を風下へ走る（帯の所は大きくなびく）
-        "vec4 wp=modelMatrix*instanceMatrix*vec4(transformed,1.);wp.y+=fitY((modelMatrix*instanceMatrix*vec4(0.,0.,0.,1.)).xz);float hh=clamp(transformed.y/4.2,0.,1.);vec2 wd_=normalize(uW+1e-4);float gb=smoothstep(.45,1.,sin(dot(wp.xz,wd_)*.045-uT*1.25+sin(wp.x*.013+wp.z*.011)*2.));float sw=(.35+.65*sin(uT*1.6+wp.x*.35+wp.z*.27)+.3*sin(uT*.6+dot(wp.xz,wd_)*.08)+gb*1.4)*hh*hh;wp.xz+=uW*sw;vec4 mvPosition=viewMatrix*wp;gl_Position=projectionMatrix*mvPosition;vRW=wp.xz;vRH=hh;vRY=wp.y;vGust=gb*min(1.,length(uW)*2.5);",
+        "vec2 cc_=(modelMatrix*instanceMatrix*vec4(normal.x,0.,normal.z,1.)).xz;float lf_=smoothstep(120.,210.,distance(cc_,cameraPosition.xz));transformed=mix(transformed,vec3(normal.x,0.,normal.z),reedNear(cc_));transformed.xz=normal.xz+(transformed.xz-normal.xz)*(normal.y<3.5?1.+.6*lf_:1.-lf_);" + // 遠くでは4枚を広げ、残りを畳む
+          "vec4 wp=modelMatrix*instanceMatrix*vec4(transformed,1.);wp.y+=fitY((modelMatrix*instanceMatrix*vec4(0.,0.,0.,1.)).xz);float hh=clamp(transformed.y/4.2,0.,1.);vec2 wd_=normalize(uW+1e-4);float gb=smoothstep(.45,1.,sin(dot(wp.xz,wd_)*.045-uT*1.25+sin(wp.x*.013+wp.z*.011)*2.));float sw=(.35+.65*sin(uT*1.6+wp.x*.35+wp.z*.27)+.3*sin(uT*.6+dot(wp.xz,wd_)*.08)+gb*1.4)*hh*hh;wp.xz+=uW*sw;vec4 mvPosition=viewMatrix*wp;gl_Position=projectionMatrix*mvPosition;vRW=wp.xz;vRH=hh;vRY=wp.y;vGust=gb*min(1.,length(uW)*2.5);",
       );
     // 刈り取り後のヨシ原・焼け跡：刈り残し（焼け残り）の立ったヨシの群れ、株の高さのむら、まばらな所と水の見える すき間
     sh.fragmentShader = sh.fragmentShader
-      .replace("#include <common>", "#include <common>\nuniform float uT;" + FISH_SHAKE + "uniform float uCutT;uniform float uBurnOn;uniform vec4 uBurn[8];uniform float uGold;uniform vec3 uSunD;uniform sampler2D tAlt;uniform float uNt;uniform vec3 uHaze;varying vec2 vRW;varying float vRH;varying float vRY;varying float vGust;float rh_(vec2 p){return fract(sin(dot(p,vec2(12.9898,78.233)))*43758.5);}float rn_(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(rh_(i),rh_(i+vec2(1,0)),f.x),mix(rh_(i+vec2(0,1)),rh_(i+1.),f.x),f.y);}")
+      .replace("#include <common>", "#include <common>\nuniform float uT;" + LITE_GLSL + FISH_SHAKE + "uniform float uCutT;uniform float uBurnOn;uniform vec4 uBurn[8];uniform float uGold;uniform vec3 uSunD;uniform sampler2D tAlt;uniform float uNt;uniform vec3 uHaze;varying vec2 vRW;varying float vRH;varying float vRY;varying float vGust;float rh_(vec2 p){return fract(sin(dot(p,vec2(12.9898,78.233)))*43758.5);}float rn_(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(rh_(i),rh_(i+vec2(1,0)),f.x),mix(rh_(i+vec2(0,1)),rh_(i+1.),f.x),f.y);}")
       .replace(
         "#include <map_fragment>",
         `// 板は幅が広く、角の点を動かすと株ごと揺れてしまうので、絵のほうを画素ごとに横へずらす（先ほど大きく）
-vec2 fu_=vMapUv;float fs_=0.;if(uFish.z>0.){fs_=fishShake(vRW,uT).x*vRH;fu_.x+=fs_*.16;}
+vec2 fu_=vMapUv;float fs_=0.;if(uFish.z>0.){fs_=fishShake(vRW,uT).x*vRH;fu_.x+=fs_*.04;}
 #define vMapUv fu_
 #include <map_fragment>
+{vec2 mu_=dFdx(vMapUv)*vec2(1024.,512.),mv_=dFdy(vMapUv)*vec2(1024.,512.);float ml_=max(0.,.5*log2(max(max(dot(mu_,mu_),dot(mv_,mv_)),1e-4)));
+// 遠くで絵がならされると、透明な所の黒が縁に混じって暗くなる。その分を割り戻す。茎がやせて消えないよう、濃さも補う
+diffuseColor.rgb/=mix(1.,max(diffuseColor.a,.34),min(ml_,1.)*.82);diffuseColor.a*=1.+.22*ml_;}
 diffuseColor.rgb*=1.+fs_*.45; // 震える茎に光がちらつく
+{vec3 lv_=normalize(vec3(cameraPosition.x-vRW.x,0.,cameraPosition.z-vRW.y));diffuseColor.rgb*=lite(normalize(lv_*.6+vec3(0.,.25+.75*vRH,0.)),.45)*1.26;} // 立った茎は横からの光も受け、穂先ほど空の光を受ける
 float pn=rn_(vRW*.03)*.65+rn_(vRW*.11)*.35,bm=0.,emb=0.;
 if(uBurnOn>0.)for(int i=0;i<8;i++){vec4 b=uBurn[i];if(b.z<=0.)continue;float d=length(vRW-b.xy)+(pn-.5)*7.;bm=max(bm,smoothstep(b.z+1.5,b.z-1.5,d));emb=max(emb,exp(-pow((d-b.z)/2.2,2.))*b.w);}
 float keep=uBurnOn>0.?1.-bm:(uCutT>0.?smoothstep(uCutT-.04,uCutT+.04,pn):1.);
 bool alt=uBurnOn>0.||uCutT>0.;
 if(alt&&keep>.5){vec4 tA=texture2D(tAlt,vMapUv);diffuseColor=vec4(diffuse*tA.rgb,opacity*tA.a);}
-// 板の形を隠す：茎の列ごとに背丈をばらつかせ（上の縁を不揃いに）、板の左右の端ほど低くまばらにして、株の丸い形にする
-if(!alt||keep>.5){float cl=rh_(vec2(floor(vMapUv.x*40.),floor(vRW.x*.13+vRW.y*.17))),sd=smoothstep(0.,.45,min(vMapUv.x,1.-vMapUv.x));
- diffuseColor.a*=step(vRH,(.7+.3*cl)*(.74+.26*sd));
- diffuseColor.a*=step(cl*.7,sd*1.6+.1); // 板の端は少しだけまばらに（強いと、株ごとに丸く刈り込んだ玉に見えた）
+float tu_=fract(vMapUv.x*4.); // 株の中の横の位置
+if(!alt||keep>.5){diffuseColor.a*=step(.05*rh_(vec2(floor(vMapUv.x*220.),floor(dot(vRW,vec2(.7,.9))))),vRH); // 水ぎわの縁を、茎ごとに不ぞいに
  // 穂が光をとらえる：朝日・夕日を背にしたヨシ原の上の方（穂）が、金色に透けて光る。風の帯の所は少し明るい
  vec3 vd=normalize(vec3(vRW.x,vRY,vRW.y)-cameraPosition);vec3 sd_=normalize(uSunD);
  float bl=pow(max(dot(vd,sd_),0.),4.)*smoothstep(.5,.02,sd_.y)*smoothstep(-.06,.04,sd_.y),top=smoothstep(.5,.95,vRH);
  diffuseColor.rgb+=vec3(1.,.72,.36)*bl*top*uGold*.85+vec3(1.,.92,.75)*top*uGold*.07*smoothstep(0.,.3,sd_.y);
- diffuseColor.rgb*=(1.+vGust*.16*top)*(.9+.2*pn); // 群落の中の、株の古さや密さによる淡い濃淡
+ diffuseColor.rgb*=(1.+vGust*.18*top)*(.7+.56*pn)*mix(vec3(.6,.64,.66),vec3(1.05,1.03,.98),smoothstep(.02,.75,vRH)); // 群落の中の、株の古さや密さによる淡い濃淡
 }
-else{float col=rh_(floor(vRW*2.3)+floor(vMapUv.x*36.));
+else{float col=rh_(floor(vRW*2.3)+floor(vMapUv.x*144.));
   diffuseColor.a*=step(vRH,(.08+.16*col)*(.55+.9*pn));
   diffuseColor.a*=smoothstep(.3,.42,pn+col*.1);
   diffuseColor.rgb*=.8+.4*col;
   if(uBurnOn>0.)diffuseColor.rgb*=.32; // 焼け跡は黒く
   // 燃えている縁：焼け跡の株の根もとが赤く熾る
   diffuseColor.rgb+=vec3(1.,.38,.08)*emb*(.6+.4*sin(vRW.x*3.1+vRW.y*2.7))*1.4;}
-if(alt)diffuseColor.a*=step(rh_(vec2(floor(vMapUv.x*48.),floor(vRW.x*.2+vRW.y*.2))),smoothstep(0.,.3,min(vMapUv.x,1.-vMapUv.x))*1.25);`,
+if(alt)diffuseColor.a*=step(rh_(vec2(floor(vMapUv.x*192.),floor(vRW.x*.2+vRW.y*.2))),smoothstep(0.,.3,min(tu_,1.-tu_))*1.25);`,
       )
       // 夜：岸の山並みと同じく、遠いヨシ原ほど夜空の地平の色に沈める（真っ黒な角ばった塊が湖面に浮かないよう）
       .replace(
@@ -231,7 +274,7 @@ if(alt)diffuseColor.a*=step(rh_(vec2(floor(vMapUv.x*48.),floor(vRW.x*.2+vRW.y*.2
   return m;
 }
 const reedGeo = reedGeom();
-const reeds = new THREE.InstancedMesh(reedGeo, reedMat(), reedPts.length * QUALITY.reedPer);
+const reeds = new THREE.InstancedMesh(reedGeo, reedMat(true), reedPts.length * QUALITY.reedPer);
 {
   const m = new THREE.Matrix4(),
     R = rnd(9);
@@ -247,12 +290,17 @@ const reeds = new THREE.InstancedMesh(reedGeo, reedMat(), reedPts.length * QUALI
   const ns = reedPts.map(([x, y]) => around(x, y)),
     med = [...ns].sort((a, b) => a - b)[ns.length >> 1] || 1;
   let i = 0;
+  G.reedCells = new Map(); // 近くの形の株（43e-reed-near.js）が使う、まとまりの行列（作品の32単位の升ごと。x, z, 横の行列4つ, 高さの倍率）
   reedPts.forEach(([x, y], j) => {
     const e = Math.min(1, Math.max(0, (ns[j] / med - 0.2) / 0.7));
     for (let k = 0; k < QUALITY.reedPer; k++) {
       const s = (0.88 + R() * 0.3) * (0.85 + 0.3 * vnoise(x / 700, y / 700)) * (0.7 + 0.3 * e); // 背丈をそろえて、群落の帯に
       m.makeRotationY(R() * 3.14).premultiply(new THREE.Matrix4().makeScale(s, s * (0.92 + R() * 0.16) * (0.55 + 0.45 * e), s));
       m.setPosition(x * S + (R() - 0.5) * 16, 0, y * S + (R() - 0.5) * 16);
+      const q = m.elements,
+        ck = Math.floor(q[12] / 32) * 65536 + Math.floor(q[14] / 32);
+      if (!G.reedCells.has(ck)) G.reedCells.set(ck, []);
+      G.reedCells.get(ck).push([q[12], q[14], q[0], q[8], q[2], q[10], q[5]]);
       reeds.setMatrixAt(i++, m);
     }
   });
@@ -308,3 +356,14 @@ const innerReeds = new THREE.InstancedMesh(reedGeo, reedMat(), innerReedPts.leng
 scene.add(innerReeds);
 // 遠景の線画とヨシ帯の判定にも加える
 scene.add(reeds);
+reeds.userData.chunkSize = 1600; // ヨシ原の中で、遠い所だけ板を減らせるよう、細かい区画に分ける
+// 区画ごとに、板の数を選ぶ（近いほうの端が210より遠ければ4枚。reedMat の lf_ で、残りの板が畳み終わる距離）。映り込み（refl）ではどこも4枚
+G.reedLod = (refl) => {
+  for (const p of [reeds, innerReeds, ...(G.reedExtra || [])])
+    for (const c of p.children.length ? p.children : [p]) {
+      if (!c.boundingSphere) c.computeBoundingSphere();
+      const w = chunkCenter(c),
+        far = refl || Math.hypot(w.x - camera.position.x, w.z - camera.position.z) - c.boundingSphere.radius > 210;
+      c.geometry.setDrawRange(0, far ? 24 : Infinity); // 先の4枚（6頂点×4）だけ。形そのものは替えない（区画ごとに高さ合わせの値 aGdy を持つ）
+    }
+};

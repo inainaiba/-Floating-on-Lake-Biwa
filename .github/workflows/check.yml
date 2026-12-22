@@ -14,6 +14,7 @@ on:
       - "docs/index.html"
       - "docs/c-*"
       - "docs/d-*"
+      - "docs/r-*"
       - "src/lzma.js"
       - "tools/check.py"
       - "tools/audit.py"

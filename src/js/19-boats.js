@@ -119,15 +119,16 @@ class MinHeap {
     while (i > 0) {
       const p = (i - 1) >> 1;
       if (K[p] <= K[i]) break;
-      [K[p], K[i]] = [K[i], K[p]];
-      [V[p], V[i]] = [V[i], V[p]];
+      const k = K[p],
+        v = V[p];
+      (K[p] = K[i]), (V[p] = V[i]), (K[i] = k), (V[i] = v);
       i = p;
     }
   }
   pop() {
     const K = this.k,
       V = this.v,
-      top = [K[0], V[0]],
+      top = V[0],
       lk = K.pop(),
       lv = V.pop();
     if (K.length) {
@@ -141,14 +142,16 @@ class MinHeap {
         if (l < K.length && K[l] < K[m]) m = l;
         if (r < K.length && K[r] < K[m]) m = r;
         if (m === i) break;
-        [K[m], K[i]] = [K[i], K[m]];
-        [V[m], V[i]] = [V[i], V[m]];
+        const k = K[m],
+          v = V[m];
+        (K[m] = K[i]), (V[m] = V[i]), (K[i] = k), (V[i] = v);
         i = m;
       }
     }
     return top;
   }
 }
+const ASTAR_D = [1, 0, -1, 0, 0, 1, 0, -1, 1, 1, 1, -1, -1, 1, -1, -1]; // 隣の8つの升
 function astar(a, b) {
   const id = (i, j) => j * GW + i,
     ok = (i, j) => i >= 0 && j >= 0 && i < GW && j < GH && depthG[id(i, j)] > 2.5;
@@ -170,29 +173,23 @@ function astar(a, b) {
   open.push(0, id(s0, s1));
   G[id(s0, s1)] = 0;
   while (open.size) {
-    const [f, k0] = open.pop(),
+    const f = open.k[0],
+      k0 = open.pop(),
       i = k0 % GW,
       j = (k0 / GW) | 0;
     if (f - Math.hypot(i - g0, j - g1) > G[k0] + 1e-6) continue; // すでに短い道が見つかっている古い候補
     if (i === g0 && j === g1) break;
-    for (const [di, dj] of [
-      [1, 0],
-      [-1, 0],
-      [0, 1],
-      [0, -1],
-      [1, 1],
-      [1, -1],
-      [-1, 1],
-      [-1, -1],
-    ]) {
-      const ni = i + di,
-        nj = j + dj;
-      if (!ok(ni, nj)) continue;
-      const c = G[id(i, j)] + Math.hypot(di, dj) * (1 + 3 / (depthG[id(ni, nj)] + 1));
-      if (c < G[id(ni, nj)]) {
-        G[id(ni, nj)] = c;
-        from[id(ni, nj)] = id(i, j);
-        open.push(c + Math.hypot(ni - g0, nj - g1), id(ni, nj));
+    for (let n = 0; n < 8; n++) {
+      const ni = i + ASTAR_D[n * 2],
+        nj = j + ASTAR_D[n * 2 + 1];
+      if (ni < 0 || nj < 0 || ni >= GW || nj >= GH) continue;
+      const k = nj * GW + ni;
+      if (!(depthG[k] > 2.5)) continue;
+      const c = G[k0] + (n < 4 ? 1 : Math.SQRT2) * (1 + 3 / (depthG[k] + 1));
+      if (c < G[k]) {
+        G[k] = c;
+        from[k] = k0;
+        open.push(c + Math.hypot(ni - g0, nj - g1), k);
       }
     }
   }
@@ -660,6 +657,7 @@ snowMesh.frustumCulled = false;
 scene.add(snowMesh);
 function updatePrecip(wxNow, W, dt, t) {
   const cx = camera.position.x,
+    cy = camera.position.y,
     cz = camera.position.z;
   // 時雨：晩秋、日が差したまま細い雨が斜めに光る
   const sg = G.shigure || 0,
@@ -685,9 +683,11 @@ function updatePrecip(wxNow, W, dt, t) {
       p[o] = x;
       p[o + 1] = y;
       p[o + 2] = z;
-      p[o + 3] = x - sx;
-      p[o + 4] = y - 1.6;
-      p[o + 5] = z - sz;
+      // カメラに近い粒ほど短く：目の前の粒が、画面を縦に切る長い線にならないように（見かけの長さは、どの距離でも約4度まで）
+      const l = Math.min(1, Math.max(0.05, (Math.hypot(x - cx, y - cy, z - cz) - 1.5) / 24));
+      p[o + 3] = x - sx * l;
+      p[o + 4] = y - 1.6 * l;
+      p[o + 5] = z - sz * l;
     }
     precipGeo.attributes.position.needsUpdate = true;
   }

@@ -212,7 +212,10 @@ const SHIRAISHI = ll(136.12404, 35.29351),
   ZEZE = shoreSnapLater(135.8932, 34.9937),
   NAGISA = shoreSnapLater(135.958, 35.114),
   HAYAZAKI = ll(136.2095, 35.417),
-  KARAHASHI = ll(135.90618, 34.97309);
+  KARAHASHI = ll(135.90618, 34.97309),
+  KATSURA = [ll(136.0405, 35.4312), ll(136.0445, 35.4252)]; // 桂浜（今津の北、貫川の口のあたり）：岸の北の端と南の端。彼岸花（43x-higanbana.js）
+// 桂浜の岸の沖か：実際の岸は松の浜で、ヨシ原ではない（16-terrain-4-reeds.js が、ここだけヨシを空ける）
+const katsuraShore = (x, y) => LOOK.show.higanbana && y > KATSURA[0][1] && y < KATSURA[1][1] && Math.abs(x - KATSURA[0][0]) < 1200;
 // 岸の点は、湖岸の線（07-depth.js）ができてから決める
 function shoreSnapLater(lon, lat) {
   const o = { ll: ll(lon, lat), p: null };

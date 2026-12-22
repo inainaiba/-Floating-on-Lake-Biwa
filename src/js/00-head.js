@@ -36,6 +36,17 @@ if (window.__floating) {
     return orig.call(this, a, b);
   };
 }
+// three.js は物を作るたびに名札（uuid）に Math.random を使う。読み込みの間の乱数（00-head.js）をずらして
+// 後の部品の配置（木など）が変わらないよう、後から足した物は noRnd の中で（本当の乱数で）作る
+const noRnd = (fn) => {
+  const r = Math.random;
+  Math.random = TRUE_RANDOM;
+  try {
+    return fn();
+  } finally {
+    Math.random = r;
+  }
+};
 // 点を丸く柔らかく描くための小さな画像（蛍・花びら・落ち葉など）
 G.dotTex = (() => {
   const c = document.createElement("canvas");
@@ -91,11 +102,67 @@ function NEAR_TREE_MAT() {
   return new THREE.MeshLambertMaterial({ vertexColors: true, map: LEAFTX });
 }
 
-// シェーダーで共有する雑音の関数（空・水で使う）：nzH 乱数、nzN なめらかな雑音、nzF4/nzF5 重ね合わせ（4段・5段）
-const GLSL_NOISE = `float nzH(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5);}
-float nzN(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(nzH(i),nzH(i+vec2(1,0)),f.x),mix(nzH(i+vec2(0,1)),nzH(i+1.),f.x),f.y);}
-float nzF4(vec2 p){float s=0.,a=.5;for(int i=0;i<4;i++){s+=a*nzN(p);p*=2.03;a*=.5;}return s;}
-float nzF5(vec2 p){float s=0.,a=.5;for(int i=0;i<5;i++){s+=a*nzN(p);p*=2.03;a*=.5;}return s;}`;
+// シェーダーで共有する雑音の関数（空・水・山で使う）：nzH 乱数、nzN なめらかな雑音、nzF4/nzF5 重ね合わせ（4段・5段）。
+// どれも、起動のときに作る小さな絵を読むだけ（格子の四隅の乱数を毎回 sin で計算すると、空の描画の4割がこれだった）。使う材質の uniforms に NZ_U を入れること
+//  ・tNz（256×256。256ごとに繰り返す）：格子の四隅の乱数を、1点の RGBA にまとめた表。間のつなぎは計算するので、なめらかな所に段が出ない
+//  ・tNf（512×512）：重ね合わせの2段目から先をまとめて足した絵（赤＝5段目まで、緑＝4段目まで）。1段目は nzN で、2回の読み取りで済む
+const NZ_U = (() => {
+  const n = 256,
+    m = 512,
+    h = new Uint8Array(n * n),
+    d = new Uint8Array(n * n * 4),
+    F = new Uint8Array(m * m * 2);
+  for (let y = 0; y < n; y++)
+    for (let x = 0; x < n; x++) {
+      const v = Math.sin(x * 127.1 + y * 311.7) * 43758.5;
+      h[y * n + x] = Math.floor((v - Math.floor(v)) * 256);
+    }
+  for (let y = 0, k = 0; y < n; y++)
+    for (let x = 0; x < n; x++) {
+      const x1 = (x + 1) % n,
+        y1 = ((y + 1) % n) * n;
+      d[k++] = h[y * n + x];
+      d[k++] = h[y * n + x1];
+      d[k++] = h[y1 + x];
+      d[k++] = h[y1 + x1];
+    }
+  // 2段目は1枚に32升。段ごとに升を半分・強さを半分に。表の違う所を使い、段どうしが重なって見えないように
+  const sum = new Float32Array(m * m);
+  for (let k = 0, c = 32, amp = 0.5; k < 4; k++, c *= 2, amp /= 2) {
+    const px = m / c,
+      o = 37 * (k + 1),
+      w = [...Array(px)].map((_, i) => ((i + 0.5) / px) ** 2 * (3 - (2 * (i + 0.5)) / px));
+    for (let j = 0; j < c; j++)
+      for (let i = 0; i < c; i++) {
+        const a = (j + o) * n + o,
+          b = (((j + 1) % c) + o) * n + o,
+          i1 = (i + 1) % c,
+          A = h[(a + i) % (n * n)] * amp,
+          B = h[(a + i1) % (n * n)] * amp - A,
+          C = h[(b + i) % (n * n)] * amp,
+          D = h[(b + i1) % (n * n)] * amp - C;
+        for (let y = 0; y < px; y++) {
+          const p = A + (C - A) * w[y],
+            q = B + (D - B) * w[y];
+          for (let x = 0, t = (j * px + y) * m + i * px; x < px; x++) sum[t + x] += p + q * w[x];
+        }
+      }
+    if (k > 1) for (let i = 0, g = k > 2 ? 1 / 0.9375 : 1 / 0.875; i < m * m; i++) F[i * 2 + 3 - k] = sum[i] * g + 0.5;
+  }
+  const tex = (a, s, f, l) => {
+    const t = new THREE.DataTexture(a, s, s, f);
+    t.wrapS = t.wrapT = THREE.RepeatWrapping;
+    t.minFilter = t.magFilter = l;
+    t.needsUpdate = true;
+    return { value: t };
+  };
+  return { tNz: tex(d, n, THREE.RGBAFormat, THREE.NearestFilter), tNf: tex(F, m, THREE.RGFormat, THREE.LinearFilter) };
+})();
+const GLSL_NOISE = `uniform sampler2D tNz,tNf;
+float nzH(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5);}
+float nzN(vec2 p){vec2 i=floor(p),f=p-i;f*=f*(3.-2.*f);vec4 t=textureLod(tNz,(i+.5)*.00390625,0.);t.xy=mix(t.xz,t.yw,f.x);return mix(t.x,t.y,f.y);}
+float nzF4(vec2 p){return .5*nzN(p)+.4375*textureLod(tNf,p*.0634375,0.).g;}
+float nzF5(vec2 p){return .5*nzN(p)+.46875*textureLod(tNf,p*.0634375,0.).r;}`;
 
 // 動かない部品の束ね：グループの中の普通のメッシュを、同じ材質ごとに1つのメッシュへまとめる。
 // 見た目は変えずに描画の回数を減らす（沖島の家並み・水上建築のように細かい部品の多いもの）。
@@ -164,30 +231,41 @@ function mergeStatic(root) {
 // 画面に入っている所だけ描くための区画（実寸6km四方）。湖全体に散らばる景物（家・森・ヨシ・石など）を区画ごとの
 // 子に分けると、three.js が画面の外の区画を描かなくなる。映り込みでは遠い区画も省く（52-frame-render.js）
 const CHUNK = 6000;
-const chunkOf = (x, y) => Math.floor(x / CHUNK) * 4096 + Math.floor(y / CHUNK);
+const chunkOf = (x, y, size = CHUNK) => Math.floor(x / size) * 4096 + Math.floor(y / size);
 G.chunks = [];
-// ふだん動かない物の位置（行列）の計算を、動かされたときと、親が動いたとき（force）だけにする。
-// three.js は毎コマすべての物の位置を計算し直すので、区画の数（千数百）だけ無駄になっていた。子も動かない物にだけ使う
-function lazyMatrix(o) {
-  const up = o.updateMatrixWorld,
-    k = new Float64Array(10).fill(NaN);
-  o.updateMatrixWorld = function (force) {
-    const p = this.position,
-      q = this.quaternion,
-      s = this.scale;
-    if (!force && !this.matrixWorldNeedsUpdate && k[0] === p.x && k[1] === p.y && k[2] === p.z && k[3] === q.x && k[4] === q.y && k[5] === q.z && k[6] === q.w && k[7] === s.x && k[8] === s.y && k[9] === s.z) return;
-    k[0] = p.x;
-    k[1] = p.y;
-    k[2] = p.z;
-    k[3] = q.x;
-    k[4] = q.y;
-    k[5] = q.z;
-    k[6] = q.w;
-    k[7] = s.x;
-    k[8] = s.y;
-    k[9] = s.z;
-    up.call(this, true);
-  };
+// 物の位置（行列）の計算（1コマに1回。52-frame-render.js の先頭で呼ぶ）。three.js の updateMatrixWorld は、動かない物も含めて
+// 毎コマすべて（約3,500個）の行列を作り直すので、置き場所の値が前と変わった物と、その子だけを計算する。
+// 隠れている物（と、その子）は見ずに飛ばし、次に見えたときに計算する（_lz）
+const OBJ_UP = THREE.Object3D.prototype.updateMatrixWorld;
+function updTree(o, force) {
+  if (!o.visible) {
+    o._lz = true;
+    return;
+  }
+  if (o._lz) {
+    o._lz = false;
+    force = true;
+  }
+  if (o.updateMatrixWorld !== OBJ_UP) return o.updateMatrixWorld(force); // 自前の決まりを持つ物（カメラなど）
+  if (o.matrixAutoUpdate) {
+    const p = o.position,
+      q = o.quaternion,
+      s = o.scale,
+      k = o._k || (o._k = new Float64Array(10).fill(NaN)); // 前に計算したときの置き場所・向き・大きさ
+    if (k[0] !== p.x || k[1] !== p.y || k[2] !== p.z || k[3] !== q.x || k[4] !== q.y || k[5] !== q.z || k[6] !== q.w || k[7] !== s.x || k[8] !== s.y || k[9] !== s.z) {
+      (k[0] = p.x), (k[1] = p.y), (k[2] = p.z), (k[3] = q.x), (k[4] = q.y), (k[5] = q.z), (k[6] = q.w), (k[7] = s.x), (k[8] = s.y), (k[9] = s.z);
+      o.matrix.compose(p, q, s);
+      force = true;
+    }
+  }
+  if (force || o.matrixWorldNeedsUpdate) {
+    if (o.parent) o.matrixWorld.multiplyMatrices(o.parent.matrixWorld, o.matrix);
+    else o.matrixWorld.copy(o.matrix);
+    o.matrixWorldNeedsUpdate = false;
+    force = true;
+  }
+  const c = o.children;
+  for (let i = 0; i < c.length; i++) updTree(c[i], force);
 }
 // 動かない InstancedMesh を区画ごとの子に分ける。元の物は親として残し（見え隠れ・位置・材質の切り替えはそのまま効く）、
 // 自分では何も描かない。実行中に1本ずつ位置や色を変える物（userData.noChunk）には使わない
@@ -199,7 +277,7 @@ function chunkify(mesh) {
     mesh.getMatrixAt(i, M);
     // 大きさ0で隠した物（その形を使わない家など）は、区画に入れない。描かなくても頂点の計算はかかるため（見た目は同じ）
     if (Math.abs(M.determinant()) < 1e-12) continue;
-    const k = chunkOf(M.elements[12] / S + mesh.position.x / S, M.elements[14] / S + mesh.position.z / S);
+    const k = chunkOf(M.elements[12] / S + mesh.position.x / S, M.elements[14] / S + mesh.position.z / S, mesh.userData.chunkSize); // 区画の大きさを変えたい物は chunkSize（実寸m）
     if (!groups.has(k)) groups.set(k, []);
     groups.get(k).push(i);
   }
@@ -246,7 +324,6 @@ function chunkify(mesh) {
   // 親の置き場所・色の表は、子に写し終えたので手放す（同じ表を二重に持つと、湖全体で十数MBになる）
   mesh.instanceMatrix = new THREE.InstancedBufferAttribute(new Float32Array(16), 16);
   if (mesh.instanceColor) mesh.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(3), 3);
-  lazyMatrix(mesh);
 }
 // 区画の中心（世界の座標）。区画は動かないので、毎コマ計算し直さずに覚えておく（親が動かされたときだけ計算し直す）。
 // 遠近の入れ替え（53-frame.js）と、映り込みで遠い区画を省く判定（52-frame-render.js）で使う

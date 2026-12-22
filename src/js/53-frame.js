@@ -58,7 +58,7 @@ function frameStep(now) {
   fpsN++;
   fpsT += Math.min(0.25, gap / 1000);
   if (fpsT > (G.resUp ? 3 : 1.5) && (!G.prof || G.perfMode)) {
-    // 描画が重いときは解像度を下げる。解像度を変えると描く画面を作り直すので一瞬止まる。何度も上げ下げしないよう、
+    // 描画が重いときは解像度を下げる（描く範囲を変えるだけで、何も作り直さない。33-resize.js の setRes）。何度も上げ下げしないよう、
     //   下げるのは「目標の7割に届かない」が2回続いたとき（半分に届かないときはすぐ）、上げるのは「目標の95%を超える」が2回続いたときだけ。
     //   目標は描く速さ（書き換えの速さ ÷ 飛ばす数。60〜72コマ）。確認用 ?debug のときは、撮影の条件をそろえるため変えない（?debug&perf は除く）
     const f = fpsN / fpsT,
@@ -69,7 +69,7 @@ function frameStep(now) {
     else if (f > goal * 0.95 && PACE.high) (resScale = Math.min(QUALITY.resMax, resScale + 0.05)), (G.resUp = 1), (PACE.high = 0), (PACE.low = 0);
     else if (f > goal * 0.95) (PACE.high = 1), (PACE.low = 0);
     else (PACE.low = 0), (PACE.high = 0);
-    if (old !== resScale) resize();
+    if (old !== resScale) setRes(resScale / QUALITY.canvas);
     fpsN = 0;
     fpsT = 0;
   }
@@ -134,92 +134,7 @@ function frameStep(now) {
   updateCamera(dt, t, hx, hz);
   if (G.nearPatch) G.nearPatch.update(camera.position.x / S, camera.position.z / S); // カメラのまわりの細かい地形（16-terrain-2-mesh.js）
   const pN = performance.now();
-  // 木が縮んで消える距離（cardForest の far）より遠い森の区画は、はじめから描かない
-  {
-    const cp = camera.position;
-    for (const I of G.forest || []) {
-      const w = chunkCenter(I),
-        r = I.userData.far + I.boundingSphere.radius;
-      I.visible = (w.x - cp.x) ** 2 + (w.z - cp.z) ** 2 < r * r;
-    }
-    // 小さな物の区画（石・柵・生け垣・小物など）は、画面で約1.5点より小さくなる距離から先は描かない（見た目は変わらない）。
-    // 距離は、区画の中の物ひとつの大きさ（形の大きさ × 置いた大きさ）の約650倍。家のような大きな物は遠くまで描く
-    if (!G.lodC) {
-      G.lodC = [];
-      const M = new THREE.Matrix4(),
-        sc = new THREE.Vector3(),
-        q = new THREE.Quaternion(),
-        p = new THREE.Vector3();
-      for (const c of G.chunks) {
-        if ((G.forest || []).includes(c) || !c.isInstancedMesh || !c.count) continue;
-        if (!c.geometry.boundingSphere) c.geometry.computeBoundingSphere();
-        let m = 0;
-        const n = Math.min(c.count, 8);
-        for (let i = 0; i < n; i++) {
-          c.getMatrixAt(Math.floor((i * c.count) / n), M);
-          M.decompose(p, q, sc);
-          m = Math.max(m, sc.x, sc.y, sc.z);
-        }
-        const far = 650 * c.geometry.boundingSphere.radius * m;
-        if (far < 9000) G.lodC.push([c, far]), (c.userData.lodFar = far);
-        else if (c.userData.townNear || c.userData.townFar) G.lodC.push([c, Infinity]);
-      }
-    }
-    // 町の家：近い形の区画は境目（TOWN_SW の1.15倍）より先を、簡略形の区画は境目（0.85倍）より手前だけのときは描かない（21c-town-far.js）。
-    // 1つずつの家の切り替えは、描き方（シェーダー）の中で、このカメラの位置から
-    townU.uTCam.value.set(cp.x, cp.z);
-    for (const [c, far] of G.lodC) {
-      const w = chunkCenter(c),
-        R = c.boundingSphere.radius,
-        r = far + R,
-        d2 = (w.x - cp.x) ** 2 + (w.z - cp.z) ** 2,
-        u = c.userData;
-      c.visible = d2 < r * r && (!u.townNear || d2 < (TOWN_SW * 1.15 + R) ** 2) && (!u.townFar || TOWN_SW * 0.85 < R || d2 > (TOWN_SW * 0.85 - R) ** 2);
-    }
-    // 名所・水上建築・港などを組み立てている1つずつの部品にも、同じ決まりを使う（画面で約1.5点より小さくなる距離から先は描かない）。
-    // 湖の真ん中では、3kmより遠い部品の半分あまりがこの大きさで、描く回数だけを増やしていた。
-    //  ・細かい部品（まとまりの大きさの2割より小さい物：手すり・柱・飾りなど）は、その部品が約1.5点より小さくなったら
-    //  ・まとまりの主な形（屋根・壁など）は、まとまり全体が約1.5点より小さくなるまで描く（名所の姿が欠けないように）
-    //  ・光る物・透ける物（灯り・窓明かり・水しぶきなど）は、小さくても遠くから見えるので対象にしない
-    // 見え隠れ（visible）は季節や時刻の切り替えに使われているので触らず、描く層（layers）で切り替える
-    if (!G.lodP) {
-      G.lodP = [];
-      scene.updateMatrixWorld();
-      const box = new THREE.Box3(),
-        sph = new THREE.Sphere(),
-        groupR = new Map(),
-        rOf = (g) => {
-          if (!groupR.has(g)) groupR.set(g, g === scene ? Infinity : box.setFromObject(g).isEmpty() ? 0 : box.getBoundingSphere(sph).radius);
-          return groupR.get(g);
-        },
-        plain = (m) => (m.isMeshLambertMaterial || m.isMeshStandardMaterial) && !m.transparent && m.blending === THREE.NormalBlending && !(m.emissive && m.emissive.getHex()) && !m.emissiveMap;
-      scene.traverse((o) => {
-        if (!o.isMesh || o.isInstancedMesh || o.userData.chunkOf || !o.parent || o.children.length || ![].concat(o.material).every(plain)) return;
-        for (let p = o; p; p = p.parent) if (p === house || p.isInstancedMesh) return; // 放った建築と、区画に分けた物は対象外
-        const g = o.geometry;
-        if (!g.boundingSphere) g.computeBoundingSphere();
-        const e = o.matrixWorld.elements,
-          r = g.boundingSphere.radius * Math.max(Math.hypot(e[0], e[1], e[2]), Math.hypot(e[4], e[5], e[6]), Math.hypot(e[8], e[9], e[10]));
-        let R = rOf(o.parent);
-        if (!(R < 400)) R = r; // 親が湖じゅうの物を束ねているだけのとき（半径2km以上）は、その部品ひとつで考える
-        const far = 650 * (r < R * 0.2 ? r : Math.max(r, R));
-        if (far < 9000) G.lodP.push([o, far, r]);
-      });
-    }
-    for (const [o, far, rr] of G.lodP) {
-      const e = o.matrixWorld.elements,
-        u = o.userData;
-      if (!u.wc) (u.wc = new THREE.Vector3()), (u.wk = [NaN, 0, 0]);
-      if (u.wk[0] !== e[12] || u.wk[1] !== e[13] || u.wk[2] !== e[14]) {
-        u.wk[0] = e[12];
-        u.wk[1] = e[13];
-        u.wk[2] = e[14];
-        u.wc.copy(o.geometry.boundingSphere.center).applyMatrix4(o.matrixWorld);
-      }
-      const r = far + rr;
-      o.layers.mask = (u.wc.x - cp.x) ** 2 + (u.wc.z - cp.z) ** 2 < r * r ? 1 : 0;
-    }
-  }
+  updateFar(now);
   const pC = performance.now();
   const hid = hideEmpty(); // 数が0の部品は描かない（52-frame-render.js）
   if (!G.noRender) renderFrame(c, W, wxNow, day, sunAngle); // 確認用 ?debug&perf&norender：描かずに、処理だけの引っかかりを測る
@@ -271,6 +186,7 @@ if (Q.has("debug")) {
     if (reset) (SLOW.list.length = 0), (SLOW.n = 0), (SLOW.since = 0), (SLOW.gaps.length = 0);
     return r;
   };
+  window.__res = setRes; // 確認用：景色を描く細かさ（1＝画面と同じ）を変える
   window.__goal = (dx, dy) => (B.goal = [B.x + dx, B.y + dy]); // 確認用：いまの所から (dx, dy)（実寸m）へ向かわせる
   if (/[?&]perf/.test(location.search)) {
     G.noRender = /[?&]norender/.test(location.search);
@@ -350,46 +266,61 @@ if (G.wakeMesh) G.wakeMesh.userData.noChunk = true; // 航跡は毎フレーム�
   });
   for (const o of list) chunkify(o);
 }
-// 見た目の計算（シェーダー）の準備を、読み込み中の幕の後ろで済ませる。途中で初めて出てくる物（季節の景物・花火など）の分も
-// まとめて準備し、湖に出た直後や季節・天気が変わったときに一瞬止まらないようにする
+// 見た目の計算（シェーダー）の準備を、読み込み中の幕の後ろで済ませる。最初の景色に出る物の分だけをここで用意し、
+// いまは隠れている物（ほかの季節・時刻の景物・花火など。描き方の4分の1ほど）は、開いた後の手の空いた時間に用意する（LATE。下）。
+// 途中で初めて出てきたときに一瞬止まらないように
 //（映り込みは本描画と同じシェーダーで描く。水面より下は投影で切る → 52-frame-render.js）
-initBoatLights(); // 舟の灯りの光源（19-boats.js）：数を決めて先に置き、ここで描き方を用意しておく
-{
-  const hidden = [];
-  scene.traverse((o) => {
-    if (!o.visible) {
-      hidden.push(o);
-      o.visible = true;
+// 初めて画面に出た物の画像を、そのコマで送って一瞬止まるのを防ぐ
+const SENT = new Set();
+function sendTextures(root) {
+  const put = (t) => {
+    if (!t || !t.isTexture || t.isRenderTargetTexture || SENT.has(t)) return;
+    SENT.add(t);
+    try {
+      renderer.initTexture(t);
+    } catch (e) {}
+  };
+  root.traverse((o) => {
+    for (const m of [].concat(o.material || [])) {
+      for (const k in m) if (m[k] && m[k].isTexture) put(m[k]);
+      if (m.uniforms) for (const k in m.uniforms) put(m.uniforms[k] && m.uniforms[k].value);
     }
   });
+}
+initBoatLights(); // 舟の灯りの光源（19-boats.js）：数を決めて先に置き、ここで描き方を用意しておく
+initPost();
+{
+  const hidden = [],
+    skip = () => {}; // 隠れている物は、下の compileAsync の traverse から外す
+  (function walk(o) {
+    if (o.visible) return o.children.forEach(walk);
+    hidden.push(o);
+    o.traverse = skip;
+  })(scene);
   const rt = new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType });
   // compileAsync：GPU が並行してシェーダーを用意できるときは、それを待つ間も画面が止まらない（読み込み中の線が動く）
   try {
+    const tm = renderer.toneMapping,
+      ps = [];
     renderer.setRenderTarget(rt);
-    await renderer.compileAsync(scene, camera);
+    ps.push(renderer.compileAsync(scene, camera), renderer.compileAsync(...LAND_PIC.prep), renderer.compileAsync(G.blS, G.gc), renderer.compileAsync(G.bl2S, G.gc));
+    if (G.skyCu) ps.push(renderer.compileAsync(G.skyCu.scene, G.gc));
+    renderer.setRenderTarget(null);
+    renderer.toneMapping = THREE.NoToneMapping; // 仕上げは画面へ、色の調整なしで描く
+    ps.push(renderer.compileAsync(G.gs, G.gc));
+    renderer.toneMapping = tm;
+    await Promise.all(ps);
   } catch (e) {
     console.warn(e);
   }
   renderer.setRenderTarget(null);
   rt.dispose();
-  // 画像（テクスチャ）も、ここでまとめて GPU へ送っておく（初めて画面に出た物の画像を、そのコマで送って一瞬止まるのを防ぐ）
-  {
-    const seen = new Set(),
-      put = (t) => {
-        if (!t || !t.isTexture || t.isRenderTargetTexture || seen.has(t)) return;
-        seen.add(t);
-        try {
-          renderer.initTexture(t);
-        } catch (e) {}
-      };
-    scene.traverse((o) => {
-      for (const m of [].concat(o.material || [])) {
-        for (const k in m) if (m[k] && m[k].isTexture) put(m[k]);
-        if (m.uniforms) for (const k in m.uniforms) put(m.uniforms[k] && m.uniforms[k].value);
-      }
-    });
+  sendTextures(scene); // 画像（テクスチャ）も、ここでまとめて GPU へ送っておく
+  for (const o of hidden) delete o.traverse;
+  for (let i = hidden.length; i > 0; i -= 40) {
+    const l = hidden.slice(Math.max(0, i - 40), i);
+    LATE.unshift(() => l);
   }
-  for (const o of hidden) o.visible = false;
 }
 Math.random = TRUE_RANDOM; // 組み立てが終わったら、乱数を元に戻す（00-head.js）
 if (!G.tFix && !/[?&]debug/.test(location.search)) resumeLake(); // 画質を変えて読み込み直したときは、元の所から（31-ui.js）
@@ -411,9 +342,7 @@ requestAnimationFrame(() => (document.getElementById("veil").style.opacity = 0))
         renderer.setRenderTarget(rt);
         for (const o of objs) {
           ps.push(renderer.compileAsync(o, camera, scene));
-          o.traverse((q) => {
-            for (const m of [].concat(q.material || [])) for (const k in m) if (m[k] && m[k].isTexture) renderer.initTexture(m[k]);
-          });
+          sendTextures(o);
         }
         renderer.setRenderTarget(null);
         await Promise.all(ps);

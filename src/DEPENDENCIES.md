@@ -5,7 +5,7 @@
 部品は番号順に1つのモジュールとしてつながる。後ろの部品で作る名前は、前の部品の「読み込み時に動く処理」からは使えない（関数の中や毎フレームの処理からは使える）。
 
 ## 00-head.js
-- 作る：`CHUNK`、`FRAME_HOOKS`、`G`、`GLSL_NOISE`、`LATE`、`LEAFTX`、`NEAR_TREE_MAT`、`PLACE_LOG`、`TRUE_RANDOM`、`chunkCenter`、`chunkOf`、`chunkify`、`lazyMatrix`、`mergeStatic`、`mkLeaf`、`onFrame`、`placeLog`、`uploadTo`
+- 作る：`CHUNK`、`FRAME_HOOKS`、`G`、`GLSL_NOISE`、`LATE`、`LEAFTX`、`NEAR_TREE_MAT`、`NZ_U`、`OBJ_UP`、`PLACE_LOG`、`TRUE_RANDOM`、`chunkCenter`、`chunkOf`、`chunkify`、`mergeStatic`、`mkLeaf`、`noRnd`、`onFrame`、`placeLog`、`updTree`、`uploadTo`
 - 使う：
   - 01-settings.js（後ろの部品・要注意）：`S`
   - 20-villages-layout.js（後ろの部品・関数なので可）：`cvTex`
@@ -26,7 +26,7 @@
 - 作る：`KX`、`KY`、`LAT0`、`LON0`、`ll`
 
 ## 03b-meisho-sites.js
-- 作る：`CANALS`、`HACHIMAN`、`HAYAZAKI`、`HIT_PTS`、`KARAHASHI`、`MEISHO`、`NAGISA`、`OHASHI_EXT`、`OHASHI_HW`、`OWASHI`、`SENZEKI`、`SHIRAISHI`、`SOSUI`、`ZEZE`、`canalClear`、`karasakiAt`、`karasakiSpot`、`meisho2Clear`、`meishoClear`、`ohashiClear`、`ohashiLine`、`shoreSnapLater`
+- 作る：`CANALS`、`HACHIMAN`、`HAYAZAKI`、`HIT_PTS`、`KARAHASHI`、`KATSURA`、`MEISHO`、`NAGISA`、`OHASHI_EXT`、`OHASHI_HW`、`OWASHI`、`SENZEKI`、`SHIRAISHI`、`SOSUI`、`ZEZE`、`canalClear`、`karasakiAt`、`karasakiSpot`、`katsuraShore`、`meisho2Clear`、`meishoClear`、`ohashiClear`、`ohashiLine`、`shoreSnapLater`
 - 使う：
   - 01-settings.js：`LAKE`、`S`
   - 02-season.js：`LOOK`
@@ -54,7 +54,7 @@
   - 10-start.js（後ろの部品・関数なので可）：`rnd`、`rndFor`
 
 ## 07-depth.js
-- 作る：`CELL`、`DEPTH`、`GH`、`GW`、`SEG_CELL`、`depth`、`depthG`、`distShore`、`distShoreAll`、`segD2`、`segIdx`、`segs`、`shoreSnap`
+- 作る：`CELL`、`DEPTH`、`GH`、`GW`、`SEG_A`、`SEG_CELL`、`SEG_N`、`depth`、`depthG`、`distShore`、`distShoreAll`、`segH`、`segMin`、`segU0`、`segV0`、`segW`、`segs`、`shoreSnap`
 - 使う：
   - 00a-data.js：`DATA`
   - 05-lake.js：`outer`
@@ -91,7 +91,7 @@
   - 10-start.js：`st`
 
 ## 12-renderer.js
-- 作る：`HQ`、`MOBILE`、`MOBILE_`、`QQ`、`QUAL`、`QUALITY`、`QUALITY_TABLE`、`camera`、`renderer`、`resScale`、`scene`、`thinQ`
+- 作る：`HQ`、`MOBILE`、`MOBILE_`、`QQ`、`QUAL`、`QUALITY`、`QUALITY_TABLE`、`VIEW`、`camera`、`renderer`、`resScale`、`scene`、`thinQ`
 - 使う：
   - 01-settings.js：`CFG`、`Q`
 
@@ -100,6 +100,11 @@
 - 使う：
   - 00-head.js：`G`
   - 12-renderer.js：`QUALITY`、`scene`
+
+## 13b-lite.js
+- 作る：`LITE`、`LITE_GLSL`、`liteUp`
+- 使う：
+  - 13-sky-dome.js：`hemi`、`sun`
 
 ## 14-water.js
 - 作る：`BREATH_SPEED`、`NW`、`W_FS_COLOR`、`W_FS_FINISH`、`W_FS_FOAM`、`W_FS_HEAD`、`W_FS_HOUSE`、`W_FS_LIGHT`、`W_FS_MIRROR`、`W_FS_NORMAL`、`W_FS_REFLECT`、`depthTex`、`dtex`、`setWaves`、`trailBound`、`water`、`waterGeom`、`waterRipples`、`waterU`、`waveH`、`waveTop`、`waves`
@@ -128,22 +133,34 @@
   - 12-renderer.js：`QUALITY`
 
 ## 16-terrain-1-colors.js
-- 作る：`TERR_FS_AUTUMN`、`TERR_FS_BOSETSU`、`TERR_FS_FOREST`、`TERR_FS_HAZE`、`TERR_FS_NIGHT`、`TERR_FS_ROCK`、`TERR_FS_SEASON`、`TERR_FS_SHORE`、`TERR_FS_SLOPE`、`TERR_FS_WINTER`
+- 作る：`LAND_GLSL`、`LAND_U`、`TERR_FS_BOSETSU`、`TERR_FS_FOREST`、`TERR_FS_HAZE`、`TERR_FS_LIT`、`TERR_FS_NIGHT`、`TERR_FS_ROCK`、`TERR_FS_SEASON`、`TERR_FS_SHORE`、`TERR_FS_SLOPE`、`TERR_FS_WINTER`
+
+## 16-terrain-1b-relief.js
+- 作る：`RELIEF_LOAD`、`REL_AMP`、`REL_STEP`、`REL_UNI`、`bakeRelief`
+- 使う：
+  - 00-head.js：`noRnd`、`onFrame`
+  - 01-settings.js：`S`
+  - 10-start.js：`rnd`
+  - 12-renderer.js：`renderer`
+  - 16-terrain-0-ground.js：`DEM`、`DEM_D`
 
 ## 16-terrain-2-mesh.js
-- 作る：`FOREST_TINT`、`MIST_U`、`NEAR_U`、`SNOW`、`TERR_CELL`、`TERR_RF`、`landContours`、`terr`、`terrMat`
+- 作る：`FOREST_TINT`、`MIST_U`、`NEAR_U`、`SNOW`、`TERR_CELL`、`TERR_RF`、`terr`、`terrMat`
 - 使う：
-  - 00-head.js：`G`、`GLSL_NOISE`
+  - 00-head.js：`G`、`GLSL_NOISE`、`NZ_U`
   - 01-settings.js：`S`
   - 02-season.js：`SEASON`
   - 06-inner-lakes.js：`maxX`、`maxY`、`minX`、`minY`
   - 12-renderer.js：`QUALITY`、`scene`
-  - 16-terrain-0-ground.js：`NEAR`、`TH`、`TW`、`VEX`、`nearAt`、`nearBlk`、`tdx`、`tdy`、`terrColor`、`terrGeo`、`terrGrid`、`terrH`、`terrHD`、`tx0`、`ty0`
-  - 16-terrain-1-colors.js：`TERR_FS_BOSETSU`、`TERR_FS_NIGHT`
+  - 13b-lite.js：`LITE`
+  - 16-terrain-0-ground.js：`NEAR`、`TH`、`TW`、`VEX`、`nearAt`、`nearBlk`、`tdx`、`tdy`、`terrColor`、`terrGeo`、`terrGrid`、`terrHD`、`tx0`、`ty0`
+  - 16-terrain-1-colors.js：`LAND_GLSL`、`LAND_U`、`TERR_FS_BOSETSU`、`TERR_FS_LIT`、`TERR_FS_NIGHT`
+  - 16-terrain-1b-relief.js：`REL_UNI`
 
 ## 16-terrain-2b-fit.js
 - 作る：`FIT_GLSL`、`FIT_MATS`、`fitAll`、`fitGround`、`fitShader`、`gdy`、`meshM`、`meshY`
 - 使う：
+  - 00-head.js：`noRnd`
   - 01-settings.js：`S`
   - 06-inner-lakes.js：`inLake`
   - 12-renderer.js：`scene`
@@ -151,7 +168,6 @@
   - 16-terrain-2-mesh.js：`NEAR_U`
   - 16-terrain-3-isles.js（後ろの部品・関数なので可）：`isleH`
   - 20-villages-layout.js（後ろの部品・関数なので可）：`landY`
-  - 21-villages-walls-roofs.js（後ろの部品・要注意）：`noRnd`
 
 ## 16-terrain-3-isles.js
 - 作る：`ISLES`、`ISLE_DEM`、`ISLE_H`、`OKI`、`OKI_BOX`、`isleGrid`、`isleH`、`isleShape`、`okiZone`
@@ -165,31 +181,42 @@
   - 16-terrain-2-mesh.js：`terrMat`
 
 ## 16-terrain-4-reeds.js
-- 作る：`FISH_SHAKE`、`INNER_Y`、`REED_CUT`、`REED_MONTH`、`REED_SITES`、`REED_TEX`、`innerMat`、`innerReedPts`、`innerReeds`、`reedGeo`、`reedGeom`、`reedMat`、`reedPts`、`reedTex`、`reedU`、`reeds`
+- 作る：`FISH_SHAKE`、`INNER_Y`、`REED_CARDS`、`REED_CUT`、`REED_MONTH`、`REED_SITES`、`REED_SWAP`、`REED_TEX`、`innerMat`、`innerReedPts`、`innerReeds`、`reedGeo`、`reedGeom`、`reedMat`、`reedPts`、`reedTex`、`reedU`、`reeds`
 - 使う：
-  - 00-head.js：`G`
+  - 00-head.js：`G`、`chunkCenter`
   - 01-settings.js：`S`
+  - 03b-meisho-sites.js：`katsuraShore`
   - 05-lake.js：`inPoly`、`outer`
   - 06-inner-lakes.js：`INNER`、`inLake`、`innerChan`、`innerPolys`
   - 07-depth.js：`depth`
   - 10-start.js：`rnd`、`rndFor`
-  - 12-renderer.js：`QUALITY`、`scene`
+  - 12-renderer.js：`QUALITY`、`camera`、`scene`
+  - 13b-lite.js：`LITE`、`LITE_GLSL`
   - 14-water.js：`water`
   - 16-terrain-0-ground.js：`vnoise`
   - 16-terrain-2-mesh.js：`NEAR_U`
   - 16-terrain-2b-fit.js：`FIT_GLSL`、`FIT_MATS`
 
-## 17-trees.js
-- 作る：`TREE_TEX`、`cardForest`、`cardTreeGeom`、`cardTreeMat`、`paintTree`、`treeTex`
+## 17-trees-0-bake.js
+- 作る：`TREE_KIND`、`TREE_PX`、`TREE_U`、`TREE_VIEWS`、`bakeTrees`、`growTree`
 - 使う：
-  - 00-head.js：`G`、`chunkOf`、`lazyMatrix`、`placeLog`
+  - 00-head.js：`G`、`noRnd`
+  - 10-start.js：`rnd`
+  - 12-renderer.js：`QUAL`、`renderer`
+
+## 17-trees-1-cards.js
+- 作る：`TREE_FRAG`、`TREE_VARY`、`TREE_VERT`、`cardForest`、`cardTreeGeom`、`cardTreeMat`、`treeDepthMat`、`treeHue`
+- 使う：
+  - 00-head.js：`G`、`chunkOf`、`placeLog`
   - 01-settings.js：`S`
+  - 02-season.js：`glf`
   - 03b-meisho-sites.js：`meishoClear`
   - 06-inner-lakes.js：`inRiver`
-  - 10-start.js：`rnd`
-  - 12-renderer.js：`scene`
+  - 12-renderer.js：`QUALITY`、`scene`
+  - 13b-lite.js：`LITE`、`LITE_GLSL`
   - 16-terrain-2b-fit.js：`fitGround`、`gdy`
   - 16-terrain-4-reeds.js：`reedU`
+  - 17-trees-0-bake.js：`TREE_KIND`、`TREE_U`
 
 ## 18-buildings-0-common.js
 - 作る：`BUILDINGS`、`HOUSE_SEASON`、`MAT`、`WOODTX`、`bbox`、`box`、`gable`、`glassMats`、`glowBox`、`posts`、`ring`、`ringPts`、`rod`、`seasonal`
@@ -221,7 +248,7 @@
   - 20-villages-layout.js（後ろの部品・関数なので可）：`cvTex`
 
 ## 19-boats.js
-- 作る：`BOAT_LIGHTS`、`FISH`、`MinHeap`、`P`、`PN`、`PORT`、`PORT_LL`、`PORT_SITES`、`ROUTES`、`ROUTE_OFF`、`WAKE_M`、`WAKE_N`、`WP`、`W_SENSE`、`astar`、`boatFree`、`boatLights`、`boatMeshes`、`boatState`、`clearLine`、`fishPorts`、`flash`、`initBoatLights`、`makeBoat`、`nearestIn`、`nextFlash`、`pPos`、`portLamps`、`precipGeo`、`rainMesh`、`routePos`、`sPos`、`snowGeo`、`snowMesh`、`turnAt`、`updateBoats`、`updatePrecip`、`wake`、`wakeBob`、`wakeI`、`wakeP`
+- 作る：`ASTAR_D`、`BOAT_LIGHTS`、`FISH`、`MinHeap`、`P`、`PN`、`PORT`、`PORT_LL`、`PORT_SITES`、`ROUTES`、`ROUTE_OFF`、`WAKE_M`、`WAKE_N`、`WP`、`W_SENSE`、`astar`、`boatFree`、`boatLights`、`boatMeshes`、`boatState`、`clearLine`、`fishPorts`、`flash`、`initBoatLights`、`makeBoat`、`nearestIn`、`nextFlash`、`pPos`、`portLamps`、`precipGeo`、`rainMesh`、`routePos`、`sPos`、`snowGeo`、`snowMesh`、`turnAt`、`updateBoats`、`updatePrecip`、`wake`、`wakeBob`、`wakeI`、`wakeP`
 - 使う：
   - 00-head.js：`mergeStatic`、`placeLog`、`uploadTo`
   - 01-settings.js：`LAKE`、`S`
@@ -236,7 +263,7 @@
   - 20-villages-layout.js（後ろの部品・関数なので可）：`cvTex`
 
 ## 20-villages-layout.js
-- 作る：`LANDUSE`、`ROOF_COLS`、`TOWNS`、`VILLAGES`、`addHouse`、`bHash`、`breaks`、`cvTex`、`groundH`、`groundM`、`houseGrid`、`houseM`、`houseNear`、`houseOk`、`houses`、`isLand`、`landY`、`luIdx`、`luNearest`、`luPts`、`paddies`、`roads`、`roofG`、`roofGab`、`roofGeom`、`roofHip`、`roofM`、`roofShape`、`roofSnowU`、`roofTex`、`streets`、`terrainAt`、`wallG`、`wallM`、`wallTex`
+- 作る：`LANDUSE`、`LU_CELL`、`LU_L`、`LU_S`、`ROOF_COLS`、`TOWNS`、`VILLAGES`、`addHouse`、`bHash`、`breaks`、`cvTex`、`groundH`、`groundM`、`houseGrid`、`houseM`、`houseNear`、`houseOk`、`houses`、`isLand`、`landY`、`luH`、`luNearest`、`luPts`、`luU0`、`luV0`、`luW`、`paddies`、`roads`、`roofG`、`roofGab`、`roofGeom`、`roofHip`、`roofM`、`roofShape`、`roofSnowU`、`roofTex`、`streets`、`terrainAt`、`wallG`、`wallM`、`wallTex`
 - 使う：
   - 00-head.js：`G`、`placeLog`
   - 00a-data.js：`DATA`
@@ -255,9 +282,9 @@
   - 19-boats.js：`PORT`
 
 ## 21-villages-walls-roofs.js
-- 作る：`MODERN_ROOF`、`MODERN_WALL`、`TOWN_SW`、`ZERO_M`、`atlasMat`、`noRnd`、`plainHouse`、`roofMH`、`roofs`、`roofs2`、`skirt`、`townCut`、`townNear`、`townU`、`wallAt`、`wallAt2`、`wallGA`、`wallGB`、`wallM2`、`wallVar`、`walls`、`walls2`
+- 作る：`MODERN_ROOF`、`MODERN_WALL`、`TOWN_SW`、`ZERO_M`、`atlasMat`、`plainHouse`、`roofMH`、`roofs`、`roofs2`、`skirt`、`townCut`、`townNear`、`townU`、`wallAt`、`wallAt2`、`wallGA`、`wallGB`、`wallM2`、`wallVar`、`walls`、`walls2`
 - 使う：
-  - 00-head.js：`G`、`NEAR_TREE_MAT`、`TRUE_RANDOM`
+  - 00-head.js：`G`、`NEAR_TREE_MAT`、`noRnd`
   - 01-settings.js：`S`
   - 05-lake.js：`outer`
   - 06-inner-lakes.js：`inLake`
@@ -266,7 +293,7 @@
   - 12-renderer.js：`QUALITY`、`scene`
   - 16-terrain-0-ground.js：`VEX`
   - 16-terrain-2b-fit.js：`fitGround`、`gdy`、`meshY`
-  - 17-trees.js：`cardForest`
+  - 17-trees-1-cards.js：`cardForest`
   - 18-buildings-3-build.js：`inReeds`
   - 20-villages-layout.js：`ROOF_COLS`、`cvTex`、`houses`、`landY`、`roads`、`roofGab`、`roofHip`、`roofM`、`wallG`
   - 25-harbors.js（後ろの部品・関数なので可）：`lumpy`
@@ -287,22 +314,21 @@
 ## 21c-town-far.js
 - 作る：（なし）
 - 使う：
+  - 00-head.js：`noRnd`
   - 01-settings.js：`S`
   - 12-renderer.js：`scene`
   - 16-terrain-0-ground.js：`VEX`
   - 20-villages-layout.js：`houses`、`roofSnowU`
-  - 21-villages-walls-roofs.js：`noRnd`、`townCut`
+  - 21-villages-walls-roofs.js：`townCut`
 
 ## 22-village-lights-roads.js
 - 作る：`wGd`、`wUp`、`winGeo`、`winU`、`windows`、`wp`
 - 使う：
   - 01-settings.js：`S`
-  - 06-inner-lakes.js：`inLake`、`inRiver`
-  - 07-depth.js：`distShore`
   - 12-renderer.js：`scene`
   - 16-terrain-0-ground.js：`VEX`
   - 16-terrain-2b-fit.js：`fitGround`、`gdy`
-  - 20-villages-layout.js：`houses`、`landY`、`roads`、`streets`
+  - 20-villages-layout.js：`houses`
 
 ## 22b-town-glow.js
 - 作る：（なし）
@@ -326,9 +352,8 @@
   - 29-controls.js（後ろの部品・要注意）：`isFar`
 
 ## 23-paddies.js
-- 作る：`PADDY`、`ghI`、`paddyI`、`paddyM`、`paddySeason`、`paddyWet`
+- 作る：`PADDY`、`PADDY_TEX`、`ghI`、`paddyI`、`paddySeason`、`paddyWet`
 - 使う：
-  - 00-head.js：`GLSL_NOISE`
   - 01-settings.js：`S`
   - 02-season.js：`SEASON`
   - 10-start.js：`rnd`
@@ -336,6 +361,22 @@
   - 16-terrain-0-ground.js：`vnoise`
   - 16-terrain-2b-fit.js：`fitGround`
   - 20-villages-layout.js：`bHash`、`cvTex`、`landY`、`paddies`
+  - 23b-land-picture.js（後ろの部品・要注意）：`LAND_PIC`
+
+## 23b-land-picture.js
+- 作る：`LAND_PIC`
+- 使う：
+  - 00-head.js：`onFrame`
+  - 01-settings.js：`S`
+  - 06-inner-lakes.js：`inLake`、`inRiver`
+  - 07-depth.js：`distShore`
+  - 11-state.js：`camX`、`camZ`
+  - 12-renderer.js：`QUAL`、`renderer`
+  - 16-terrain-1-colors.js：`LAND_U`
+  - 20-villages-layout.js：`paddies`、`roads`、`streets`
+  - 23-paddies.js：`PADDY_TEX`、`paddyI`
+  - 29-controls.js（後ろの部品・要注意）：`dist`
+  - 31-ui.js（後ろの部品・要注意）：`hex`
 
 ## 24-shore-landmarks.js
 - 作る：`brk`、`railLine`、`shoreTrees`、`treeI`、`treeM`、`treeSeason`
@@ -350,7 +391,7 @@
   - 10-start.js：`rnd`
   - 12-renderer.js：`QUALITY`、`scene`
   - 16-terrain-0-ground.js：`VEX`
-  - 17-trees.js：`cardForest`
+  - 17-trees-1-cards.js：`cardForest`
   - 18-buildings-3-build.js：`inReeds`
   - 19-boats.js：`PORT_SITES`
   - 20-villages-layout.js：`ROOF_COLS`、`breaks`、`cvTex`、`groundM`、`houses`、`landY`、`roofHip`、`roofM`、`terrainAt`
@@ -389,7 +430,7 @@
   - 07-depth.js：`distShore`
   - 10-start.js：`rnd`、`rndFor`
   - 12-renderer.js：`MOBILE`、`QUALITY`
-  - 17-trees.js：`cardForest`
+  - 17-trees-1-cards.js：`cardForest`
   - 20-villages-layout.js：`houseNear`、`landY`、`luNearest`、`luPts`、`terrainAt`
 
 ## 26b-rivers.js
@@ -407,7 +448,7 @@
 - 作る：`SKY`、`SKY_C`、`SKY_C2`、`skyAt`
 
 ## 28-map.js
-- 作る：`FZ`、`contours`、`drawFar`、`far`、`fx`、`fzAt`
+- 作る：`FZ`、`drawFar`、`far`、`fx`、`fzAt`、`getMapLines`、`isoLines`、`mapLines`
 - 使う：
   - 00-head.js：`G`
   - 01-settings.js：`LAKE`、`S`
@@ -416,16 +457,15 @@
   - 06-inner-lakes.js：`RECLAIMED`、`RIVERS`、`innerChan`、`innerPolys`、`maxX`、`maxY`、`minX`、`minY`
   - 07-depth.js：`CELL`、`GH`、`GW`、`depthG`
   - 11-state.js：`B`、`VIS`
-  - 16-terrain-0-ground.js：`PK`
-  - 16-terrain-2-mesh.js：`landContours`
+  - 16-terrain-0-ground.js：`PK`、`TH`、`TW`、`tdx`、`tdy`、`terrH`、`tx0`、`ty0`
   - 16-terrain-4-reeds.js：`innerReedPts`、`reedPts`
   - 20-villages-layout.js：`houses`
 
 ## 29-controls.js
-- 作る：`FAR_AT`、`dist`、`distT`、`gl`、`isFar`、`joy`、`joyEnd`、`joyId`、`kIn`、`keys`、`knob`、`pinch0`、`pitch`、`ptrs`、`setFar`、`up`、`yaw`、`yawT`
+- 作る：`FAR_AT`、`SPIN`、`dist`、`distT`、`gl`、`isFar`、`joy`、`joyEnd`、`joyId`、`kIn`、`keys`、`knob`、`pinch0`、`pitch`、`ptrs`、`setFar`、`spinStart`、`turnView`、`up`、`yaw`、`yawT`
 - 使う：
   - 00-head.js：`G`
-  - 01-settings.js：`S`
+  - 01-settings.js：`RM`、`S`
   - 11-state.js：`B`、`STATE`、`steer`
   - 12-renderer.js：`camera`
   - 28-map.js：`FZ`、`far`、`fzAt`
@@ -502,12 +542,12 @@
   - 00-head.js：`G`
   - 12-renderer.js：`renderer`
   - 31-ui.js：`$`
-  - 33-resize.js（後ろの部品・関数なので可）：`resize`
+  - 33-resize.js（後ろの部品・関数なので可）：`resize`、`setRes`
 
 ## 33-resize.js
-- 作る：`resize`
+- 作る：`resize`、`setRes`
 - 使う：
-  - 12-renderer.js：`MOBILE`、`QUALITY`、`camera`、`renderer`、`resScale`
+  - 12-renderer.js：`MOBILE`、`QUALITY`、`VIEW`、`camera`、`renderer`、`resScale`、`scene`
   - 28-map.js：`far`
 
 ## 34-frame-state.js
@@ -531,7 +571,7 @@
   - 04-clock.js：`DAY`、`PH`
   - 07-depth.js：`depth`
   - 10-start.js：`rnd`
-  - 12-renderer.js：`QUALITY`、`camera`、`renderer`、`scene`
+  - 12-renderer.js：`QUALITY`、`VIEW`、`camera`、`scene`
   - 14-water.js：`waterU`
   - 29-controls.js：`isFar`、`yaw`
   - 30-audio.js：`SND`、`nburst`
@@ -556,7 +596,7 @@
   - 06-inner-lakes.js：`inLake`
   - 07-depth.js：`shoreSnap`
   - 10-start.js：`rnd`
-  - 12-renderer.js：`QUALITY`、`camera`、`renderer`、`scene`
+  - 12-renderer.js：`QUALITY`、`VIEW`、`camera`、`scene`
   - 14-water.js：`water`
   - 19-boats.js：`PORT_SITES`、`ROUTES`
   - 20-villages-layout.js：`cvTex`
@@ -600,7 +640,7 @@
   - 06-inner-lakes.js：`inLake`、`inRiver`
   - 07-depth.js：`depth`、`shoreSnap`
   - 10-start.js：`rnd`
-  - 12-renderer.js：`camera`、`renderer`、`scene`
+  - 12-renderer.js：`VIEW`、`camera`、`scene`
   - 14-water.js：`water`、`waveH`
   - 20-villages-layout.js：`VILLAGES`、`cvTex`、`landY`
   - 29-controls.js：`isFar`
@@ -673,7 +713,7 @@
   - 10-start.js：`rnd`
   - 12-renderer.js：`MOBILE`、`QUALITY`、`scene`、`thinQ`
   - 16-terrain-3-isles.js：`ISLES`、`isleH`、`okiZone`
-  - 17-trees.js：`cardForest`
+  - 17-trees-1-cards.js：`cardForest`
   - 18-buildings-0-common.js：`gable`
   - 19-boats.js：`PORT_SITES`
 
@@ -729,7 +769,7 @@
   - 14-water.js：`waveH`
   - 16-terrain-2b-fit.js：`fitGround`
   - 16-terrain-4-reeds.js：`reedPts`
-  - 17-trees.js：`cardForest`
+  - 17-trees-1-cards.js：`cardForest`
   - 20-villages-layout.js：`landY`
   - 29-controls.js：`isFar`
   - 30-audio.js：`SND`、`panV`
@@ -773,8 +813,9 @@
 ## 43d-reed-uses.js
 - 作る：（なし）
 - 使う：
-  - 00-head.js：`onFrame`、`placeLog`
+  - 00-head.js：`noRnd`、`onFrame`、`placeLog`
   - 01-settings.js：`S`
+  - 03b-meisho-sites.js：`katsuraShore`
   - 05-lake.js：`outer`
   - 06-inner-lakes.js：`inLake`、`inRiver`
   - 07-depth.js：`distShore`
@@ -793,10 +834,11 @@
   - 06-inner-lakes.js：`inLake`、`inRiver`、`minX`、`minY`
   - 07-depth.js：`CELL`、`GH`、`GW`
   - 10-start.js：`rnd`、`rndFor`
-  - 12-renderer.js：`MOBILE`、`QUALITY`、`camera`、`scene`
+  - 12-renderer.js：`QUAL`、`QUALITY`、`camera`、`scene`
+  - 13b-lite.js：`LITE`、`LITE_GLSL`
   - 14-water.js：`water`、`waterU`
   - 16-terrain-2b-fit.js：`fitGround`
-  - 16-terrain-4-reeds.js：`FISH_SHAKE`、`REED_CUT`、`REED_MONTH`、`reedPts`、`reedU`
+  - 16-terrain-4-reeds.js：`FISH_SHAKE`、`REED_CARDS`、`REED_CUT`、`REED_MONTH`、`REED_SWAP`、`reedPts`、`reedU`、`reeds`
   - 20-villages-layout.js：`bHash`、`houses`、`landY`
   - 29-controls.js：`isFar`
 
@@ -1059,6 +1101,25 @@
   - 29-controls.js：`isFar`
   - 30-audio.js：`SND`
 
+## 43x-higanbana.js
+- 作る：（なし）
+- 使う：
+  - 00-head.js：`G`、`noRnd`、`onFrame`、`placeLog`
+  - 01-settings.js：`S`
+  - 02-season.js：`LOOK`、`SEASON`
+  - 03b-meisho-sites.js：`KATSURA`
+  - 05-lake.js：`outer`
+  - 06-inner-lakes.js：`inLake`、`inRiver`
+  - 07-depth.js：`distShore`
+  - 10-start.js：`rndFor`
+  - 11-state.js：`B`
+  - 12-renderer.js：`QUALITY`、`scene`
+  - 16-terrain-2b-fit.js：`fitGround`
+  - 16-terrain-4-reeds.js：`reedU`
+  - 17-trees-1-cards.js：`cardForest`
+  - 20-villages-layout.js：`cvTex`、`houses`、`landY`
+  - 29-controls.js：`isFar`
+
 ## 44-life.js
 - 作る：（なし）
 - 使う：
@@ -1073,7 +1134,7 @@
   - 16-terrain-0-ground.js：`VEX`
   - 16-terrain-2b-fit.js：`fitGround`
   - 16-terrain-4-reeds.js：`reedPts`
-  - 17-trees.js：`cardForest`
+  - 17-trees-1-cards.js：`cardForest`
   - 20-villages-layout.js：`cvTex`、`groundM`、`houses`、`landY`、`paddies`、`terrainAt`
   - 29-controls.js：`isFar`
 
@@ -1269,7 +1330,7 @@
   - 31-ui.js：`restBtn`
 
 ## 49-frame-sky-light.js
-- 作る：`KC`、`KC_`、`NIGHT_TINT`、`OTSU_C`、`TC`、`TV`、`updateSkyLight`
+- 作る：`KC`、`KC_`、`OTSU_C`、`TC`、`TV`、`updateSkyLight`
 - 使う：
   - 00-head.js：`G`
   - 01-settings.js：`LAKE`、`RM`、`S`
@@ -1278,11 +1339,14 @@
   - 04-clock.js：`DAY`、`astro`
   - 08-weather.js：`LEVEL`、`WXQ`
   - 09-wind.js：`flow`
-  - 12-renderer.js：`camera`、`renderer`、`scene`
+  - 12-renderer.js：`VIEW`、`camera`、`renderer`、`scene`
   - 13-sky-dome.js：`hemi`、`skyDome`、`skyU`、`sun`
+  - 13b-lite.js：`LITE`、`liteUp`
   - 14-water.js：`setWaves`、`water`、`waterU`、`waves`
-  - 16-terrain-2-mesh.js：`FOREST_TINT`、`SNOW`、`terrMat`
+  - 16-terrain-2-mesh.js：`SNOW`、`terrMat`
   - 16-terrain-4-reeds.js：`REED_CUT`、`REED_MONTH`、`REED_TEX`、`innerReeds`、`reedU`、`reeds`
+  - 17-trees-0-bake.js：`TREE_U`
+  - 17-trees-1-cards.js：`treeHue`
   - 18-buildings-0-common.js：`glassMats`
   - 18-buildings-3-build.js：`CUST`、`LIGHT_COLORS`、`house`、`wetU`
   - 19-boats.js：`W_SENSE`、`flash`、`nextFlash`、`portLamps`、`updatePrecip`
@@ -1307,6 +1371,14 @@
   - 18-buildings-3-build.js：`BP`、`house`
   - 19-boats.js：`wakeBob`
 
+## 50b-frame-far.js
+- 作る：`FAR_ST`、`FAR_STEP`、`updateFar`
+- 使う：
+  - 00-head.js：`G`、`chunkCenter`
+  - 12-renderer.js：`camera`、`scene`
+  - 18-buildings-3-build.js：`house`
+  - 21-villages-walls-roofs.js：`TOWN_SW`、`townU`
+
 ## 51-frame-camera.js
 - 作る：`updateCamera`
 - 使う：
@@ -1317,26 +1389,27 @@
   - 14-water.js：`water`、`waveH`
   - 18-buildings-3-build.js：`house`
   - 20-villages-layout.js：`groundH`
-  - 29-controls.js：`dist`、`distT`、`isFar`、`pitch`、`ptrs`、`yaw`、`yawT`
+  - 29-controls.js：`SPIN`、`dist`、`distT`、`isFar`、`pitch`、`ptrs`、`turnView`、`yaw`、`yawT`
   - 42-ambience.js：`idleLook`
 
 ## 52-frame-render.js
-- 作る：`INST`、`hideEmpty`、`renderFrame`
+- 作る：`INST`、`fitRT`、`hideEmpty`、`initPost`、`renderFrame`
 - 使う：
-  - 00-head.js：`G`、`chunkCenter`
+  - 00-head.js：`G`、`chunkCenter`、`updTree`
   - 01-settings.js：`S`
   - 07-depth.js：`distShore`
   - 11-state.js：`B`、`camX`、`camZ`
-  - 12-renderer.js：`QUALITY`、`camera`、`renderer`、`scene`
+  - 12-renderer.js：`QUALITY`、`VIEW`、`camera`、`renderer`、`scene`
   - 13-sky-dome.js：`skyDome`、`skyU`、`sun`
   - 14-water.js：`trailBound`、`water`、`waterRipples`、`waterU`
   - 16-terrain-2-mesh.js：`TERR_RF`
   - 18-buildings-3-build.js：`house`
+  - 33-resize.js：`setRes`
 
 ## 53-frame.js
-- 作る：`FRAME_ERR`、`PACE`、`SLOW`、`frame`、`frameErr`、`frameStep`、`slowLog`
+- 作る：`FRAME_ERR`、`PACE`、`SENT`、`SLOW`、`frame`、`frameErr`、`frameStep`、`sendTextures`、`slowLog`
 - 使う：
-  - 00-head.js：`FRAME_HOOKS`、`G`、`LATE`、`PLACE_LOG`、`TRUE_RANDOM`、`chunkCenter`、`chunkify`
+  - 00-head.js：`FRAME_HOOKS`、`G`、`LATE`、`PLACE_LOG`、`TRUE_RANDOM`、`chunkify`
   - 01-settings.js：`Q`、`S`
   - 03-coords.js：`ll`
   - 04-clock.js：`MO`、`PH`、`clock`
@@ -1354,30 +1427,31 @@
   - 18-buildings-3-build.js：`CUST`、`buildHouse`、`house`、`reedMask`
   - 19-boats.js：`boatState`、`initBoatLights`、`updateBoats`
   - 20-villages-layout.js：`groundH`、`houses`、`landY`、`terrainAt`
-  - 21-villages-walls-roofs.js：`TOWN_SW`、`townU`
   - 28-map.js：`drawFar`
   - 29-controls.js：`dist`、`distT`、`isFar`、`pitch`、`yaw`、`yawT`
   - 30-audio.js：`audioUpdate`
   - 31-ui.js：`resumeLake`
   - 32-photo.js：`finishPhoto`
-  - 33-resize.js：`resize`
+  - 33-resize.js：`setRes`
   - 34-frame-state.js：`fpsN`、`fpsT`、`last`、`trailT`
   - 48-frame-move.js：`moveHouse`
   - 49-frame-sky-light.js：`updateSkyLight`
   - 50-frame-float.js：`floatHouse`
+  - 50b-frame-far.js：`updateFar`
   - 51-frame-camera.js：`updateCamera`
-  - 52-frame-render.js：`hideEmpty`、`renderFrame`
+  - 52-frame-render.js：`hideEmpty`、`initPost`、`renderFrame`
 
 ## 共有の値（window.__xxx）
 
 - `__cam`：53-frame.js
 - `__fail`：12-renderer.js
 - `__failed`：12-renderer.js
-- `__floating`：00-head.js、10-start.js
+- `__floating`：00-head.js、10-start.js、16-terrain-1b-relief.js
 - `__frames`：53-frame.js
 - `__goal`：53-frame.js
 - `__pause`：53-frame.js
 - `__ready`：12-renderer.js、53-frame.js
+- `__res`：53-frame.js
 - `__scene`：53-frame.js
 - `__set`：53-frame.js
 - `__setH`：53-frame.js
@@ -1425,7 +1499,6 @@
 - `G.buoys`：37-buoys.js
 - `G.camFix`：53-frame.js
 - `G.camera`：53-frame.js
-- `G.cards`：17-trees.js
 - `G.chikubuPort`：41b-chikubu-port.js
 - `G.chunks`：00-head.js
 - `G.cinCheck`：44c-halls-2-cinema.js
@@ -1440,7 +1513,7 @@
 - `G.fest`：38c-festivals.js
 - `G.fishRing`：43e-reed-near.js
 - `G.fishing`：43n-fishing.js
-- `G.forest`：17-trees.js
+- `G.forest`：17-trees-1-cards.js
 - `G.found`：21-villages-walls-roofs.js
 - `G.fountain`：37b-fountain.js
 - `G.frag`：43f-fragments.js
@@ -1456,6 +1529,7 @@
 - `G.hallSpot`：44c-halls-0-common.js
 - `G.halls`：44c-halls-8-frame.js
 - `G.harb`：25-harbors.js
+- `G.higanbana`：43x-higanbana.js
 - `G.horagai`：43o-hira-hakko.js
 - `G.humor`：44c-halls-8-frame.js
 - `G.innerMeshes`：16-terrain-4-reeds.js
@@ -1472,8 +1546,8 @@
 - `G.lastT`：43g-prayer.js
 - `G.life`：44-life.js
 - `G.lock`：53-frame.js
-- `G.lodC`：53-frame.js
-- `G.lodP`：53-frame.js
+- `G.lodC`：50b-frame-far.js
+- `G.lodP`：50b-frame-far.js
 - `G.lt`：49-frame-sky-light.js
 - `G.matsukaze`：43m-matsukaze.js
 - `G.meisho`：40b-meisho.js
@@ -1500,10 +1574,12 @@
 - `G.rainSnd`：30d-rain.js
 - `G.rc`：52-frame-render.js
 - `G.reedBundleTx`：18-buildings-2-list-b.js
+- `G.reedCells`：16-terrain-4-reeds.js
 - `G.reedCycle`：45c-reed-cycle.js
 - `G.reedExtra`：43u-meisho3.js
 - `G.reedFish`：43v-reed-fish.js
 - `G.reedLanterns`：43h-reed-lanterns.js
+- `G.reedLod`：16-terrain-4-reeds.js
 - `G.resUp`：53-frame.js
 - `G.resetSky`：49-frame-sky-light.js
 - `G.resetTrail`：50-frame-float.js
@@ -1542,6 +1618,7 @@
 - `G.trT`：50-frame-float.js
 - `G.trainNear`：24b-trains.js
 - `G.trains`：24b-trains.js
+- `G.treeAtlas`：17-trees-0-bake.js
 - `G.ukimido`：24-shore-landmarks.js
 - `G.ukisu`：43s-ukisu.js
 - `G.ukisuM`：43s-ukisu.js
