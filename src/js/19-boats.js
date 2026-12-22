@@ -458,24 +458,25 @@ const WAKE_N = 3000,
       transparent: true,
       opacity: 0.22,
       depthWrite: false,
-      map: cvTex(64, 64, (g, w, h) => {
-        const gr = g.createRadialGradient(32, 32, 8, 32, 32, 32);
-        gr.addColorStop(0, "rgba(255,255,255,0)");
-        gr.addColorStop(0.7, "rgba(255,255,255,.7)");
-        gr.addColorStop(1, "rgba(255,255,255,0)");
-        g.fillStyle = gr;
-        g.fillRect(0, 0, 64, 64);
-        g.globalCompositeOperation = "destination-out";
-        for (let i = 0; i < 120; i++) {
-          g.fillStyle = "rgba(0,0,0,.6)";
-          g.beginPath();
-          g.arc(Math.random() * 64, Math.random() * 64, 1 + Math.random() * 3, 0, 7);
-          g.fill();
-        }
-      }),
+      // 泡のまとまり：小さな泡の輪が重なり、外ほどまばらに消える（輪や丸の縁を見せない）
+      map: noRnd(() =>
+        cvTex(128, 128, (g) => {
+          for (let i = 0; i < 420; i++) {
+            const r = 58 * Math.sqrt(Math.random()),
+              a = Math.random() * 6.283,
+              k = (1 - r / 62) ** 1.3;
+            g.strokeStyle = `rgba(255,255,255,${(0.2 + 0.7 * Math.random()) * k})`;
+            g.lineWidth = 0.6 + Math.random() * 1.6;
+            g.beginPath();
+            g.arc(64 + r * Math.cos(a), 64 + r * Math.sin(a), 1.5 + Math.random() * 5, Math.random() * 6, 3 + Math.random() * 4);
+            g.stroke();
+          }
+        }),
+      ),
     }),
     WAKE_N,
   );
+skipRnd(360); // 前の泡の絵が使っていた乱数の分（あとの配置を変えないため）
 wake.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
 G.wake = wake;
 const wakeP = [];
@@ -586,7 +587,11 @@ function updateBoats(boats, dt, t, night) {
     if (age > 18) continue;
     const s = (w.big ? 1.1 : 0.5) + age * 0.3,
       f = 1 - age / 18;
-    M.makeScale(s * f + 0.01, 1, s * f + 0.01);
+    // 1つずつ向きを変え、進む向きに長くも短くもなるように（同じ絵の並びに見えないよう）
+    const a = (w.born * 7.3 + w.x) % 6.283,
+      sx = (s * f + 0.01) * 1.15,
+      sz = sx * 0.72;
+    M.makeRotationY(a).scale(TV[4].set(sx, 1, sz));
     M.setPosition(w.x + w.vx * age, 0.35, w.z + w.vz * age);
     wake.setMatrixAt(n++, M);
   }

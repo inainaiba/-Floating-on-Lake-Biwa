@@ -43,22 +43,23 @@ diffuseColor.rgb+=vec3(.08,.04,.0)*uLow*smoothstep(20.,120.,vH);
 `;
 // 浜（砂・礫・岩）と水際の濡れた帯
 const TERR_FS_SHORE = `// 浜（砂・礫・岩）と水際の濡れた帯
-float beach=1.-smoothstep(.85,1.0+.25*nzN(vXZ*.05),vH);
-diffuseColor.rgb*=1.-.25*(1.-smoothstep(.62,.8,vH));
-diffuseColor.rgb*=1.-.28*smoothstep(1.05,.75,vH)*smoothstep(.45,.7,vH);
+float beach=1.-smoothstep(.9,1.12+.3*nzN(vXZ*.05),vH+(nzN(vXZ*.6)-.5)*.12);
 {vec2 bq=vXZ*.0035,bi=floor(bq),bf=fract(bq);
 bf=bf*bf*(3.-2.*bf);
 float b1=fract(sin(dot(bi,vec2(12.9,7.7)))*437.),b2=fract(sin(dot(bi+vec2(1,0),vec2(12.9,7.7)))*437.),b3=fract(sin(dot(bi+vec2(0,1),vec2(12.9,7.7)))*437.),b4=fract(sin(dot(bi+1.,vec2(12.9,7.7)))*437.);
 float sk=mix(mix(b1,b2,bf.x),mix(b3,b4,bf.x),bf.y);
-float pb=fract(sin(dot(floor(vXZ*2.2),vec2(3.1,9.7)))*917.);
-vec3 sand=mix(vec3(.6,.57,.5),vec3(.88,.85,.76),smoothstep(.6,.9,vH)),grav=mix(vec3(.36,.35,.33),vec3(.58,.56,.52),pb),rock=mix(vec3(.24,.23,.22),vec3(.46,.44,.41),pb*pb);
+float pb=mix(nzN(vXZ*1.9),.5,smoothstep(.2,.7,fwT)),pg=mix(nzN(vXZ*7.3+4.),.5,smoothstep(.05,.25,fwT));pb=pb*.6+pg*.4;
+vec3 sand=mix(vec3(.54,.47,.36),vec3(.7,.62,.48),.3+.4*nzN(vXZ*.21)+.5*(pb-.5)),grav=mix(vec3(.36,.35,.33),vec3(.58,.56,.52),pb),rock=mix(vec3(.24,.23,.22),vec3(.46,.44,.41),pb*pb);
 vec3 bc=sk<.4?sand:sk<.7?mix(sand,grav,smoothstep(.4,.5,sk)):mix(grav,rock,smoothstep(.7,.8,sk));
-diffuseColor.rgb=mix(diffuseColor.rgb,bc,beach*.88);
+// 波のとどく所は濡れて、ひと色濃く沈む。その上には、波が残していった草や木の切れ端が細く並ぶ
+bc*=1.-.42*smoothstep(.27,.1,vH+(nzN(vXZ*.35)-.5)*.14);
+bc*=1.-.3*smoothstep(.05,.0,abs(vH-.46-(nzN(vXZ*.12)-.5)*.3))*smoothstep(.45,.75,nzN(vXZ*2.3+8.));
+diffuseColor.rgb=mix(diffuseColor.rgb,bc,beach*.92);
 }vec2 pq=vXZ*.06,pi=floor(pq),pf=fract(pq);
 pf=pf*pf*(3.-2.*pf);
 float ha=fract(sin(dot(pi,vec2(17.1,31.7)))*4375.5),hb=fract(sin(dot(pi+vec2(1,0),vec2(17.1,31.7)))*4375.5),hc=fract(sin(dot(pi+vec2(0,1),vec2(17.1,31.7)))*4375.5),hd=fract(sin(dot(pi+1.,vec2(17.1,31.7)))*4375.5);
 float pn=mix(mix(ha,hb,pf.x),mix(hc,hd,pf.x),pf.y);
-float flt=0.,pn2=fract(sin(dot(floor(vXZ*.2/*区画OK：畑の区画ごとの色*/),vec2(7.3,11.9)))*1531.7);
+float flt=0.,pn2=nzN(vXZ*.11+3.);
 vec3 low=mix(vec3(.36,.45,.25),vec3(.5,.47,.32),pn);
 // 平地の畑の区画：升目をゆがめて大きさをばらつかせ、境の線は淡く、遠くでは消す。浜のすぐ後ろ（松林や公園の地面）には付けない（敷石の方眼に見えたため）
 {vec2 fq=vXZ*.25+vec2(nzN(vXZ*.021),nzN(vXZ*.021+5.3))*2.2;
@@ -67,8 +68,8 @@ float fl=mix(1.,step(.08,fract(fq.x))*step(.08,fract(fq.y)),fsh);
 vec3 fc=mix(low,low*vec3(1.08,1.04,.9),step(.5,fract(sin(dot(floor(fq),vec2(3.3,7.7)))*91.))*fsh);
 // 平らな低地（湖のまわりの平野）は、少し高い所まで田や畑の土の色に。もとの暗い緑のままだと、田のすき間が黒い穴に見える
 flt=smoothstep(.06,.02,length(wn.xz))*smoothstep(60.,25.,vH);
-diffuseColor.rgb=mix(diffuseColor.rgb,mix(fc*.9,fc,fl)*(.9+pn2*.2),max((1.-smoothstep(1.,6.,vH))*.75,flt*.8));
-diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.21,.3,.075)*(.85+.3*pn),flt*.9*smoothstep(.95,1.3,vH+.25)); // 田のあいだの草地
+diffuseColor.rgb=mix(diffuseColor.rgb,mix(fc*.9,fc,fl)*(.9+pn2*.2),max((1.-smoothstep(1.,6.,vH))*.75,flt*.8)*(1.-beach));
+diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.21,.3,.075)*(.85+.3*pn),flt*.9*smoothstep(.95,1.3,vH+.25)*(1.-beach)); // 田のあいだの草地
 }diffuseColor.rgb*=.95+pn*.1;
 vec2 cq=vXZ*.45,ci=floor(cq),cf=fract(cq);
 cf=cf*cf*(3.-2.*cf);

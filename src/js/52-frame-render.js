@@ -197,14 +197,14 @@ function fitRT(rt, W, H, w, h, sc) {
 function renderFrame(c, W, wxNow, day, sunAngle) {
   {
     const q = 5000 / (QUALITY.waterGrid);
-    water.position.x = Math.round(camX / q) * q;
-    water.position.z = Math.round(camZ / q) * q;
+    water.position.x = Math.round(camera.position.x / q) * q;
+    water.position.z = Math.round(camera.position.z / q) * q;
   }
   updTree(scene, false); // 物の位置の計算は、1コマに1回だけ（映り込みのために一部を隠す前に）
   fitRT(G.rt, VIEW.W, VIEW.H, VIEW.w, VIEW.h, G.gq.material.uniforms.uSc.value);
   {
     if (!G.rf) {
-      G.rf = new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType }); // 映り込みは波でにじむので、画面の6〜7割ほどの解像度で描く（画質の表の reflection。1コマおきに描くようにして浮いた分、以前より少し細かくした）
+      G.rf = new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType, generateMipmaps: true, minFilter: THREE.LinearMipmapNearestFilter }); // 映り込みは波でにじむので、画面の6〜7割ほどの解像度で描く（画質の表の reflection。1コマおきに描くようにして浮いた分、以前より少し細かくした）
       G.rc = new THREE.PerspectiveCamera();
     }
     const rs = QUALITY.reflection;
@@ -214,7 +214,7 @@ function renderFrame(c, W, wxNow, day, sunAngle) {
     camera.updateMatrixWorld();
     // 映り込みは1コマおきに描く。漂いはゆっくりなので、前のコマの絵を「描いたときの視点」（uTM）のまま水面に貼れば、
     // 景色は同じ場所に留まる。指で見回す・建物のまわりを回り込む間も1コマおきのまま、向きの動く速さに合わせてひとまわり広く描いておき（mg）、
-    // 視点の動いた分は水面の材質で補う（uRfT、14-water.js）。広く描いた分や補える分を超えて動いたコマは、待たずに描き直す。
+    // 視点の動いた分は水面の材質で補う（uRfT、14-water-*.js）。広く描いた分や補える分を超えて動いたコマは、待たずに描き直す。
     // 影の描き直し（下）は偶数のコマなので、奇数のコマに描いて、1コマの重さをならす。
     // 確認用に時計を止めているとき（G.tFix）は毎コマ描く（撮るたびに同じ絵になるように）
     const RL = G._rfL || (G._rfL = { p: new THREE.Vector3(), d: new THREE.Vector3(), d1: new THREE.Vector3(), fov: 0, w: 0, h: 0, mg: 0, near: 0, n: 0 }),
@@ -365,9 +365,11 @@ function renderFrame(c, W, wxNow, day, sunAngle) {
     for (const c of farHid) c.visible = true;
     } // doRefl
     waterU.uRefl.value = G.rf.texture;
+    waterU.uRfP.value = G.rf.height;
     waterU.uWy.value = wy;
     waterU.uCalm.value = Math.max(0, 1 - W.s / 6) * (wxNow.rain > 0.3 ? 0.3 : 1);
-    waterRipples();
+    WVF.update(waterU.uT2.value);
+    SHORE.update();
     trailBound();
   }
   // 影：家や木は動かず、太陽はゆっくり動くので、2フレームに1回で足りる。映り込みの描画では描き直さない

@@ -16,11 +16,14 @@ const OTSU_C = ll(135.8884, 35.0062); // 大津の町の中心（街明かりで
 function updateSkyLight(dt, t, c, W) {
   // 波・空・光
   G.W = W;
-  setWaves(W);
+  setWaves(W, B.x * S, B.y * S, dt);
   waves.forEach((v, i) => {
-    waterU.uW.value[i].set(v.dx, v.dz, v.k, v.w);
+    waterU.uW.value[i].set(v.dx, v.dz, v.k, (v.ph - v.w * t) % (Math.PI * 2));
     waterU.uA.value[i].set(v.A, v.Qs);
   });
+  waterU.uWd.value.set(Math.cos(WV.a), Math.sin(WV.a));
+  waterU.uWO.value.set(WV.ox, WV.oz);
+  waterU.uWs.value = Math.min(14, W.s) * (RM ? 0.6 : 1);
   waterU.uT.value = t;
   const wxNow = W.wx;
   G.wxNow = wxNow;
@@ -327,7 +330,6 @@ function updateSkyLight(dt, t, c, W) {
     const hp = house.lamp.getWorldPosition(TV[4]),
       lc = TC[7].set(LIGHT_COLORS[CUST.light]);
     waterU.uHL.value.set(hp.x, hp.y, hp.z, CUST.bright * lit * flick);
-    waterU.uHR.value.set(BUILDINGS[CUST.b].ribs, house.rotation.y, house.size);
     LITE.uLP.value.set(hp.x, hp.y, hp.z, CUST.bright * lit * flick * LOOK.lanternShore);
     LITE.uLPc.value.copy(lc);
     waterU.uHLc.value.set(lc.r, lc.g, lc.b);

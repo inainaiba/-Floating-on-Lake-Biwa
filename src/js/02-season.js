@@ -78,6 +78,8 @@ const LOOK = {
   hazeAmount: 0.85, // かすみの最大の濃さ
   farDarkFrom: 2500, // 遠い山が暗い青灰に沈み始める距離
   farDarkTo: 7500,
+  waterWave: 1, // 水面のさざ波の強さ（0.5 で半分。14-water-1-look.js）
+  waterGlitter: 1, // 太陽の道・月の道のきらめきの強さ
   waterCalmGrade: 0.2, // 湖の色の鮮やかさを鎮める量
   cloudReflect: [0.4, 0.85], // 雲の映り込みの強さ（波のある日、凪の日）
   shadeDusk: 0.52, // 日の出・日の入りのころの、日陰の明るさに足す分（空の明るさが陰に回る）
