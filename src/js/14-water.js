@@ -94,6 +94,7 @@ const waterU = {
   uRefl: { value: null },
   uTM: { value: new THREE.Matrix4() },
   uWy: { value: 0 },
+  uRfT: { value: new THREE.Vector2() }, // 前のコマの映り込みを使い回すコマで、岸や山までの見立ての距離（描きたてのコマは 0）と、描いてから視点の動いた距離
   uRes: { value: new THREE.Vector2(1, 1) },
   uCalm: { value: 1 },
   uSD: { value: 0 },
@@ -176,6 +177,7 @@ uniform float uCSh;uniform float uCl,uLead;uniform vec3 uMoonD;uniform float uMn
 ${GLSL_NOISE}
 uniform mat4 uTM;
 uniform float uWy;
+uniform vec2 uRfT;
 uniform vec4 uTr[40];
 uniform vec3 uTrB;
 uniform vec4 uRA[15];
@@ -383,7 +385,15 @@ body*=mix(vec3(1.),vec3(.8,.88,.88),smoothstep(.2,.8,V.y)*smoothstep(2.,8.,dep))
 {float shq=exp(-dep/4.);body=mix(body,vec3(dot(body,vec3(.3,.59,.11)))*vec3(.92,1.04,.98),.15+.3*shq);body*=.92-.24*shq;}`;
 // 山や建物の映り込み
 const W_FS_MIRROR = `// ── 山や建物の映り込み（静かな日ほど鮮明に）──
-vec4 tp=uTM*vec4(vP.x,uWy,vP.z,1.);
+vec3 rP=vec3(vP.x,uWy,vP.z);
+// 前のコマの絵を使い回すコマで、視点が回り込んで動いたとき：水面で跳ね返った先にある物の場所を見立てて（自分の建物なら建物まで、
+// ほかは岸や山まで）、前の絵の中のその場所を読む。水面の点のまま読むと、遠くの山の映り込みが1コマおきに小さく揺れる
+if(uRfT.x>0.){vec3 rv=normalize(vec3(rP.x-cameraPosition.x,cameraPosition.y-uWy,rP.z-cameraPosition.z));float rh=max(length(rv.xz),1e-4);
+ vec2 rd=rv.xz/rh,ho=uHouse.xy-rP.xz;float ha=dot(ho,rd);
+ // 建物から背景へは、なめらかにつなぐ（段で切り替えると、建物の映り込みの縁が欠けたり、切れ端が横に出たりする）
+ float hk=ha>0.?max(smoothstep(uHouse.z*1.3,uHouse.z*1.3+uRfT.y*2.,length(ho-rd*ha)),smoothstep(uHouse.z*3.,uHouse.z*4.,ha*rv.y/rh)):1.;
+ rP+=rv/mix(rh/max(ha,.1),1./uRfT.x,hk);}
+vec4 tp=uTM*vec4(rP,1.);
 vec2 ruv=tp.xy/tp.w+N.xz*vec2(.04,.08)*(1.3-uCalm*.95)*(.35+.65*smoothstep(1400.,40.,dc)); // 凪ではくっきり、波があるとゆがむ
 // 画素ごとに取る位置を少しずらして、映り込みの切り抜きの縁（ヨシ・木・町並み）の階段をにじませる（黒い四角の塊に見えたため）
 ruv+=(vec2(fract(sin(dot(gl_FragCoord.xy,vec2(12.9898,78.233)))*43758.5),fract(sin(dot(gl_FragCoord.xy,vec2(39.35,11.13)))*24634.6))-.5)*vec2(.007,.005)*mix(.4,1.,smoothstep(30.,300.,dc));

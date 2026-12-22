@@ -1300,6 +1300,7 @@
 - 使う：
   - 00-head.js：`G`、`chunkCenter`
   - 01-settings.js：`S`
+  - 07-depth.js：`distShore`
   - 11-state.js：`B`、`camX`、`camZ`
   - 12-renderer.js：`QUALITY`、`camera`、`renderer`、`scene`
   - 13-sky-dome.js：`skyDome`、`skyU`、`sun`

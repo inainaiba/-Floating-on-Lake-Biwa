@@ -193,15 +193,16 @@ gl_FragColor=vec4(b/w*1.6,1.);}`,
     const w = renderer.domElement.width,
       h = renderer.domElement.height,
       rs = QUALITY.reflection;
-    if (G.rf.width !== Math.floor(w * rs)) G.rf.setSize(Math.floor(w * rs), Math.floor(h * rs));
+    if (G.rf.width !== Math.floor(w * rs) || G.rf.height !== Math.floor(h * rs)) G.rf.setSize(Math.floor(w * rs), Math.floor(h * rs));
     const rc = G.rc;
     const wy = water.position.y;
     camera.updateMatrixWorld();
     // 映り込みは1コマおきに描く。漂いはゆっくりなので、前のコマの絵を「描いたときの視点」（uTM）のまま水面に貼れば、
-    // 景色は同じ場所に留まる。視点が大きく動いたコマ（振り向く・寄る）は、待たずに描き直す。
+    // 景色は同じ場所に留まる。指で見回す・建物のまわりを回り込む間も1コマおきのまま、向きの動く速さに合わせてひとまわり広く描いておき（mg）、
+    // 視点の動いた分は水面の材質で補う（uRfT、14-water.js）。広く描いた分や補える分を超えて動いたコマは、待たずに描き直す。
     // 影の描き直し（下）は偶数のコマなので、奇数のコマに描いて、1コマの重さをならす。
     // 確認用に時計を止めているとき（G.tFix）は毎コマ描く（撮るたびに同じ絵になるように）
-    const RL = G._rfL || (G._rfL = { p: new THREE.Vector3(), d: new THREE.Vector3(), fov: 0, w: 0 }),
+    const RL = G._rfL || (G._rfL = { p: new THREE.Vector3(), d: new THREE.Vector3(), d1: new THREE.Vector3(), fov: 0, w: 0, h: 0, mg: 0, near: 0, n: 0 }),
       rdir = G._dir || (G._dir = new THREE.Vector3());
     camera.getWorldDirection(rdir);
     const lazyRf = G.tFix == null || G.rfSkipTest; // rfSkipTest：確認用（時計を止めたまま、1コマおきの描き方を確かめる）
@@ -221,28 +222,49 @@ gl_FragColor=vec4(b/w*1.6,1.);}`,
       G.rfEmpty = true;
       RL.w = 0; // 見下ろすのをやめたら、すぐ描き直す
     }
+    // 1コマで向きが変わった角度（ラジアン）と、映り込む物までのいちばん近い距離（岸・水上建築。10コマに1回調べる）
+    const angle = (a, b) => 2 * Math.asin(Math.min(1, a.distanceTo(b) / 2)),
+      turn = angle(RL.d1, rdir);
+    RL.d1.copy(rdir);
+    if (RL.n++ % 10 === 0) {
+      RL.near = distShore(camera.position.x / S, camera.position.z / S, 2400) * S;
+      for (const o of Object.values(G.halls || {})) if (o) RL.near = Math.min(RL.near, Math.hypot(o.x - camera.position.x, o.z - camera.position.z));
+    }
+    const moved = RL.p.distanceTo(camera.position);
     const doRefl =
       !skyOnly &&
       !downOnly &&
       (!lazyRf ||
         (G.shTick || 0) % 2 === 0 || // この後で1つ進むので、ここで偶数なら「奇数のコマ」
         RL.w !== G.rf.width ||
-        RL.fov !== camera.fov ||
-        RL.p.distanceToSquared(camera.position) > 0.25 ||
-        RL.d.dot(rdir) < 0.99978); // 約1.2度
+        RL.h !== G.rf.height ||
+        Math.abs(RL.fov - camera.fov) > 0.3 ||
+        moved > Math.max(0.5, Math.min(4, RL.near * 0.03)) || // 岸が遠いほど、動いても映り込みはずれない
+        angle(RL.d, rdir) > RL.mg);
+    // 使い回すコマ：岸までの距離の2倍を、遠くの物の見立ての距離にする（岸から山までのずれがいちばん小さくなる）
+    waterU.uRfT.value.set(doRefl || moved < 0.01 ? 0 : Math.max(60, RL.near * 2), moved);
     if (doRefl) {
     G.rfEmpty = false;
     RL.p.copy(camera.position);
     RL.d.copy(rdir);
     RL.fov = camera.fov;
     RL.w = G.rf.width;
+    RL.h = G.rf.height;
     const dir = rdir;
     rc.position.set(camera.position.x, 2 * wy - camera.position.y, camera.position.z);
     rc.up.set(0, 1, 0);
     rc.lookAt(rc.position.x + dir.x, rc.position.y - dir.y, rc.position.z + dir.z);
-    // 前のコマの絵を使い回す間に視点が少し動いても端が欠けないよう、ひとまわり広く描く
-    rc.fov = !lazyRf ? camera.fov : 2 * THREE.MathUtils.RAD2DEG * Math.atan(Math.tan((camera.fov * THREE.MathUtils.DEG2RAD) / 2) * 1.06);
-    rc.aspect = camera.aspect;
+    // 前のコマの絵を使い回す間に視点が動いても端が欠けないよう、ひとまわり広く描く（止まっているときも少し、向きが動いている間はその速さに合わせて6度まで）
+    {
+      const tv = Math.tan((camera.fov * THREE.MathUtils.DEG2RAD) / 2),
+        th = tv * camera.aspect,
+        wide = (t) => Math.max(t * 1.06, Math.tan(Math.atan(t) + RL.mg));
+      RL.mg = Math.max(0.012, Math.min(0.105, turn * 1.3));
+      const wv = lazyRf ? wide(tv) : tv,
+        wh = lazyRf ? wide(th) : th;
+      rc.fov = 2 * THREE.MathUtils.RAD2DEG * Math.atan(wv);
+      rc.aspect = wh / wv;
+    }
     rc.near = camera.near;
     rc.far = camera.far;
     rc.updateProjectionMatrix();

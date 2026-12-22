@@ -27,7 +27,7 @@
 - 部品 `src/js/NN-*.js` は名前の順につながって1つのモジュールになる。部品をまたぐ値は `G`（00-head.js）に。`G.xxx` を2つの部品で書き換えるとビルドが止まる
 - 読み込みの間の乱数は決まった種から出る（00-head.js）。部品の順番や乱数を使う順番を変えると、配置が変わる
 - 見た目の調整値・要素の入切は、まず `src/js/02-season.js` の `LOOK`・`PALETTE` で
-- 地形は `16-terrain-0-ground`（高さ）・`-1-colors`（山肌の色）・`-2-mesh`（網目）・`-3-isles`（島）・`-4-reeds`（ヨシ）
+- 地形は `16-terrain-0-ground`（高さ）・`-1-colors`（山肌の色）・`-2-mesh`（網目）・`-2b-fit`（地面との高さ合わせ。陸に物を置くときは `landY` の高さに置き、材質に `fitGround` を付ける）・`-3-isles`（島）・`-4-reeds`（ヨシ）
 - 自分が乗る建物は `18-buildings-0-common`（材質・形の道具）・`-1-list-a`・`-2-list-b`（10種類の形）・`-3-build`（組み立て・色と灯り）
 - 水上建築は `44c-halls-0-common.js`（共通の道具 `HALL`）・`44c-halls-1〜7`（建物ごと）・`44c-halls-8-frame.js`（毎コマの更新・音）
 
