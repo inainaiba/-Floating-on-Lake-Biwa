@@ -103,12 +103,14 @@ function buildHouse() {
     const bb = new THREE.Box3().setFromObject(g),
       sz = bb.getSize(new THREE.Vector3());
     {
-      const fo = new THREE.Mesh(
-        new THREE.RingGeometry(Math.max(sz.x, sz.z) * 0.5, Math.max(sz.x, sz.z) * 0.62, 40).rotateX(
-          -Math.PI / 2,
-        ),
-        new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.18, depthWrite: false }),
-      );
+      // 足もとの、ほの白い水の輪：内と外の縁を消して、水ににじませる（円ごとの濃さを頂点の色に入れる。外径は下の縮尺を決める大きさに入るので変えない）
+      const R = Math.max(sz.x, sz.z),
+        rg = new THREE.RingGeometry(R * 0.42, R * 0.62, 48, 4).rotateX(-Math.PI / 2),
+        n = rg.attributes.position.count,
+        al = new Float32Array(n * 4).fill(1);
+      for (let i = 0; i < n; i++) al[i * 4 + 3] = [0, 1, 0.9, 0.45, 0][Math.floor(i / 49)];
+      rg.setAttribute("color", new THREE.BufferAttribute(al, 4));
+      const fo = new THREE.Mesh(rg, new THREE.MeshBasicMaterial({ color: 0xffffff, vertexColors: true, transparent: true, opacity: 0.2, depthWrite: false }));
       fo.scale.set(1, 1, sz.z / Math.max(sz.x, sz.z));
       fo.position.set((bb.min.x + bb.max.x) / 2, 0.08, (bb.min.z + bb.max.z) / 2);
       g.add(fo);
