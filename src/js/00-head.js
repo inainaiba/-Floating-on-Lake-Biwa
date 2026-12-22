@@ -177,28 +177,39 @@ function mergeStatic(root) {
 const CHUNK = 6000;
 const chunkOf = (x, y, size = CHUNK) => Math.floor(x / size) * 4096 + Math.floor(y / size);
 G.chunks = [];
-// ふだん動かない物の位置（行列）の計算を、動かされたときと、親が動いたとき（force）だけにする。
-// three.js は毎コマすべての物の位置を計算し直すので、区画の数（千数百）だけ無駄になっていた。子も動かない物にだけ使う
-function lazyMatrix(o) {
-  const up = o.updateMatrixWorld,
-    k = new Float64Array(10).fill(NaN);
-  o.updateMatrixWorld = function (force) {
-    const p = this.position,
-      q = this.quaternion,
-      s = this.scale;
-    if (!force && !this.matrixWorldNeedsUpdate && k[0] === p.x && k[1] === p.y && k[2] === p.z && k[3] === q.x && k[4] === q.y && k[5] === q.z && k[6] === q.w && k[7] === s.x && k[8] === s.y && k[9] === s.z) return;
-    k[0] = p.x;
-    k[1] = p.y;
-    k[2] = p.z;
-    k[3] = q.x;
-    k[4] = q.y;
-    k[5] = q.z;
-    k[6] = q.w;
-    k[7] = s.x;
-    k[8] = s.y;
-    k[9] = s.z;
-    up.call(this, true);
-  };
+// 物の位置（行列）の計算（1コマに1回。52-frame-render.js の先頭で呼ぶ）。three.js の updateMatrixWorld は、動かない物も含めて
+// 毎コマすべて（約3,500個）の行列を作り直すので、置き場所の値が前と変わった物と、その子だけを計算する。
+// 隠れている物（と、その子）は見ずに飛ばし、次に見えたときに計算する（_lz）
+const OBJ_UP = THREE.Object3D.prototype.updateMatrixWorld;
+function updTree(o, force) {
+  if (!o.visible) {
+    o._lz = true;
+    return;
+  }
+  if (o._lz) {
+    o._lz = false;
+    force = true;
+  }
+  if (o.updateMatrixWorld !== OBJ_UP) return o.updateMatrixWorld(force); // 自前の決まりを持つ物（カメラなど）
+  if (o.matrixAutoUpdate) {
+    const p = o.position,
+      q = o.quaternion,
+      s = o.scale,
+      k = o._k || (o._k = new Float64Array(10).fill(NaN)); // 前に計算したときの置き場所・向き・大きさ
+    if (k[0] !== p.x || k[1] !== p.y || k[2] !== p.z || k[3] !== q.x || k[4] !== q.y || k[5] !== q.z || k[6] !== q.w || k[7] !== s.x || k[8] !== s.y || k[9] !== s.z) {
+      (k[0] = p.x), (k[1] = p.y), (k[2] = p.z), (k[3] = q.x), (k[4] = q.y), (k[5] = q.z), (k[6] = q.w), (k[7] = s.x), (k[8] = s.y), (k[9] = s.z);
+      o.matrix.compose(p, q, s);
+      force = true;
+    }
+  }
+  if (force || o.matrixWorldNeedsUpdate) {
+    if (o.parent) o.matrixWorld.multiplyMatrices(o.parent.matrixWorld, o.matrix);
+    else o.matrixWorld.copy(o.matrix);
+    o.matrixWorldNeedsUpdate = false;
+    force = true;
+  }
+  const c = o.children;
+  for (let i = 0; i < c.length; i++) updTree(c[i], force);
 }
 // 動かない InstancedMesh を区画ごとの子に分ける。元の物は親として残し（見え隠れ・位置・材質の切り替えはそのまま効く）、
 // 自分では何も描かない。実行中に1本ずつ位置や色を変える物（userData.noChunk）には使わない
@@ -257,7 +268,6 @@ function chunkify(mesh) {
   // 親の置き場所・色の表は、子に写し終えたので手放す（同じ表を二重に持つと、湖全体で十数MBになる）
   mesh.instanceMatrix = new THREE.InstancedBufferAttribute(new Float32Array(16), 16);
   if (mesh.instanceColor) mesh.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(3), 3);
-  lazyMatrix(mesh);
 }
 // 区画の中心（世界の座標）。区画は動かないので、毎コマ計算し直さずに覚えておく（親が動かされたときだけ計算し直す）。
 // 遠近の入れ替え（53-frame.js）と、映り込みで遠い区画を省く判定（52-frame-render.js）で使う

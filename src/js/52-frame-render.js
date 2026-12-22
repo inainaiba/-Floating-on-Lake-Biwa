@@ -5,32 +5,26 @@ let INST = null;
 function hideEmpty() {
   if (!INST) {
     INST = [];
-    scene.traverse((o) => o.isInstancedMesh && INST.push(o));
+    scene.traverse((o) => o.isInstancedMesh && !o.userData.chunkOf && !o.children.length && INST.push(o)); // 区画の子（数は変わらない）は見ない
   }
   const hid = G._hid || (G._hid = []);
   hid.length = 0;
   // 区画ごとの子に分けた物（00-head.js の chunkify）の親は数が0でも隠さない（隠すと子の区画もすべて消える）
   for (const o of INST)
-    if (o.visible && o.count === 0 && !o.children.length) {
+    if (o.visible && o.count === 0) {
       o.visible = false;
       hid.push(o);
     }
   return hid;
 }
-// 物の位置（行列）の計算は、1コマに1回だけ。three.js は描くたび（映り込み・本描画）に、動かない物も含めて
-// すべての物の位置を計算し直すので、自動の計算は止めて（12-renderer.js の scene.matrixWorldAutoUpdate）、
-// そのコマで最初に景色を描く直前にここで済ませる
+// 物の位置（行列）の計算は、1コマに1回だけ、自分で行う（00-head.js の updTree）。three.js が描くたびに行う計算は止めてある（12-renderer.js）
 function renderFrame(c, W, wxNow, day, sunAngle) {
-  let updDone = false;
-  const upd = () => {
-    if (!updDone) scene.updateMatrixWorld();
-    updDone = true;
-  };
   {
     const q = 5000 / (QUALITY.waterGrid);
     water.position.x = Math.round(camX / q) * q;
     water.position.z = Math.round(camZ / q) * q;
   }
+  updTree(scene, false); // 物の位置の計算は、1コマに1回だけ（映り込みのために一部を隠す前に）
   if (!G.rt) {
     // 後処理の前の描画もマルチサンプルで滑らかに（細い部材や遠景のちらつきを抑える）
     G.rt = new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType, samples: QUALITY.msaa });
@@ -338,7 +332,6 @@ gl_FragColor=vec4(b/w*1.6,1.);}`,
     renderer.clear();
     G.reedLod(true); // 映り込みのヨシは、少ない板で
     TERR_RF.value = 1; // 映り込みの山肌は、細かい模様を省く（16-terrain-1-colors.js）
-    upd(); // 物の位置の計算は、1コマに1回だけ（下）
     renderer.render(scene, rc);
     G.reedLod(false);
     TERR_RF.value = 0;
@@ -406,7 +399,6 @@ gl_FragColor=vec4(b/w*1.6,1.);}`,
     } else K.sig = null; // 次に雲が出たときは全体を描き直す
   }
   renderer.setRenderTarget(G.rt);
-  upd();
   renderer.render(scene, camera);
   renderer.setRenderTarget(null);
   G.gq.material.uniforms.tD.value = G.rt.texture;

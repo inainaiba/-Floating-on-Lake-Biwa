@@ -5,7 +5,7 @@
 部品は番号順に1つのモジュールとしてつながる。後ろの部品で作る名前は、前の部品の「読み込み時に動く処理」からは使えない（関数の中や毎フレームの処理からは使える）。
 
 ## 00-head.js
-- 作る：`CHUNK`、`FRAME_HOOKS`、`G`、`GLSL_NOISE`、`LATE`、`LEAFTX`、`NEAR_TREE_MAT`、`PLACE_LOG`、`TRUE_RANDOM`、`chunkCenter`、`chunkOf`、`chunkify`、`lazyMatrix`、`mergeStatic`、`mkLeaf`、`noRnd`、`onFrame`、`placeLog`、`uploadTo`
+- 作る：`CHUNK`、`FRAME_HOOKS`、`G`、`GLSL_NOISE`、`LATE`、`LEAFTX`、`NEAR_TREE_MAT`、`OBJ_UP`、`PLACE_LOG`、`TRUE_RANDOM`、`chunkCenter`、`chunkOf`、`chunkify`、`mergeStatic`、`mkLeaf`、`noRnd`、`onFrame`、`placeLog`、`updTree`、`uploadTo`
 - 使う：
   - 01-settings.js（後ろの部品・要注意）：`S`
   - 20-villages-layout.js（後ろの部品・関数なので可）：`cvTex`
@@ -207,7 +207,7 @@
 ## 17-trees-1-cards.js
 - 作る：`TREE_FRAG`、`TREE_VARY`、`TREE_VERT`、`cardForest`、`cardTreeGeom`、`cardTreeMat`、`treeDepthMat`、`treeHue`
 - 使う：
-  - 00-head.js：`G`、`chunkOf`、`lazyMatrix`、`placeLog`
+  - 00-head.js：`G`、`chunkOf`、`placeLog`
   - 01-settings.js：`S`
   - 02-season.js：`glf`
   - 03b-meisho-sites.js：`meishoClear`
@@ -1372,6 +1372,14 @@
   - 18-buildings-3-build.js：`BP`、`house`
   - 19-boats.js：`wakeBob`
 
+## 50b-frame-far.js
+- 作る：`FAR_ST`、`FAR_STEP`、`updateFar`
+- 使う：
+  - 00-head.js：`G`、`chunkCenter`
+  - 12-renderer.js：`camera`、`scene`
+  - 18-buildings-3-build.js：`house`
+  - 21-villages-walls-roofs.js：`TOWN_SW`、`townU`
+
 ## 51-frame-camera.js
 - 作る：`updateCamera`
 - 使う：
@@ -1388,7 +1396,7 @@
 ## 52-frame-render.js
 - 作る：`INST`、`hideEmpty`、`renderFrame`
 - 使う：
-  - 00-head.js：`G`、`chunkCenter`
+  - 00-head.js：`G`、`chunkCenter`、`updTree`
   - 01-settings.js：`S`
   - 07-depth.js：`distShore`
   - 11-state.js：`B`、`camX`、`camZ`
@@ -1401,7 +1409,7 @@
 ## 53-frame.js
 - 作る：`FRAME_ERR`、`PACE`、`SLOW`、`frame`、`frameErr`、`frameStep`、`slowLog`
 - 使う：
-  - 00-head.js：`FRAME_HOOKS`、`G`、`LATE`、`PLACE_LOG`、`TRUE_RANDOM`、`chunkCenter`、`chunkify`
+  - 00-head.js：`FRAME_HOOKS`、`G`、`LATE`、`PLACE_LOG`、`TRUE_RANDOM`、`chunkify`
   - 01-settings.js：`Q`、`S`
   - 03-coords.js：`ll`
   - 04-clock.js：`MO`、`PH`、`clock`
@@ -1419,7 +1427,6 @@
   - 18-buildings-3-build.js：`CUST`、`buildHouse`、`house`、`reedMask`
   - 19-boats.js：`boatState`、`initBoatLights`、`updateBoats`
   - 20-villages-layout.js：`groundH`、`houses`、`landY`、`terrainAt`
-  - 21-villages-walls-roofs.js：`TOWN_SW`、`townU`
   - 28-map.js：`drawFar`
   - 29-controls.js：`dist`、`distT`、`isFar`、`pitch`、`yaw`、`yawT`
   - 30-audio.js：`audioUpdate`
@@ -1430,6 +1437,7 @@
   - 48-frame-move.js：`moveHouse`
   - 49-frame-sky-light.js：`updateSkyLight`
   - 50-frame-float.js：`floatHouse`
+  - 50b-frame-far.js：`updateFar`
   - 51-frame-camera.js：`updateCamera`
   - 52-frame-render.js：`hideEmpty`、`renderFrame`
 
@@ -1537,8 +1545,8 @@
 - `G.lastT`：43g-prayer.js
 - `G.life`：44-life.js
 - `G.lock`：53-frame.js
-- `G.lodC`：53-frame.js
-- `G.lodP`：53-frame.js
+- `G.lodC`：50b-frame-far.js
+- `G.lodP`：50b-frame-far.js
 - `G.lt`：49-frame-sky-light.js
 - `G.matsukaze`：43m-matsukaze.js
 - `G.meisho`：40b-meisho.js
