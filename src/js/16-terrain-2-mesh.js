@@ -6,6 +6,7 @@ const terrMat = new THREE.MeshLambertMaterial({ vertexColors: true });
 terrMat.onBeforeCompile = (sh) => {
   sh.uniforms.uHaze = { value: new THREE.Color(0x9fb4c8) };
   sh.uniforms.uLow = { value: 0 };
+  Object.assign(sh.uniforms, REL_UNI); // 山ひだと樹冠の絵（16-terrain-1b-relief.js）
   terrMat.userData.low = sh.uniforms.uLow;
   terrMat.userData.haze = sh.uniforms.uHaze;
   sh.uniforms.uSnow = { value: 0 };
@@ -38,13 +39,15 @@ terrMat.onBeforeCompile = (sh) => {
   sh.fragmentShader = sh.fragmentShader
     .replace(
       "#include <common>",
-      "#include <common>\n" + GLSL_NOISE + "\nuniform float uRf;varying float vH;varying vec2 vXZ;varying float vCv;varying vec3 vWN;varying float vNear;uniform vec4 uNear;uniform float uMist;uniform float uSnow;uniform float uSL;uniform float uSpr;uniform vec3 uSea;uniform float uCT;uniform float uCSh;uniform vec3 uSunT;uniform float uWin;uniform float uAut;uniform vec3 uHaze;uniform float uLow;uniform vec3 uMoonT;uniform float uMoonL;uniform float uNt;",
+      "#include <common>\n" + GLSL_NOISE + "\nuniform sampler2D tRel,tCrown;uniform float uRelOn;uniform vec4 uRelM;vec3 TN,hzC_;float hzA_;uniform float uRf;varying float vH;varying vec2 vXZ;varying float vCv;varying vec3 vWN;varying float vNear;uniform vec4 uNear;uniform float uMist;uniform float uSnow;uniform float uSL;uniform float uSpr;uniform vec3 uSea;uniform float uCT;uniform float uCSh;uniform vec3 uSunT;uniform float uWin;uniform float uAut;uniform vec3 uHaze;uniform float uLow;uniform vec3 uMoonT;uniform float uMoonL;uniform float uNt;",
     )
     .replace(
       "#include <color_fragment>",
       `#include <color_fragment>
-${TERR_FS_SLOPE}${TERR_FS_ROCK}${TERR_FS_SHORE}${TERR_FS_FOREST}${TERR_FS_AUTUMN}${TERR_FS_WINTER}${TERR_FS_SEASON}${TERR_FS_HAZE}`,
+${TERR_FS_SLOPE}${TERR_FS_ROCK}${TERR_FS_SHORE}${TERR_FS_FOREST}${TERR_FS_WINTER}${TERR_FS_SEASON}${TERR_FS_HAZE}`,
     )
+    .replace("#include <normal_fragment_maps>", "#include <normal_fragment_maps>\nnormal=normalize((viewMatrix*vec4(TN,0.)).xyz);")
+    .replace("#include <opaque_fragment>", TERR_FS_LIT + "#include <opaque_fragment>")
     .replace("#include <fog_fragment>", TERR_FS_BOSETSU + "#include <fog_fragment>\n" + TERR_FS_NIGHT);
 };
 terrGeo.setAttribute("aNear", new THREE.BufferAttribute(new Float32Array(terrGeo.attributes.position.count), 1));

@@ -387,6 +387,10 @@ def build():
             print(res.stderr.split('SyntaxError')[0][-400:] + 'SyntaxError' + res.stderr.split('SyntaxError')[-1][:200])
             raise SystemExit('コードに文法の誤りがあるため、組み立てを中止しました')
     shell = (r / 'src/shell.html').read_text()
+    # 山ひだの絵 r-*.webp（tools/relief.py）：コードの中の __RELIEF__ をファイルの名前に置き換える
+    rel = (r / 'data/relief.webp').read_bytes()
+    relf = f'r-{hashlib.sha1(rel).hexdigest()[:10]}.webp'
+    code = code.replace('__RELIEF__', ('../docs/' if os.environ.get('PROFILE') else '') + relf)
     if os.environ.get('PROFILE'):  # 計測用は1つのファイルのまま（tools/profile.py）
         (r / 'tools/.profile.html').write_text(shell.replace('__SCRIPT__', code.replace('__DATA__', data_json)))
         print('built tools/.profile.html（計測用）')
@@ -398,7 +402,7 @@ def build():
     code = 'window.__started=1;' + code.replace('__DATA__', 'await window.__data')
     hc = hashlib.sha1(code.encode()).hexdigest()[:10]
     hd = hashlib.sha1(data_json.encode()).hexdigest()[:10]
-    out = {f'c-{hc}.js': code.encode(), f'd-{hd}.json': data_json.encode()}
+    out = {f'c-{hc}.js': code.encode(), f'd-{hd}.json': data_json.encode(), relf: rel}
     lzf = r / f'docs/c-{hc}.lz'
     if lzf.exists():  # 同じコードの詰めたものがあれば使い回す（LZMA の版で中身が変わり、記録と食い違わないように）
         z = lzf.read_bytes()
@@ -438,14 +442,14 @@ try {{
 if (!ok) await import(U("c-{hc}.js").href);
 """
     html = shell.replace('__SCRIPT__', boot)
-    for f in list((r / 'docs').glob('c-*.js')) + list((r / 'docs').glob('c-*.lz')) + list((r / 'docs').glob('d-*.json')):
+    for f in list((r / 'docs').glob('c-*.js')) + list((r / 'docs').glob('c-*.lz')) + list((r / 'docs').glob('d-*.json')) + list((r / 'docs').glob('r-*.webp')):
         if f.name not in out:
             f.unlink()
     for k, v in out.items():
         if not (r / 'docs' / k).exists() or (r / 'docs' / k).read_bytes() != v:
             (r / 'docs' / k).write_bytes(v)
     (r / 'docs/index.html').write_text(html)
-    print(f'built docs/index.html（{len(html.encode()) // 1024}KB）＋ c-{hc}.lz（{len(z) // 1024}KB）・d-{hd}.json（{len(data_json) // 1024}KB）  部品 {len(parts)} 個 / ブイ {len(B)} 個')
+    print(f'built docs/index.html（{len(html.encode()) // 1024}KB）＋ c-{hc}.lz（{len(z) // 1024}KB）・d-{hd}.json（{len(data_json) // 1024}KB）・{relf}（{len(rel) // 1024}KB）  部品 {len(parts)} 個 / ブイ {len(B)} 個')
 
 
 if __name__ == '__main__':

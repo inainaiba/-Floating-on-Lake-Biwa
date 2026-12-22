@@ -6,18 +6,17 @@ const TERR_FS_SLOPE = `// カメラのまわりの細かい網目（nearPatch）
 // 傾き → 岩肌 → 低地と浜 → 田の区画 → 森（杉林・樹冠・新緑と深緑）→ 紅葉 → 冬枯れと雪 → 霞・雲の影・山の縁の光
 vec3 nrm=normalize(cross(dFdx(vec3(vXZ.x,vH,vXZ.y)),dFdy(vec3(vXZ.x,vH,vXZ.y))));
 if(nrm.y<0.)nrm=-nrm;
-// 山ひだの細部：標高データ（200m間隔）より細かい沢を、斜面の落ちる向きに伸びた筋として描く（作品の中で幅約140・60・28の3段。実寸で約560m・240m・110m）。
-// 沢の底ほど暗く（rocc）、平地には付けず、遠くて細かすぎる所（ちらつく距離）では消す
+// 山ひだ：実際の標高から作った絵（16-terrain-1b-relief.js）。向き（xy）と谷の暗さ（z：0.5 が平ら、小さいほど谷、大きいほど尾根）。
+// 島（vNear 2）は自前の細かい形があるので使わない。絵が届くまでは、粗い地形の向きのまま
 float fwT=length(fwidth(vXZ)); // 画面の1画素が覆う地面の幅：細かい模様は、これより細かくなる距離で平均の色へ溶かす（遠い山が砂嵐のように見えないよう）
-vec3 wn=normalize(vWN); // 頂点の間でなめらかにつないだ向き（三角形ごとの向きを使うと、筋が三角形の境で途切れる）
-float rocc=0.,rmt=smoothstep(20.,80.,vH)*smoothstep(.12,.45,length(wn.xz)); // 傾きが約7°〜27°（高さの強調込み）で効き始める
-if(rmt>0.){float fw=length(fwidth(vXZ));vec2 dn=normalize(wn.xz+1e-4),pp=vec2(-dn.y,dn.x);
- for(int o=0;o<3;o++){if(o>0&&uRf>.5)break; // 映り込みでは、いちばん大きな沢だけ
-  float sc=o==0?.0071:o==1?.0167:.036,w=o==0?.5:o==1?.32:.22; // 作品の1単位は実寸4m
-  float fd=1.-smoothstep(.12,.4,fw*sc);
-  vec2 q=vec2(dot(vXZ,pp)*sc,dot(vXZ,dn)*sc*.3)+float(o)*17.3+nzN(vXZ*sc*.5)*.8;
-  rocc+=(1.-smoothstep(0.,.45,abs(nzN(q)*2.-1.)))*w*fd*smoothstep(.25,.75,nzN(q*vec2(.45,.6)+5.3));} // 沢ごとに深さを変えて、櫛の目のような並びを崩す
- rocc*=rmt;}
+vec3 wn=normalize(vWN); // 頂点の間でなめらかにつないだ向き
+float rk=uRelOn*step(vNear,1.5)*smoothstep(1.5,8.,vH);
+vec3 rl=vec3(.5);
+if(rk>0.){rl=mix(rl,texture2D(tRel,(vXZ-uRelM.xy)*uRelM.zw).xyz,rk);
+ vec3 rN=vec3(rl.x*2.-1.,0.,rl.y*2.-1.);rN.y=sqrt(max(1.-dot(rN.xz,rN.xz),.02));
+ nrm=normalize(mix(nrm,rN,rk));wn=normalize(mix(wn,rN,rk));}
+TN=wn; // 光を当てる向き（森では樹冠のふくらみを足す。16-terrain-2-mesh.js で使う）
+float rocc=smoothstep(.5,.08,rl.z),ridg=smoothstep(.5,.9,rl.z);
 vec3 nrmE=normalize(vec3(nrm.x*3.,nrm.y,nrm.z*3.));
 float slope=1.-abs(nrm.y);
 diffuseColor.rgb*=.78+.5*smoothstep(.0,.6,1.-slope)*.25+.12;
@@ -26,8 +25,8 @@ diffuseColor.rgb*=.78+.5*smoothstep(.0,.6,1.-slope)*.25+.12;
 const TERR_FS_ROCK = `// 岩肌（急な斜面）
 {float rn=nzN(vXZ*.08);
 vec3 rock=mix(vec3(.38,.37,.34),vec3(.55,.53,.49),rn)*(.85+.3*mix(fract(sin(dot(floor(vXZ*.7),vec2(3.1,8.7)))*61.),.5,smoothstep(.25,.7,fwT*.7)));
-diffuseColor.rgb=mix(diffuseColor.rgb,rock,smoothstep(.42,.75,slope)*(.45+.4*rn)*smoothstep(10.,40.,vH));
-}diffuseColor.rgb*=.5+.75*clamp(dot(nrmE,normalize(vec3(.55,.6,.4))),0.,1.);
+diffuseColor.rgb=mix(diffuseColor.rgb,rock,smoothstep(mix(.42,.58,rk),mix(.75,.88,rk),slope)*(.45+.4*rn)*smoothstep(10.,40.,vH));
+}diffuseColor.rgb*=.97;
 float mic=.5+.5*sin(vXZ.x*3.1+sin(vXZ.y*2.7)*2.)*sin(vXZ.y*2.9+sin(vXZ.x*3.3));
 mic=mix(mic,fract(sin(dot(floor(vXZ*9.),vec2(12.9,4.1)))*437.),.5);
 diffuseColor.rgb*=.9+mic*.2*smoothstep(90.,8.,length(cameraPosition.xz-vXZ));
@@ -74,61 +73,36 @@ const TERR_FS_FOREST = `// 森
 float wood=smoothstep(1.2,3.,vH)*(1.-smoothstep(.75,.95,slope));
 wood*=1.-flt;
 float nrW=smoothstep(700.,120.,length(cameraPosition.xz-vXZ)); // 近い山ほど1：近くに立つ木の色に、山肌の明るさをそろえる
-vec2 c2q=vXZ*1.3,c2i=floor(c2q),c2f=fract(c2q);
-c2f=c2f*c2f*(3.-2.*c2f);
-float h2a=fract(sin(dot(c2i,vec2(9.1,3.7)))*517.3),h2b=fract(sin(dot(c2i+vec2(1,0),vec2(9.1,3.7)))*517.3),h2c=fract(sin(dot(c2i+vec2(0,1),vec2(9.1,3.7)))*517.3),h2d=fract(sin(dot(c2i+1.,vec2(9.1,3.7)))*517.3);
-float cn2=mix(mix(h2a,h2b,c2f.x),mix(h2c,h2d,c2f.x),c2f.y);
-cn2=mix(cn2,.5,smoothstep(.25,.7,fwT*1.3));
-cn=mix(cn,cn2,.4);
-{float cedar=smoothstep(.42,.78,pn*.6+cn2*.4)*smoothstep(15.,60.,vH);
-vec3 wc=mix(vec3(.13,.21,.1),vec3(.3,.38,.18),cn*cn);
-wc=mix(wc,vec3(.08,.13,.08)+vec3(.04,.05,.03)*cn,cedar*.6);
-{vec2 cq=vXZ*.22,ci=floor(cq),cf=fract(cq)-.5;
-cf+=vec2(fract(sin(dot(ci,vec2(1.7,9.2)))*91.),fract(sin(dot(ci,vec2(8.3,2.8)))*91.))*.5-.25;
-float cr=1.-smoothstep(.15,.55,length(cf));
-float lit=dot(normalize(vec3(cf.x,.6,cf.y)),normalize(vec3(.5,.7,.35)));
-wc*=.82+.32*cr*(.6+.4*lit)*smoothstep(160.,20.,length(cameraPosition.xz-vXZ))+.08*(1.-smoothstep(160.,20.,length(cameraPosition.xz-vXZ)));
-}wc=mix(wc,wc*vec3(1.3,1.38,1.)+vec3(.035,.045,.02),max(uSpr,0.)*.55*smoothstep(uSpr*1.2+.05,uSpr*1.2-.15,clamp(vH/${(700 * S * VEX).toFixed(2)},0.,1.)));
-wc*=1.+min(uSpr,0.)*.18;
-wc*=1.+nrW*(.45+.5*(cn2-.5));
-diffuseColor.rgb=mix(diffuseColor.rgb,wc,wood*.95);
-diffuseColor.rgb*=1.+.25*wood*(dot(nrmE,normalize(vec3(.55,.6,.4)))-.45);
-// 中景・遠景の樹冠：木の塊のふくらみ。日の当たる側を明るく、反対を暗く（細かすぎて ちらつく距離では消す）
-{vec2 sl=normalize(uSunT.xz+vec2(1e-4));
-float fw=length(fwidth(vXZ));
-float tc=0.;
-if(uRf<.5)for(int o=0;o<3;o++){float sc=o==0?.16:o==1?.055:.02;vec2 q=vXZ*sc,qi=floor(q),qf=fract(q);
- vec2 jt=vec2(fract(sin(dot(qi,vec2(7.7,3.1)))*91.),fract(sin(dot(qi,vec2(2.3,8.9)))*91.))*.5+.25;
- vec2 dd=qf-jt;float r=length(dd);
- float bump=1.-smoothstep(.12,.5,r);
- float face=dot(dd,-sl)/(r+.05);
- tc+=(bump*.6*face-(1.-bump)*.35)*(1.-smoothstep(.25,.6,fw*sc))*(o==0?.5:o==1?.45:.4);}
-diffuseColor.rgb*=1.+tc*.5*wood*(1.-uSnow*.6);}
-}
+// 樹冠の絵（CROWN：xy ふくらみの向き・z 高さ・w 木ごとの番号）を大きさを変えて2枚重ねる。遠くでは絵が自然にならされて、ちらつかない
+vec4 k1=texture2D(tCrown,vXZ*.0125),k2=uRf>.5?vec4(.5):texture2D(tCrown,mat2(.8,.6,-.6,.8)*vXZ*.0039+.31);
+{// 林の種類：杉・ヒノキの植林は中腹から下にまとまって、尾根は広葉樹
+float sp=nzN(vXZ*.011)*.55+nzN(vXZ*.045+4.)*.45,ced=smoothstep(.47,.64,nzN(vXZ*.016+9.)*.65+nzN(vXZ*.06)*.35-ridg*.25+.04)*smoothstep(4.,20.,vH);
+vec3 wc=mix(vec3(.105,.17,.065),vec3(.235,.315,.115),smoothstep(.2,.8,sp*.55+k1.w*.3+k2.w*.15));
+wc=mix(wc,vec3(.07,.125,.078)*(.85+.3*k1.w),ced*.8);
+wc=mix(wc,wc*vec3(1.4,1.45,1.)+vec3(.03,.04,.015),max(uSpr,0.)*.6*(1.-ced*.8)*smoothstep(uSpr*1.2+.05,uSpr*1.2-.15,clamp(vH/${(700 * S * VEX).toFixed(2)},0.,1.)-k1.w*.12)); // 新緑は麓から上へ
+wc*=1.+min(uSpr,0.)*.14;
+// 紅葉：山の上から降りてくる。広葉樹の木ごとに、黄土・橙・まれに赤
+if(uAut>0.){float hq=clamp(vH/${(650 * S * VEX).toFixed(2)},0.,1.),au=smoothstep(0.,.25,uAut*1.3-1.05+hq+(sp-.5)*.5+(k1.w-.5)*.35)*(1.-ced*.94)*smoothstep(${(15 * S * VEX).toFixed(2)},${(70 * S * VEX).toFixed(2)},vH);
+ vec3 ac=mix(vec3(.4,.2,.065),vec3(.44,.33,.1),smoothstep(.25,.75,k1.w*.6+k2.w*.4));ac=mix(ac,vec3(.4,.105,.05),step(.86,k1.w)*(1.-smoothstep(.6,2.,fwT)));
+ wc=mix(wc,ac*(.75+.5*sp),au*min(1.,uAut*1.1)*.72);}
+wc*=(.42+.8*k1.z)*(.74+.52*k2.z)*1.18; // 樹冠の間は暗く
+diffuseColor.rgb=mix(diffuseColor.rgb,wc,wood*.96);
+vec2 bn=(k1.xy*2.-1.)*.9+(k2.xy*2.-1.)*.6;
+TN=normalize(vec3(wn.x+bn.x*wood,wn.y,wn.z+bn.y*wood));}
 // 山ひだの細部の陰影：森の色で塗り替えたあとに、沢の底を暗く、その間の尾根をわずかに明るく（上の rocc）
-diffuseColor.rgb*=1.-.75*rocc+.08*rmt;
+diffuseColor.rgb*=1.-.5*rocc+.14*ridg;
 // 尾根は明るく乾いた色、谷は暗く湿った色（山ひだ）
 {float cvv=clamp(vCv,-1.,1.),land_=smoothstep(3.,14.,vH);
 diffuseColor.rgb*=1.+land_*(cvv>0.?cvv*.22:cvv*.3);
 diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*vec3(1.06,1.03,.9),land_*max(cvv,0.)*.5);
 diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*vec3(.86,.95,1.02),land_*max(-cvv,0.)*.6);}diffuseColor.rgb*=1.-wood*(.28-.2*nrW)*(1.-uSnow*.5*(1.-uSnow*smoothstep(90.,120.,vH)));
 `;
-// 紅葉
-const TERR_FS_AUTUMN = `// 紅葉
-vec2 aq=vXZ*.35,ai=floor(aq),af=fract(aq);
-af=af*af*(3.-2.*af);
-float a1=fract(sin(dot(ai,vec2(12.9,78.2)))*43758.5),a2=fract(sin(dot(ai+vec2(1,0),vec2(12.9,78.2)))*43758.5),a3=fract(sin(dot(ai+vec2(0,1),vec2(12.9,78.2)))*43758.5),a4=fract(sin(dot(ai+1.,vec2(12.9,78.2)))*43758.5);
-float nz=mix(mix(a1,a2,af.x),mix(a3,a4,af.x),af.y);
-float afr=smoothstep(.25,.7,fwT*.35);
-nz=mix(nz,.5+(nzN(vXZ*.02+3.1)-.5)*.2+(nzN(vXZ*.08+8.3)-.5)*.3*(1.-smoothstep(.3,.8,fwT*.08)),afr); // 遠くでは細かな点をならし、ゆるやかな濃淡だけ残す
-diffuseColor.rgb=mix(diffuseColor.rgb,mix(mix(vec3(.62,.22,.07),vec3(.78,.5,.1),mix(fract(nz*7.),.45,afr)),vec3(.55,.12,.06),mix(step(.85,fract(nz*13.)),.15,afr)),uAut*.85*smoothstep(.45,.62,nz)*smoothstep(${(20 * S * VEX).toFixed(2)},${(120 * S * VEX).toFixed(2)},vH)*smoothstep(1.-uAut*1.1,1.15-uAut*1.1,1.-clamp(vH/${(700 * S * VEX).toFixed(2)},0.,1.)+(dot(nrmE,normalize(vec3(.55,.6,.4)))-.5)*.25));
-`;
 // 冬枯れと雪
 const TERR_FS_WINTER = `// 冬枯れと雪
 diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*vec3(1.05,.92,.75),uWin);
 diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.9,.92,.94)*(.85+.15*mic),uSL*(1.-smoothstep(.55,.9,slope))*smoothstep(.3,1.2,vH));
-float snw_=uSnow*smoothstep(${(600 * S * VEX).toFixed(2)},${(800 * S * VEX).toFixed(2)},vH+(fract(sin(dot(floor(vXZ*.6),vec2(3.,7.)))*91.)-.5)*${(120 * S * VEX).toFixed(2)});
-diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.93,.94,.96),snw_);
+float snw_=uSnow*smoothstep(${(600 * S * VEX).toFixed(2)},${(800 * S * VEX).toFixed(2)},vH+(k1.w*.4+k2.w*.3+nzN(vXZ*.03+2.)*.3-.5+rocc*.25)*${(220 * S * VEX).toFixed(2)});
+diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.93,.94,.96)*(.8+.2*k1.z),snw_*(.72+.28*k1.z)); // 木の間から、木の影がのぞく
 `;
 // 遠くの霞・雲の影・朝夕の山の縁の光
 // 山肌の季節のむら（控えめに）：4月は斜面に点々と山桜の淡い桃色、5〜6月は新緑の明るい黄緑の濃淡、
@@ -151,11 +125,21 @@ vec2 sd2=normalize(uSunT.xz+1e-4);
 float face=pow(max(dot(normalize(nrm.xz+1e-4),sd2),0.),2.)*smoothstep(.05,.5,1.-nrm.y);
 diffuseColor.rgb+=vec3(1.,.55,.3)*face*low*smoothstep(40.,180.,vH)*.35;
 }// 遠い山ほど、白いかすみではなく暗い青灰の影に沈む
-diffuseColor.rgb=mix(diffuseColor.rgb,mix(uHaze*1.1,uHaze*vec3(.5,.56,.68),smoothstep(${glf(LOOK.farDarkFrom)},${glf(LOOK.farDarkTo)},dc_)),clamp(hz,0.,1.)*${glf(LOOK.hazeAmount)});
-diffuseColor.rgb*=1.+.12*hz;
+// 霞は色と濃さだけ決めて（hzC_・hzA_）、光を当てたあとに重ねる（TERR_FS_LIT）。山ひだの明暗が霞にまで付くと、遠い山が白い縞に見えるため
+{float h1=clamp(hz,0.,1.)*${glf(LOOK.hazeAmount)},g1=1.+.12*hz;hzA_=(1.-h1)*g1;hzC_=mix(uHaze*1.1,uHaze*vec3(.5,.56,.68),smoothstep(${glf(LOOK.farDarkFrom)},${glf(LOOK.farDarkTo)},dc_))*h1*g1;}
 // 空気の層：谷や山すそ（低い所）ほど霞がたまり、尾根が一枚ずつ浮かぶ。朝の霧の日は濃く
-{float vf=(1.-smoothstep(8.,90.,vH))*smoothstep(40.,350.,dc_)*(.06+.16*uMist)*(1.-.7*flt);diffuseColor.rgb=mix(diffuseColor.rgb,uHaze*1.18,clamp(vf,0.,1.));}
+{float vf=(1.-smoothstep(8.,90.,vH))*smoothstep(40.,350.,dc_)*(.06+.16*uMist)*(1.-.7*flt);vf=clamp(vf,0.,1.);hzA_*=1.-vf;hzC_=hzC_*(1.-vf)+uHaze*1.18*vf;}
 }`;
+// 光を当てたあと：霞を、山ひだをごく淡くした山の明るさで重ねる
+const TERR_FS_LIT = `{vec3 nm_=normalize((viewMatrix*vec4(mix(normalize(vWN),wn,.35),0.)).xyz),L_=ambientLightColor;
+#if NUM_DIR_LIGHTS>0
+L_+=directionalLights[0].color*max(dot(nm_,directionalLights[0].direction),0.);
+#endif
+#if NUM_HEMI_LIGHTS>0
+L_+=getHemisphereLightIrradiance(hemisphereLights[0],nm_);
+#endif
+outgoingLight=outgoingLight*hzA_+hzC_*L_*RECIPROCAL_PI;}
+`;
 // 夜の山並み（霧をかけた後の色に重ねる。夜は光が弱く、色を変えても暗さに埋もれるため）：
 // 月に向いた斜面に青白い光の縁、遠い稜線ほど夜空の地平の色に近づけて、重なる山を見分けられるように
 // 比良の暮雪：冬の朝夕、日が低くなって山が影に沈んでも、山の上の雪は空の明かりを映して淡く浮かぶ

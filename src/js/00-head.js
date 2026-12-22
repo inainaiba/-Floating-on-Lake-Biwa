@@ -36,6 +36,17 @@ if (window.__floating) {
     return orig.call(this, a, b);
   };
 }
+// three.js は物を作るたびに名札（uuid）に Math.random を使う。読み込みの間の乱数（00-head.js）をずらして
+// 後の部品の配置（木など）が変わらないよう、後から足した物は noRnd の中で（本当の乱数で）作る
+const noRnd = (fn) => {
+  const r = Math.random;
+  Math.random = TRUE_RANDOM;
+  try {
+    return fn();
+  } finally {
+    Math.random = r;
+  }
+};
 // 点を丸く柔らかく描くための小さな画像（蛍・花びら・落ち葉など）
 G.dotTex = (() => {
   const c = document.createElement("canvas");

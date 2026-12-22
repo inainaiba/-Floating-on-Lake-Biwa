@@ -5,7 +5,7 @@
 部品は番号順に1つのモジュールとしてつながる。後ろの部品で作る名前は、前の部品の「読み込み時に動く処理」からは使えない（関数の中や毎フレームの処理からは使える）。
 
 ## 00-head.js
-- 作る：`CHUNK`、`FRAME_HOOKS`、`G`、`GLSL_NOISE`、`LATE`、`LEAFTX`、`NEAR_TREE_MAT`、`PLACE_LOG`、`TRUE_RANDOM`、`chunkCenter`、`chunkOf`、`chunkify`、`lazyMatrix`、`mergeStatic`、`mkLeaf`、`onFrame`、`placeLog`、`uploadTo`
+- 作る：`CHUNK`、`FRAME_HOOKS`、`G`、`GLSL_NOISE`、`LATE`、`LEAFTX`、`NEAR_TREE_MAT`、`PLACE_LOG`、`TRUE_RANDOM`、`chunkCenter`、`chunkOf`、`chunkify`、`lazyMatrix`、`mergeStatic`、`mkLeaf`、`noRnd`、`onFrame`、`placeLog`、`uploadTo`
 - 使う：
   - 01-settings.js（後ろの部品・要注意）：`S`
   - 20-villages-layout.js（後ろの部品・関数なので可）：`cvTex`
@@ -128,7 +128,16 @@
   - 12-renderer.js：`QUALITY`
 
 ## 16-terrain-1-colors.js
-- 作る：`TERR_FS_AUTUMN`、`TERR_FS_BOSETSU`、`TERR_FS_FOREST`、`TERR_FS_HAZE`、`TERR_FS_NIGHT`、`TERR_FS_ROCK`、`TERR_FS_SEASON`、`TERR_FS_SHORE`、`TERR_FS_SLOPE`、`TERR_FS_WINTER`
+- 作る：`TERR_FS_BOSETSU`、`TERR_FS_FOREST`、`TERR_FS_HAZE`、`TERR_FS_LIT`、`TERR_FS_NIGHT`、`TERR_FS_ROCK`、`TERR_FS_SEASON`、`TERR_FS_SHORE`、`TERR_FS_SLOPE`、`TERR_FS_WINTER`
+
+## 16-terrain-1b-relief.js
+- 作る：`RELIEF_LOAD`、`REL_AMP`、`REL_STEP`、`REL_UNI`、`bakeRelief`
+- 使う：
+  - 00-head.js：`noRnd`、`onFrame`
+  - 01-settings.js：`S`
+  - 10-start.js：`rnd`
+  - 12-renderer.js：`renderer`
+  - 16-terrain-0-ground.js：`DEM`、`DEM_D`
 
 ## 16-terrain-2-mesh.js
 - 作る：`FOREST_TINT`、`MIST_U`、`NEAR_U`、`SNOW`、`TERR_CELL`、`TERR_RF`、`landContours`、`terr`、`terrMat`
@@ -139,11 +148,13 @@
   - 06-inner-lakes.js：`maxX`、`maxY`、`minX`、`minY`
   - 12-renderer.js：`QUALITY`、`scene`
   - 16-terrain-0-ground.js：`NEAR`、`TH`、`TW`、`VEX`、`nearAt`、`nearBlk`、`tdx`、`tdy`、`terrColor`、`terrGeo`、`terrGrid`、`terrH`、`terrHD`、`tx0`、`ty0`
-  - 16-terrain-1-colors.js：`TERR_FS_BOSETSU`、`TERR_FS_NIGHT`
+  - 16-terrain-1-colors.js：`TERR_FS_BOSETSU`、`TERR_FS_LIT`、`TERR_FS_NIGHT`
+  - 16-terrain-1b-relief.js：`REL_UNI`
 
 ## 16-terrain-2b-fit.js
 - 作る：`FIT_GLSL`、`FIT_MATS`、`fitAll`、`fitGround`、`fitShader`、`gdy`、`meshM`、`meshY`
 - 使う：
+  - 00-head.js：`noRnd`
   - 01-settings.js：`S`
   - 06-inner-lakes.js：`inLake`
   - 12-renderer.js：`scene`
@@ -151,7 +162,6 @@
   - 16-terrain-2-mesh.js：`NEAR_U`
   - 16-terrain-3-isles.js（後ろの部品・関数なので可）：`isleH`
   - 20-villages-layout.js（後ろの部品・関数なので可）：`landY`
-  - 21-villages-walls-roofs.js（後ろの部品・要注意）：`noRnd`
 
 ## 16-terrain-3-isles.js
 - 作る：`ISLES`、`ISLE_DEM`、`ISLE_H`、`OKI`、`OKI_BOX`、`isleGrid`、`isleH`、`isleShape`、`okiZone`
@@ -256,9 +266,9 @@
   - 19-boats.js：`PORT`
 
 ## 21-villages-walls-roofs.js
-- 作る：`MODERN_ROOF`、`MODERN_WALL`、`TOWN_SW`、`ZERO_M`、`atlasMat`、`noRnd`、`plainHouse`、`roofMH`、`roofs`、`roofs2`、`skirt`、`townCut`、`townNear`、`townU`、`wallAt`、`wallAt2`、`wallGA`、`wallGB`、`wallM2`、`wallVar`、`walls`、`walls2`
+- 作る：`MODERN_ROOF`、`MODERN_WALL`、`TOWN_SW`、`ZERO_M`、`atlasMat`、`plainHouse`、`roofMH`、`roofs`、`roofs2`、`skirt`、`townCut`、`townNear`、`townU`、`wallAt`、`wallAt2`、`wallGA`、`wallGB`、`wallM2`、`wallVar`、`walls`、`walls2`
 - 使う：
-  - 00-head.js：`G`、`NEAR_TREE_MAT`、`TRUE_RANDOM`
+  - 00-head.js：`G`、`NEAR_TREE_MAT`、`noRnd`
   - 01-settings.js：`S`
   - 05-lake.js：`outer`
   - 06-inner-lakes.js：`inLake`
@@ -288,11 +298,12 @@
 ## 21c-town-far.js
 - 作る：（なし）
 - 使う：
+  - 00-head.js：`noRnd`
   - 01-settings.js：`S`
   - 12-renderer.js：`scene`
   - 16-terrain-0-ground.js：`VEX`
   - 20-villages-layout.js：`houses`、`roofSnowU`
-  - 21-villages-walls-roofs.js：`noRnd`、`townCut`
+  - 21-villages-walls-roofs.js：`townCut`
 
 ## 22-village-lights-roads.js
 - 作る：`wGd`、`wUp`、`winGeo`、`winU`、`windows`、`wp`
@@ -774,7 +785,7 @@
 ## 43d-reed-uses.js
 - 作る：（なし）
 - 使う：
-  - 00-head.js：`onFrame`、`placeLog`
+  - 00-head.js：`noRnd`、`onFrame`、`placeLog`
   - 01-settings.js：`S`
   - 03b-meisho-sites.js：`katsuraShore`
   - 05-lake.js：`outer`
@@ -786,7 +797,6 @@
   - 16-terrain-2b-fit.js：`fitGround`
   - 16-terrain-4-reeds.js：`REED_SITES`
   - 20-villages-layout.js：`bHash`、`cvTex`、`houses`、`landY`
-  - 21-villages-walls-roofs.js：`noRnd`
 
 ## 43e-reed-near.js
 - 作る：（なし）
@@ -1065,7 +1075,7 @@
 ## 43x-higanbana.js
 - 作る：（なし）
 - 使う：
-  - 00-head.js：`G`、`onFrame`、`placeLog`
+  - 00-head.js：`G`、`noRnd`、`onFrame`、`placeLog`
   - 01-settings.js：`S`
   - 02-season.js：`LOOK`、`SEASON`
   - 03b-meisho-sites.js：`KATSURA`
@@ -1079,7 +1089,6 @@
   - 16-terrain-4-reeds.js：`reedU`
   - 17-trees.js：`cardForest`
   - 20-villages-layout.js：`cvTex`、`houses`、`landY`
-  - 21-villages-walls-roofs.js：`noRnd`
   - 29-controls.js：`isFar`
 
 ## 44-life.js
@@ -1396,7 +1405,7 @@
 - `__cam`：53-frame.js
 - `__fail`：12-renderer.js
 - `__failed`：12-renderer.js
-- `__floating`：00-head.js、10-start.js
+- `__floating`：00-head.js、10-start.js、16-terrain-1b-relief.js
 - `__frames`：53-frame.js
 - `__goal`：53-frame.js
 - `__pause`：53-frame.js
