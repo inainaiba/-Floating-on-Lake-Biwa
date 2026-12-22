@@ -447,7 +447,7 @@ if (luPts.length) {
       }
   }
 }
-const ROOF_COLS = [0x3c4046, 0x474b51, 0x707479, 0x969ba0, 0x51606e, 0x7a4038, 0x4f7ea8, 0x5a9590];
+const ROOF_COLS = [0x4d5259, 0x5b6067, 0x707479, 0x969ba0, 0x51606e, 0x7a4038, 0x4f7ea8, 0x5a9590];
 const wallG = new THREE.BoxGeometry(1, 1, 1).translate(0, 0.5, 0);
 const roofShape = new THREE.Shape([
   new THREE.Vector2(-0.66, -0.04),
@@ -595,6 +595,7 @@ const wallM = new THREE.MeshLambertMaterial({ color: 0xffffff, map: wallTex }),
 const roofSnowU = { value: 0 };
 roofM.onBeforeCompile = (sh) => {
   sh.uniforms.uRS = roofSnowU;
+  Object.assign(sh.uniforms, LITE);
   sh.vertexShader = sh.vertexShader
     .replace("#include <common>", "#include <common>\nvarying float vUp;")
     .replace(
@@ -602,7 +603,14 @@ roofM.onBeforeCompile = (sh) => {
       "#include <beginnormal_vertex>\nvUp=normalize(mat3(modelMatrix)*mat3(instanceMatrix)*objectNormal).y;",
     );
   sh.fragmentShader = sh.fragmentShader
-    .replace("#include <common>", "#include <common>\nvarying float vUp;uniform float uRS;")
+    .replace("#include <common>", "#include <common>\nvarying float vUp;uniform float uRS;uniform vec3 uLH,uLS,uLD;")
+    // いぶし瓦の艶：空の色を淡く映し、斜めに見るほど銀色に。日の向きの照り返しも少し
+    .replace(
+      "#include <opaque_fragment>",
+      `{vec3 nv_=normalize(vNormal),ev_=normalize(vViewPosition);if(dot(nv_,ev_)<0.)nv_=-nv_;float up_=smoothstep(.3,.7,vUp)*(1.-.7*uRS);
+outgoingLight+=(uLH*(.06+.1*pow(1.-dot(nv_,ev_),2.))+uLS*.05*pow(max(dot(nv_,normalize(ev_+(viewMatrix*vec4(uLD,0.)).xyz)),0.),12.))*up_;}
+#include <opaque_fragment>`,
+    )
     .replace(
       "#include <map_fragment>",
       "#include <map_fragment>\ndiffuseColor.rgb=mix(diffuseColor.rgb,vec3(.93,.95,.97),uRS*smoothstep(-.2,.3,vUp));",

@@ -110,7 +110,7 @@ function buildHouse() {
         al = new Float32Array(n * 4).fill(1);
       for (let i = 0; i < n; i++) al[i * 4 + 3] = [0, 1, 0.9, 0.45, 0][Math.floor(i / 49)];
       rg.setAttribute("color", new THREE.BufferAttribute(al, 4));
-      const fo = new THREE.Mesh(rg, new THREE.MeshBasicMaterial({ color: 0xffffff, vertexColors: true, transparent: true, opacity: 0.2, depthWrite: false }));
+      const fo = new THREE.Mesh(rg, new THREE.MeshBasicMaterial({ color: 0xffffff, vertexColors: true, transparent: true, opacity: 0.11, depthWrite: false }));
       fo.scale.set(1, 1, sz.z / Math.max(sz.x, sz.z));
       fo.position.set((bb.min.x + bb.max.x) / 2, 0.08, (bb.min.z + bb.max.z) / 2);
       g.add(fo);

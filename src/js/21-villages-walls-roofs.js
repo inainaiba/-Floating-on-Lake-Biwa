@@ -8,11 +8,11 @@ function wallVar(g, ox, k, upper) {
   g.fillStyle = "#e6e0d4";
   g.fillRect(0, 0, w, h);
   if (!upper) {
-    g.fillStyle = "#6b5a48";
+    g.fillStyle = "#83705c";
     g.fillRect(0, h * 0.82, w, h * 0.18);
   }
   if (k % 2) {
-    g.fillStyle = "#5a4a3a";
+    g.fillStyle = "#776551";
     g.fillRect(0, h * 0.45, w, h * 0.37);
     for (let x = 0; x < w; x += 6) {
       g.fillStyle = "rgba(0,0,0,.25)";
@@ -98,6 +98,11 @@ function atlasMat(tx) {
     sh.vertexShader = sh.vertexShader
       .replace("#include <common>", "#include <common>\nattribute float aVar;")
       .replace("#include <uv_vertex>", "#include <uv_vertex>\nvMapUv.x=(fract(vMapUv.x*.9999)+aVar)*.25;");
+    // 湖面と空からの照り返し：日陰の壁でも、板目と漆喰の違いが見えるように
+    Object.assign(sh.uniforms, LITE);
+    sh.fragmentShader = sh.fragmentShader
+      .replace("#include <common>", "#include <common>\nuniform vec3 uLH;")
+      .replace("#include <opaque_fragment>", "outgoingLight+=diffuseColor.rgb*uLH*.19;\n#include <opaque_fragment>");
   };
   return m;
 }
@@ -172,15 +177,16 @@ townNear(walls, walls2, roofs, roofs2, skirt);
     }
     {
       const wc =
-        h.roof < 0.22
-          ? 0x65584c
+        // 焼杉・古びた板・漆喰・土壁・風雨にさらされて銀鼠になった板（日陰でも板目が見える明るさに）
+        h.roof < 0.15
+          ? 0x75685b
           : h.roof < 0.3
-            ? 0x7e6d59
-            : h.roof < 0.42
+            ? 0x968471
+            : h.roof < 0.44
               ? 0xece6da
-              : h.roof < 0.7
-                ? 0xbfb6a6
-                : 0x8a7f70;
+              : h.roof < 0.72
+                ? 0xc9c0b0
+                : 0xa39a8c;
       const wc2 = h.modern ? MODERN_WALL[Math.floor(h.roof * 97) % MODERN_WALL.length] : wc;
       walls2.setColorAt(i, new THREE.Color(wc2));
       h.fc = [wc2, 0, 0.42 * h.d * (h.modern ? 0.62 : 0.95)]; // 簡略形の壁の色・屋根の色・屋根の高さ（21c-town-far.js）
@@ -226,7 +232,7 @@ for (let i = 0; i < houses.length; i++) {
   const cc = new THREE.Color();
   roofs.getColorAt(i, cc);
   roofs2.setColorAt(i, cc);
-  skirt.setColorAt(i, cc.clone().multiplyScalar(0.85));
+  skirt.setColorAt(i, cc.clone().multiplyScalar(0.94));
 }
 for (const m of [walls, walls2, roofs, roofs2, skirt]) {
   m.castShadow = QUALITY.treeShadow;
