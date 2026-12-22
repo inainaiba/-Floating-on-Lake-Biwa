@@ -18,6 +18,24 @@ function hideEmpty() {
   return hid;
 }
 // 物の位置（行列）の計算は、1コマに1回だけ、自分で行う（00-head.js の updTree）。three.js が描くたびに行う計算は止めてある（12-renderer.js）
+// 描く先 rt を W×H で作っておき、使うのは左下の w×h だけにする（VIEW）。sc は、それを読むシェーダーに渡す値（xy：座標に掛ける、zw：使う範囲の端）。
+// three.js は rt.width・rt.height を、作るとき（はじめて描く先にしたとき）の大きさと、縁のなめらか処理（MSAA）を1枚にまとめる範囲に使う。
+// 作り終えてから w×h に書き換えるので、まとめる手間も使う範囲だけで済む
+function fitRT(rt, W, H, w, h, sc) {
+  if (rt._W !== W || rt._H !== H) {
+    rt.width = 0;
+    rt.setSize((rt._W = W), (rt._H = H));
+    renderer.setRenderTarget(rt);
+    renderer.setRenderTarget(null);
+  }
+  if (rt.width !== w || rt.height !== h) {
+    rt.width = w;
+    rt.height = h;
+    rt.viewport.set(0, 0, w, h);
+    rt.scissor.set(0, 0, w, h);
+  }
+  sc.set(w / W, h / H, (w - 0.5) / W, (h - 0.5) / H);
+}
 function renderFrame(c, W, wxNow, day, sunAngle) {
   {
     const q = 5000 / (QUALITY.waterGrid);
@@ -26,6 +44,7 @@ function renderFrame(c, W, wxNow, day, sunAngle) {
   }
   updTree(scene, false); // 物の位置の計算は、1コマに1回だけ（映り込みのために一部を隠す前に）
   if (!G.rt) {
+    setRes(VIEW.s); // 33-resize.js より後の部品が作った光の粒にも、点の大きさを合わせる
     // 後処理の前の描画もマルチサンプルで滑らかに（細い部材や遠景のちらつきを抑える）
     G.rt = new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType, samples: QUALITY.msaa });
     G.gq = new THREE.Mesh(
@@ -35,6 +54,10 @@ function renderFrame(c, W, wxNow, day, sunAngle) {
           tD: { value: null },
           tBl: { value: null },
           tBl2: { value: null },
+          uSc: { value: new THREE.Vector4() }, // tD・tBl・tBl2 の、使っている範囲（fitRT）
+          uSb: { value: new THREE.Vector4() },
+          uSb2: { value: new THREE.Vector4() },
+          ...NZ_U,
           uAsp: { value: 1.6 },
           uSunS: { value: new THREE.Vector3(0, 0, 0) },
           uBlue: { value: 0 },
@@ -49,24 +72,24 @@ function renderFrame(c, W, wxNow, day, sunAngle) {
         depthTest: false,
         depthWrite: false,
         vertexShader: `varying vec2 vU;void main(){vU=uv;gl_Position=vec4(position.xy,0.,1.);}`,
-        fragmentShader: `uniform sampler2D tD;uniform sampler2D tBl;uniform sampler2D tBl2;uniform float uAsp;uniform vec3 uSunS;uniform float uBlue;
+        fragmentShader: `uniform sampler2D tD;uniform sampler2D tBl;uniform sampler2D tBl2;uniform vec4 uSc,uSb,uSb2;uniform float uAsp;uniform vec3 uSunS;uniform float uBlue;
 
 uniform float uWarm,uDay,uMorn,uTm,uMoonL,uVeil,uDeep;
 varying vec2 vU;
    vec3 aces(vec3 x){return clamp((x*(2.51*x+.03))/(x*(2.43*x+.59)+.14),0.,1.);
 }
-float bh(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5);}
-float bn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(bh(i),bh(i+vec2(1,0)),f.x),mix(bh(i+vec2(0,1)),bh(i+1.),f.x),f.y);}
+${GLSL_NOISE}
+vec3 sD(vec2 u){return texture2D(tD,min(u*uSc.xy,uSc.zw)).rgb;}
    void main(){
 // 輪郭をほどく：画面を筆の流れのような向きの場に沿って、少しずつずらした色を重ねる。
 // 輪郭がにじんで隣の色と溶け合う。画面の上（遠景）ほど強く、下（手前）は控えめ。場はゆっくり漂うだけで、ちらつかない
 vec2 q=vU*vec2(uAsp,1.);
-float fa=(bn(q*9.+uTm*.004)*.7+bn(q*23.-uTm*.003)*.3)*6.2832;
+float fa=(nzN(q*9.+uTm*.004)*.7+nzN(q*23.-uTm*.003)*.3)*6.2832;
 vec2 dir=vec2(cos(fa),sin(fa))*vec2(1./uAsp,1.)*(.00015+.00025*smoothstep(.15,.75,vU.y));
-vec2 jt=(vec2(bn(q*61.),bn(q*61.+7.3))-.5)*.0001;
-vec3 c0=texture2D(tD,vU+jt).rgb*.76+texture2D(tD,vU+dir+jt).rgb*.09+texture2D(tD,vU-dir).rgb*.09+texture2D(tD,vU+dir*2.2-jt).rgb*.06;
+vec2 jt=(vec2(nzN(q*61.),nzN(q*61.+7.3))-.5)*.0001;
+vec3 c0=sD(vU+jt)*.76+sD(vU+dir+jt)*.09+sD(vU-dir)*.09+sD(vU+dir*2.2-jt)*.06;
 vec3 c=aces(c0*1.15);
-vec3 bl=texture2D(tBl,vU).rgb,bl2=texture2D(tBl2,vU).rgb; // 明るい所のにじみ：近いにじみ（半分の解像度）と、広く空気ごと光るにじみ（8分の1の解像度）
+vec3 bl=texture2D(tBl,min(vU*uSb.xy,uSb.zw)).rgb,bl2=texture2D(tBl2,min(vU*uSb2.xy,uSb2.zw)).rgb; // 明るい所のにじみ：近いにじみ（半分の解像度）と、広く空気ごと光るにじみ（8分の1の解像度）
 vec3 glowT=mix(vec3(1.,.98,.95),vec3(1.,.95,.86),uWarm); // にじみの色：朝夕は金色に
 float gk=mix(1.,.3,uDay*(1.-uWarm)); // 昼の明るい空まで光らせない（朝夕・夜に強く）
 c+=bl*vec3(.15,.14,.13)*glowT+bl2*.02*glowT*gk;
@@ -137,19 +160,20 @@ c+=gr*(.022-.01*l);
     G.blQ = new THREE.Mesh(
       new THREE.PlaneGeometry(2, 2),
       new THREE.ShaderMaterial({
-        uniforms: { tD: { value: null }, uNt: { value: 0 } },
+        uniforms: { tD: { value: null }, uSc: G.gq.material.uniforms.uSc, uNt: { value: 0 } },
         depthTest: false,
         depthWrite: false,
         vertexShader: `varying vec2 vU;void main(){vU=uv;gl_Position=vec4(position.xy,0.,1.);}`,
-        fragmentShader: `uniform sampler2D tD;uniform float uNt;varying vec2 vU;
+        fragmentShader: `uniform sampler2D tD;uniform vec4 uSc;uniform float uNt;varying vec2 vU;
 vec3 aces(vec3 x){return clamp((x*(2.51*x+.03))/(x*(2.43*x+.59)+.14),0.,1.);}
+vec3 sD(vec2 u){return texture2D(tD,min(u*uSc.xy,uSc.zw)).rgb;}
 void main(){vec3 bl=vec3(0.);
 for(int i=0;i<16;i++){float a=float(i)*2.399,r=.003+.0032*float(i);
-vec3 s=aces(texture2D(tD,vU+vec2(cos(a),sin(a))*r*vec2(1.,1.6)).rgb*1.15);
+vec3 s=aces(sD(vU+vec2(cos(a),sin(a))*r*vec2(1.,1.6))*1.15);
 bl+=max(s-.55,0.)*(1.-float(i)/20.);}
 // 夜の灯りの尾：強い光だけを、下へ長く・上へ短く、縦に薄く引きのばす（長く開けた写真のにじみ。ほんの少し）
 if(uNt>0.){vec3 st=vec3(0.);for(int j=1;j<9;j++){float o=float(j)*.0022,k=1.-float(j)/9.;
-st+=(max(aces(texture2D(tD,vU+vec2(0.,o)).rgb*1.15)-.7,0.)+max(aces(texture2D(tD,vU-vec2(0.,o*.5)).rgb*1.15)-.7,0.)*.6)*k;}
+st+=(max(aces(sD(vU+vec2(0.,o))*1.15)-.7,0.)+max(aces(sD(vU-vec2(0.,o*.5))*1.15)-.7,0.)*.6)*k;}
 bl+=st*uNt*${glf(LOOK.nightStreak)};}
 gl_FragColor=vec4(bl,1.);}`,
       }),
@@ -161,14 +185,14 @@ gl_FragColor=vec4(bl,1.);}`,
     G.bl2Q = new THREE.Mesh(
       new THREE.PlaneGeometry(2, 2),
       new THREE.ShaderMaterial({
-        uniforms: { tB: { value: null } },
+        uniforms: { tB: { value: null }, uSb: G.gq.material.uniforms.uSb },
         depthTest: false,
         depthWrite: false,
         vertexShader: `varying vec2 vU;void main(){vU=uv;gl_Position=vec4(position.xy,0.,1.);}`,
-        fragmentShader: `uniform sampler2D tB;varying vec2 vU;
+        fragmentShader: `uniform sampler2D tB;uniform vec4 uSb;varying vec2 vU;
 void main(){vec3 b=vec3(0.);float w=0.;
 for(int i=0;i<24;i++){float a=float(i)*2.399,r=.01+.0075*float(i),k=1.-float(i)/28.;
-b+=texture2D(tB,vU+vec2(cos(a),sin(a))*r*vec2(1.,1.6)).rgb*k;w+=k;}
+b+=texture2D(tB,min((vU+vec2(cos(a),sin(a))*r*vec2(1.,1.6))*uSb.xy,uSb.zw)).rgb*k;w+=k;}
 gl_FragColor=vec4(b/w*1.6,1.);}`,
       }),
     );
@@ -176,20 +200,14 @@ gl_FragColor=vec4(b/w*1.6,1.);}`,
     G.bl2S.add(G.bl2Q);
     G.gc = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
   }
-  {
-    const w = renderer.domElement.width,
-      h = renderer.domElement.height;
-    if (G.rt.width !== w || G.rt.height !== h) G.rt.setSize(w, h);
-  }
+  fitRT(G.rt, VIEW.W, VIEW.H, VIEW.w, VIEW.h, G.gq.material.uniforms.uSc.value);
   {
     if (!G.rf) {
       G.rf = new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType }); // 映り込みは波でにじむので、画面の6〜7割ほどの解像度で描く（画質の表の reflection。1コマおきに描くようにして浮いた分、以前より少し細かくした）
       G.rc = new THREE.PerspectiveCamera();
     }
-    const w = renderer.domElement.width,
-      h = renderer.domElement.height,
-      rs = QUALITY.reflection;
-    if (G.rf.width !== Math.floor(w * rs) || G.rf.height !== Math.floor(h * rs)) G.rf.setSize(Math.floor(w * rs), Math.floor(h * rs));
+    const rs = QUALITY.reflection;
+    fitRT(G.rf, Math.floor(VIEW.W * rs), Math.floor(VIEW.H * rs), Math.floor(VIEW.w * rs), Math.floor(VIEW.h * rs), waterU.uRfS.value);
     const rc = G.rc;
     const wy = water.position.y;
     camera.updateMatrixWorld();
@@ -345,7 +363,6 @@ gl_FragColor=vec4(b/w*1.6,1.);}`,
     } // doRefl
     waterU.uRefl.value = G.rf.texture;
     waterU.uWy.value = wy;
-    waterU.uRes.value.set(w, h);
     waterU.uCalm.value = Math.max(0, 1 - W.s / 6) * (wxNow.rain > 0.3 ? 0.3 : 1);
     waterRipples();
     trailBound();
@@ -403,9 +420,10 @@ gl_FragColor=vec4(b/w*1.6,1.);}`,
   renderer.setRenderTarget(null);
   G.gq.material.uniforms.tD.value = G.rt.texture;
   {
-    const w = Math.max(1, renderer.domElement.width >> 1),
-      h = Math.max(1, renderer.domElement.height >> 1);
-    if (G.blRT.width !== w || G.blRT.height !== h) G.blRT.setSize(w, h);
+    const u = G.gq.material.uniforms,
+      half = (v, k) => Math.max(1, v >> k);
+    fitRT(G.blRT, half(VIEW.W, 1), half(VIEW.H, 1), half(VIEW.w, 1), half(VIEW.h, 1), u.uSb.value);
+    fitRT(G.bl2RT, half(VIEW.W, 3), half(VIEW.H, 3), half(VIEW.w, 3), half(VIEW.h, 3), u.uSb2.value);
     G.blQ.material.uniforms.tD.value = G.rt.texture;
     G.blQ.material.uniforms.uNt.value = 1 - Math.max(Math.min(1, day * 2.5) * (1 - wxNow.dark), Math.max(0, 1 - Math.abs(Math.sin(sunAngle)) * 2.2)); // 夜の深さ（仕上げの ngt と同じ）
     const tm = renderer.toneMapping;
@@ -413,9 +431,6 @@ gl_FragColor=vec4(b/w*1.6,1.);}`,
     renderer.setRenderTarget(G.blRT);
     renderer.render(G.blS, G.gc);
     {
-      const w2 = Math.max(1, renderer.domElement.width >> 3),
-        h2 = Math.max(1, renderer.domElement.height >> 3);
-      if (G.bl2RT.width !== w2 || G.bl2RT.height !== h2) G.bl2RT.setSize(w2, h2);
       G.bl2Q.material.uniforms.tB.value = G.blRT.texture;
       renderer.setRenderTarget(G.bl2RT);
       renderer.render(G.bl2S, G.gc);

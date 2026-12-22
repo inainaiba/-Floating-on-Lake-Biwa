@@ -160,7 +160,7 @@ function updateSkyLight(dt, t, c, W) {
           deep = hr < 12 ? Math.max(0, Math.min(1, (hr + 1) / 1.5, (5 - hr) / 1.2)) : Math.max(0, Math.min(1, (hr - 23) / 1.5));
         G.deepNight = deep;
         G.towns.mat.uniforms.uOp.value = nt * (1 - wxNow.gray * 0.35) * (1 - 0.55 * deep);
-        G.towns.mat.uniforms.uScale.value = renderer.domElement.height / 2;
+        G.towns.mat.uniforms.uScale.value = VIEW.h / 2;
         G.towns.pts.visible = nt > 0.01;
       }
     }
@@ -334,8 +334,8 @@ function updateSkyLight(dt, t, c, W) {
   for (const g of glassMats)
     g.emissive.set(night ? LIGHT_COLORS[CUST.light] : 0).multiplyScalar(night ? CUST.bright * (g === G.glowMat ? LOOK.glowNight : LOOK.glassNight) * flick : 0);
   portLamps.visible = night || day < 0.12;
-  windows.material.size = 3.4 * (1 + (wxNow.white || 0) * 1.6);
-  if (G.street) G.street.material.size = 2.4 * (1 + (wxNow.white || 0) * 1.8);
+  windows.material.size = 3.4 * VIEW.s * (1 + (wxNow.white || 0) * 1.6);
+  if (G.street) G.street.material.size = 2.4 * VIEW.s * (1 + (wxNow.white || 0) * 1.8);
   if (G.torii) {
     G.torii.L.intensity = day < 0.08 ? 60 : 0;
     G.torii.red.emissive.set(day < 0.08 ? 0x3a0e06 : 0);

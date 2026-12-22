@@ -6,6 +6,7 @@ function takePhoto() {
     d = Math.min(3, 2400 / Math.max(w, h), Math.max(devicePixelRatio, 1) * 1.5);
   renderer.setPixelRatio(d);
   renderer.setSize(w, h, false);
+  setRes(1);
   G.snapNow = true; // 次の描画のあとで画像にする（53-frame.js）
 }
 // 描いた直後のフレームの中で呼ぶ（描画の結果が残っているうちに読み出すため）

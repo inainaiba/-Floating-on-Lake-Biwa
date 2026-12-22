@@ -93,10 +93,10 @@ const waterU = {
   uHD: { value: new THREE.Vector2(1, 0) }, // その進む向き
   uWd: { value: new THREE.Vector2(1, 0) },
   uRefl: { value: null },
+  uRfS: { value: new THREE.Vector4(1, 1, 1, 1) }, // 映り込みの画像のうち、使っている範囲（52-frame-render.js の fitRT）
   uTM: { value: new THREE.Matrix4() },
   uWy: { value: 0 },
   uRfT: { value: new THREE.Vector2() }, // 前のコマの映り込みを使い回すコマで、岸や山までの見立ての距離（描きたてのコマは 0）と、描いてから視点の動いた距離
-  uRes: { value: new THREE.Vector2(1, 1) },
   uCalm: { value: 1 },
   uSD: { value: 0 },
   uMist: { value: 0 },
@@ -171,7 +171,7 @@ uniform vec4 uHW;uniform vec2 uHD;
 float WKE; // 八の字の航跡の波頭の明るさ（下の合成で使う）
 uniform vec2 uWd;
 uniform sampler2D uRefl;
-uniform vec2 uRes;
+uniform vec4 uRfS;
 uniform float uCalm;
 uniform float uSD;
 uniform float uMist;uniform float uGap;uniform float uLowSun;
@@ -179,6 +179,7 @@ uniform float uMp2;
 uniform vec4 uBr;
 uniform float uCSh;uniform float uCl,uLead;uniform vec3 uMoonD;uniform float uMnt;
 ${GLSL_NOISE}
+vec4 rfT(vec2 u){return texture2D(uRefl,min(u*uRfS.xy,uRfS.zw));}
 uniform mat4 uTM;
 uniform float uWy;
 uniform vec2 uRfT;
@@ -409,10 +410,10 @@ for(int k=-3;
 k<=3;
 k++)for(int j=-1;
 j<=1;
-j++)rf+=texture2D(uRefl,ruv+vec2(float(j)*.003,float(k)*.0018*(1.+(1.-uCalm)*.9))*max(1.-uCalm*.85,.5*uMnt)*mix(.35,1.,smoothstep(15.,140.,dc))); // 凪では鏡（夜は少し縦ににじむ）、波があると縦に伸びてにじむ
+j++)rf+=rfT(ruv+vec2(float(j)*.003,float(k)*.0018*(1.+(1.-uCalm)*.9))*max(1.-uCalm*.85,.5*uMnt)*mix(.35,1.,smoothstep(15.,140.,dc))); // 凪では鏡（夜は少し縦ににじむ）、波があると縦に伸びてにじむ
 rf/=21.;
 // 夜の灯りの映り込み：明るい灯りほど水面に縦長の筋になって揺れる
-{float nt=uMnt;if(nt>.01){vec3 sk=vec3(0.),sa=vec3(0.);for(int k=-12;k<=12;k++){float fk=float(k);vec4 s=texture2D(uRefl,ruv+vec2(sin(fk*1.7+uT2*1.6)*.0026*(1.-uCalm*.55),fk*.0075));vec3 v=(s.rgb/max(s.a,.001))*s.a*(1.-abs(fk)/13.);sk=max(sk,v);sa+=v;}
+{float nt=uMnt;if(nt>.01){vec3 sk=vec3(0.),sa=vec3(0.);for(int k=-12;k<=12;k++){float fk=float(k);vec4 s=rfT(ruv+vec2(sin(fk*1.7+uT2*1.6)*.0026*(1.-uCalm*.55),fk*.0075));vec3 v=(s.rgb/max(s.a,.001))*s.a*(1.-abs(fk)/13.);sk=max(sk,v);sa+=v;}
 // 灯りの筋：長く、やわらかく（いちばん明るい所と、ならした明るさを混ぜる）
 sk=mix(sk,sa/9.,.35);rf.rgb+=max(sk-.33,0.)*1.3*nt*rf.a;}}
 float fogR=1.-smoothstep(uFog.x*.5,uFog.y*.55,dc);

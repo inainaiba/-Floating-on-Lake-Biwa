@@ -58,7 +58,7 @@ function frameStep(now) {
   fpsN++;
   fpsT += Math.min(0.25, gap / 1000);
   if (fpsT > (G.resUp ? 3 : 1.5) && (!G.prof || G.perfMode)) {
-    // 描画が重いときは解像度を下げる。解像度を変えると描く画面を作り直すので一瞬止まる。何度も上げ下げしないよう、
+    // 描画が重いときは解像度を下げる（描く範囲を変えるだけで、何も作り直さない。33-resize.js の setRes）。何度も上げ下げしないよう、
     //   下げるのは「目標の7割に届かない」が2回続いたとき（半分に届かないときはすぐ）、上げるのは「目標の95%を超える」が2回続いたときだけ。
     //   目標は描く速さ（書き換えの速さ ÷ 飛ばす数。60〜72コマ）。確認用 ?debug のときは、撮影の条件をそろえるため変えない（?debug&perf は除く）
     const f = fpsN / fpsT,
@@ -69,7 +69,7 @@ function frameStep(now) {
     else if (f > goal * 0.95 && PACE.high) (resScale = Math.min(QUALITY.resMax, resScale + 0.05)), (G.resUp = 1), (PACE.high = 0), (PACE.low = 0);
     else if (f > goal * 0.95) (PACE.high = 1), (PACE.low = 0);
     else (PACE.low = 0), (PACE.high = 0);
-    if (old !== resScale) resize();
+    if (old !== resScale) setRes(resScale / QUALITY.canvas);
     fpsN = 0;
     fpsT = 0;
   }
@@ -186,6 +186,7 @@ if (Q.has("debug")) {
     if (reset) (SLOW.list.length = 0), (SLOW.n = 0), (SLOW.since = 0), (SLOW.gaps.length = 0);
     return r;
   };
+  window.__res = setRes; // 確認用：景色を描く細かさ（1＝画面と同じ）を変える
   window.__goal = (dx, dy) => (B.goal = [B.x + dx, B.y + dy]); // 確認用：いまの所から (dx, dy)（実寸m）へ向かわせる
   if (/[?&]perf/.test(location.search)) {
     G.noRender = /[?&]norender/.test(location.search);

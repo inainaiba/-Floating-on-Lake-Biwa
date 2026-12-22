@@ -91,7 +91,7 @@
   - 10-start.js：`st`
 
 ## 12-renderer.js
-- 作る：`HQ`、`MOBILE`、`MOBILE_`、`QQ`、`QUAL`、`QUALITY`、`QUALITY_TABLE`、`camera`、`renderer`、`resScale`、`scene`、`thinQ`
+- 作る：`HQ`、`MOBILE`、`MOBILE_`、`QQ`、`QUAL`、`QUALITY`、`QUALITY_TABLE`、`VIEW`、`camera`、`renderer`、`resScale`、`scene`、`thinQ`
 - 使う：
   - 01-settings.js：`CFG`、`Q`
 
@@ -543,12 +543,12 @@
   - 00-head.js：`G`
   - 12-renderer.js：`renderer`
   - 31-ui.js：`$`
-  - 33-resize.js（後ろの部品・関数なので可）：`resize`
+  - 33-resize.js（後ろの部品・関数なので可）：`resize`、`setRes`
 
 ## 33-resize.js
-- 作る：`resize`
+- 作る：`resize`、`setRes`
 - 使う：
-  - 12-renderer.js：`MOBILE`、`QUALITY`、`camera`、`renderer`、`resScale`
+  - 12-renderer.js：`MOBILE`、`QUALITY`、`VIEW`、`camera`、`renderer`、`resScale`、`scene`
   - 28-map.js：`far`
 
 ## 34-frame-state.js
@@ -572,7 +572,7 @@
   - 04-clock.js：`DAY`、`PH`
   - 07-depth.js：`depth`
   - 10-start.js：`rnd`
-  - 12-renderer.js：`QUALITY`、`camera`、`renderer`、`scene`
+  - 12-renderer.js：`QUALITY`、`VIEW`、`camera`、`scene`
   - 14-water.js：`waterU`
   - 29-controls.js：`isFar`、`yaw`
   - 30-audio.js：`SND`、`nburst`
@@ -597,7 +597,7 @@
   - 06-inner-lakes.js：`inLake`
   - 07-depth.js：`shoreSnap`
   - 10-start.js：`rnd`
-  - 12-renderer.js：`QUALITY`、`camera`、`renderer`、`scene`
+  - 12-renderer.js：`QUALITY`、`VIEW`、`camera`、`scene`
   - 14-water.js：`water`
   - 19-boats.js：`PORT_SITES`、`ROUTES`
   - 20-villages-layout.js：`cvTex`
@@ -641,7 +641,7 @@
   - 06-inner-lakes.js：`inLake`、`inRiver`
   - 07-depth.js：`depth`、`shoreSnap`
   - 10-start.js：`rnd`
-  - 12-renderer.js：`camera`、`renderer`、`scene`
+  - 12-renderer.js：`VIEW`、`camera`、`scene`
   - 14-water.js：`water`、`waveH`
   - 20-villages-layout.js：`VILLAGES`、`cvTex`、`landY`
   - 29-controls.js：`isFar`
@@ -1340,7 +1340,7 @@
   - 04-clock.js：`DAY`、`astro`
   - 08-weather.js：`LEVEL`、`WXQ`
   - 09-wind.js：`flow`
-  - 12-renderer.js：`camera`、`renderer`、`scene`
+  - 12-renderer.js：`VIEW`、`camera`、`renderer`、`scene`
   - 13-sky-dome.js：`hemi`、`skyDome`、`skyU`、`sun`
   - 13b-lite.js：`LITE`、`liteUp`
   - 14-water.js：`setWaves`、`water`、`waterU`、`waves`
@@ -1394,17 +1394,18 @@
   - 42-ambience.js：`idleLook`
 
 ## 52-frame-render.js
-- 作る：`INST`、`hideEmpty`、`renderFrame`
+- 作る：`INST`、`fitRT`、`hideEmpty`、`renderFrame`
 - 使う：
   - 00-head.js：`G`、`chunkCenter`、`updTree`
   - 01-settings.js：`S`
   - 07-depth.js：`distShore`
   - 11-state.js：`B`、`camX`、`camZ`
-  - 12-renderer.js：`QUALITY`、`camera`、`renderer`、`scene`
+  - 12-renderer.js：`QUALITY`、`VIEW`、`camera`、`renderer`、`scene`
   - 13-sky-dome.js：`skyDome`、`skyU`、`sun`
   - 14-water.js：`trailBound`、`water`、`waterRipples`、`waterU`
   - 16-terrain-2-mesh.js：`TERR_RF`
   - 18-buildings-3-build.js：`house`
+  - 33-resize.js：`setRes`
 
 ## 53-frame.js
 - 作る：`FRAME_ERR`、`PACE`、`SLOW`、`frame`、`frameErr`、`frameStep`、`slowLog`
@@ -1432,7 +1433,7 @@
   - 30-audio.js：`audioUpdate`
   - 31-ui.js：`resumeLake`
   - 32-photo.js：`finishPhoto`
-  - 33-resize.js：`resize`
+  - 33-resize.js：`setRes`
   - 34-frame-state.js：`fpsN`、`fpsT`、`last`、`trailT`
   - 48-frame-move.js：`moveHouse`
   - 49-frame-sky-light.js：`updateSkyLight`
@@ -1451,6 +1452,7 @@
 - `__goal`：53-frame.js
 - `__pause`：53-frame.js
 - `__ready`：12-renderer.js、53-frame.js
+- `__res`：53-frame.js
 - `__scene`：53-frame.js
 - `__set`：53-frame.js
 - `__setH`：53-frame.js

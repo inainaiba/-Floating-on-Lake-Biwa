@@ -201,7 +201,7 @@ void main(){
     U.uY.value = water.position.y;
     U.uOn.value = on;
     U.uNight.value = night;
-    U.uPx.value = renderer.domElement.height / (2 * Math.tan((camera.fov * Math.PI) / 360));
+    U.uPx.value = VIEW.h / (2 * Math.tan((camera.fov * Math.PI) / 360));
     // 昼の水しぶきは白く、日なたほど明るい
     U.uDay.value.setScalar(0.25 + 0.35 * Math.min(1, day * 2));
     // 夜の水面の光の筋
