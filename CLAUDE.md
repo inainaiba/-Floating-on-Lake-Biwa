@@ -48,6 +48,7 @@
 - 屋根の形の高さは `ROOF_H`・`roofSag`（20-villages-layout.js）。棟・妻壁もこれに合わせる。草や花の十字の板には `leafCard`（26-forests.js。裏から見ても黒くならない）を、`onBeforeCompile` を書いた後に付ける（`fitGround` も同じ）
 - 空は 13-sky-dome.js：立体の雲は大きさ `FQ`・高さ `tall`・底の色 `amb`。朝夕の色の層は `SKY_FS_TWILIGHT`（水に映る空も同じ式を使うので、使う値は水の uniform にも要る）。画面全体の朝夕の色味（52-frame-render.js の `uWarm`）は薄く（強いと灰桃色に濁る）
 - 内陸の家は `data/inland.json`（60m の升に1ビット）と `21d-inland.js`。山腹の家は梢の形に下を抜いて、木立に半分隠す（`hill`）。窓口は `inlandAt`・`inlandX`・`inlandY`（20-villages-layout.js）。画質ごとの距離は `QUALITY.inland`
+- 夜の町明かり（22b-town-glow.js）のにじみと粒は、升目や「何軒に1つ」で置かない（遠くで列がそろい、等間隔の帯や格子に見える）。升ごとの一覧 `list` は、雲の明かりの方角と浜選びだけに使う。月の大きさは `LOOK.moonSize`
 - 水上建築は `44c-halls-0-common.js`（共通の道具 `HALL`）・`44c-halls-1〜7`（建物ごと）・`44c-halls-8-frame.js`（毎コマの更新・音）
 
 ## トークンを節約する読み方
