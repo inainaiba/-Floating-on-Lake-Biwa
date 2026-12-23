@@ -58,7 +58,7 @@ void main(){float a=texture2D(uMap,gl_PointCoord).a*vA;if(a<.003)discard;gl_Frag
       m0 = Math.max(0, 1 - Math.abs(h - 6.3) / 2.2),
       calm = Math.max(0, 1 - f.W.s / 3),
       season = c.month >= 5 && c.month <= 7 ? 0.45 : 1,
-      a = m0 * m0 * (3 - 2 * m0) * calm * season * (rain > 0.3 ? 0 : 1);
+      a = Math.max(m0 * m0 * (3 - 2 * m0) * calm * season * (rain > 0.3 ? 0 : 1), 0.8 * f.wxNow.low); // 霧の日は、日中も湖面を流れる
     MIST_U.value = a; // 谷の霞（16-terrain-2-mesh.js）
     mist.visible = a > 0.01 && !isFar;
     if (!mist.visible) return;

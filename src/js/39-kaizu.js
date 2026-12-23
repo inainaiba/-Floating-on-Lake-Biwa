@@ -77,8 +77,8 @@ G.kaizu = (() => {
   }
   thinQ(rocks);
   const ri = new THREE.InstancedMesh(
-    new THREE.DodecahedronGeometry(1, 0),
-    fitGround(new THREE.MeshLambertMaterial({ color: 0xffffff })),
+    stoneGeo(1),
+    fitGround(stoneMat()),
     Math.max(1, rocks.length),
   );
   const M = new THREE.Matrix4(),
@@ -93,7 +93,7 @@ G.kaizu = (() => {
       new THREE.Vector3(s * 1.3, s * 0.8, s),
     );
     ri.setMatrixAt(i, M);
-    ri.setColorAt(i, c.setRGB(0.42 + R() * 0.14, 0.41 + R() * 0.13, 0.39 + R() * 0.11));
+    ri.setColorAt(i, stoneTone(c, (R() + R() + R()) % 1));
   });
   g.add(ri);
   fitGround(wm);

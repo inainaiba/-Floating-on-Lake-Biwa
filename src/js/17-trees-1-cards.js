@@ -6,7 +6,8 @@ vRg=vec3(th.y,0.,-th.x);vUp=vec3(-th.x*sin(el),cos(el),-th.y*sin(el));
 float az=atan(th.x,th.y)-atan(-im_[0].z,im_[0].x);vA=fract(az/6.2832+1.)*${TREE_VIEWS}.;
 float h1=fract(sin(dot(floor(tw.xz*7.),vec2(12.9898,78.233)))*43758.5);vRow=uRow*2.+step(.5,h1);vMi=fract(h1*13.7)<.5?1.:-1.;vA=vMi>0.?vA:mod(${TREE_VIEWS}.-vA,${TREE_VIEWS}.);vTu=vec2(.5+(uv.x-.5)*vMi,uv.y); // 半分の木は左右を裏返して、同じ姿が並ばないように
 
-vec3 of_=vRg*position.x*sx_+vUp*position.y*sy_;`,
+vec3 of_=vRg*position.x*sx_+vUp*position.y*sy_;
+of_.xz+=vec2(cos(h1*57.),sin(h1*57.))*position.y*sy_*(abs(uRow-1.)<.5?.04+.17*fract(h1*31.7):.05*fract(h1*31.7));`,
   // 山の森は「木立」：1つの置き場所に、ひとまわり小さい木を何本かまとめて立てる（1本ずつ大きく描くより、森が細かく柔らかく見える。
   // 描く回数は1本のときと同じ）。aQ 木立の中の何本目か・aGr・aGc 地面の傾き（xy）と尾根の丸み（z）。細かい地面・粗い地面のそれぞれ。tw と tc を、その木の場所へずらす
   GROVE_VERT = `vec2 gw_=(modelMatrix*instanceMatrix*vec4(0.,0.,0.,1.)).xz;float q1=fract(sin(dot(floor(gw_*7.),vec2(12.9898,78.233)))*43758.5),qa=aQ*2.4+q1*6.283,sg_=length(vec3(instanceMatrix[0]));
@@ -120,7 +121,7 @@ diffuseColor.a*=mix(1.,smoothstep(.2,.62,vTu.y+(ts.g-.5)*.25),vGs);`
 vec3 n_=vec3(tv.xy*2.-1.,0.);n_.x*=vMi;n_.z=sqrt(max(0.,1.-dot(n_.xy,n_.xy)));vec3 fw_=cross(vRg,vUp),wn_=normalize(vRg*n_.x+vUp*n_.y+fw_*(n_.z+.12));
 ${grove ? "wn_=normalize(wn_+vGn);" : ""} // 遠いほど、山肌と同じ斜面の向きで光を受ける
 float lf_=smoothstep(.2,.32,tv.z),sh_=clamp((tv.z-.3)/.7,0.,1.);
-vec3 al_=mix(uWood*(.2+3.4*tv.z),diffuseColor.rgb*mix(uBase,vec3(1.),uAu),lf_);
+vec3 al_=mix(uWood*mix(vec3(.86,1.02,1.1),vec3(1.12,.98,.88),smoothstep(.08,.5,vTu.y))*(.2+3.4*tv.z),diffuseColor.rgb*mix(uBase,vec3(1.),uAu),lf_);
 al_*=mix(1.,mix(.86,1.1,sh_),lf_)*mix(vec3(.97,.99,1.05),vec3(1.05,1.02,.92),sh_); // 奥の葉は青み、外の葉はわずかに黄み
 al_=mix(al_,vec3(.78,.81,.86),uSn*smoothstep(-.35,.7,wn_.y)*(.55+.45*sh_)); // 雪の日は、枝の上に雪
 vec3 vd_=normalize(-fw_);

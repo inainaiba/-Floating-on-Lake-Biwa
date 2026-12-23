@@ -1,7 +1,7 @@
 // 防波堤
 const brk = new THREE.InstancedMesh(
   new THREE.BoxGeometry(22, 1.6, 2.2),
-  new THREE.MeshLambertMaterial({ color: 0x9a988f }),
+  solidSkin(new THREE.MeshLambertMaterial({ color: 0xa3a096 }), { joint: 5.5 }),
   breaks.length,
 );
 {
@@ -317,16 +317,7 @@ G.biwako = railLine(RAIL.biwako, RAIL.biwakoTunnels, RAIL.biwakoStations, { lift
   });
   // （砂の板 Sd は、どれも大きさ0で置いていて見えないので、景色には足さない。作る所は、乱数の順番を変えないために残す）
   // カメラのすぐ前に来た石は描かない（目の前の石が、画面を横切る大きな黒い面に見えるため）
-  const stM = new THREE.MeshLambertMaterial({ color: 0xffffff, flatShading: true });
-  stM.onBeforeCompile = (sh) => {
-    sh.fragmentShader = sh.fragmentShader.replace("void main() {", "void main() {\nif(length(vViewPosition)<9.)discard;");
-  };
-  stM.customProgramCacheKey = () => "stone-near";
-  const St = new THREE.InstancedMesh(
-      new THREE.DodecahedronGeometry(0.35, 0),
-      stM,
-      stones.length,
-    ),
+  const St = new THREE.InstancedMesh(stoneGeo(0.35), stoneMat(9), stones.length),
     cc = new THREE.Color(); // 西岸の山際は石浜
   stones.forEach(([x, y], i) => {
     const s = 0.4 + R() * 1.2;
@@ -336,7 +327,7 @@ G.biwako = railLine(RAIL.biwako, RAIL.biwakoTunnels, RAIL.biwakoStations, { lift
       new THREE.Vector3(s, s * 0.6, s),
     );
     St.setMatrixAt(i, M);
-    St.setColorAt(i, cc.setHSL(0.08, 0.08, 0.35 + R() * 0.3));
+    St.setColorAt(i, stoneTone(cc, R()));
   });
   scene.add(St);
 }
@@ -432,23 +423,10 @@ G.biwako = railLine(RAIL.biwako, RAIL.biwakoTunnels, RAIL.biwakoStations, { lift
   }
   // 桟橋：板を横に並べた床（長さに合わせて板の模様を繰り返す）と、両側の杭、先の灯り。
   // 夜も真っ黒の帯にならないよう、少しだけ自らの明るさを持たせる
-  const plankTx = cvTex(64, 16, (g, w, h) => {
-    g.fillStyle = "#fff";
-    g.fillRect(0, 0, w, h);
-    for (let x = 0; x < w; x += 8) {
-      g.fillStyle = `rgba(0,0,0,${(0.05 + Math.random() * 0.1).toFixed(2)})`;
-      g.fillRect(x, 0, 7, h);
-      g.fillStyle = "rgba(0,0,0,.35)";
-      g.fillRect(x + 7, 0, 1, h);
-    }
-  });
-  plankTx.wrapS = THREE.RepeatWrapping;
-  const plankM = new THREE.MeshLambertMaterial({ color: 0xa2927a, map: plankTx, emissive: 0x16130f });
-  plankM.onBeforeCompile = (sh) => {
-    sh.vertexShader = sh.vertexShader.replace("#include <uv_vertex>", "#include <uv_vertex>\nvMapUv=vec2(uv.x*length(instanceMatrix[0].xyz)/2.4,uv.y);");
-  };
-  plankM.customProgramCacheKey = () => "pier-planks";
-  const J = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 0.35, 2.2).translate(0.5, 0, 0), plankM, js.length);
+  // 薄い板の床を、下の2本の桁が受ける
+  skipRnd(20);
+  const pierG = noRnd(() => uniteGeo([new THREE.BoxGeometry(1, 0.13, 2.2).translate(0.5, 0.11, 0), new THREE.BoxGeometry(1, 0.24, 0.2).translate(0.5, -0.075, 0.78), new THREE.BoxGeometry(1, 0.24, 0.2).translate(0.5, -0.075, -0.78)])),
+    J = new THREE.InstancedMesh(pierG, solidSkin(new THREE.MeshLambertMaterial({ color: 0xa2927a, emissive: 0x16130f }), { joint: 0.32, wood: true }), js.length);
   // 杭：両側に4mおき。水の中へ下ろす
   const posts = [];
   js.forEach(([x, y, a, len]) => {

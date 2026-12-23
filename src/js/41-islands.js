@@ -58,8 +58,8 @@ G.isl = (() => {
   }
   thinQ(rk);
   const I = new THREE.InstancedMesh(
-    new THREE.DodecahedronGeometry(1, 0),
-    new THREE.MeshLambertMaterial({ color: 0xffffff, flatShading: true }),
+    stoneGeo(1),
+    stoneMat(),
     Math.max(1, rk.length),
   );
   const M = new THREE.Matrix4(),
@@ -73,7 +73,7 @@ G.isl = (() => {
       new THREE.Vector3(s, s * 1.4, s),
     );
     I.setMatrixAt(i, M);
-    I.setColorAt(i, c.setRGB(0.33 + R() * 0.08, 0.31 + R() * 0.07, 0.28 + R() * 0.06)); // 湖の岩：灰茶（白いと雪の塊に見える）
+    I.setColorAt(i, stoneTone(c, (R() + R() + R()) % 1)); // 湖の岩：灰茶（白いと雪の塊に見える）
   });
   scene.add(I);
   // 島の木は遠くからも見えるように、消える距離を岸の木の2倍に（島の山肌が裸に見えないように）
@@ -282,7 +282,8 @@ G.okishima = (() => {
       ty = (s.y2 - s.y1) / s.L;
     const bx = s.x1 * S + s.nx * 22 + tx * 20,
       bz = s.y1 * S + s.ny * 22 + ty * 20;
-    add(new THREE.Mesh(new THREE.BoxGeometry(60, 2.2, 3), baseM), bx, 0.1, bz, -Math.atan2(ty, tx));
+    add(new THREE.Mesh(new THREE.BoxGeometry(60, 2.2, 3), noRnd(() => solidSkin(new THREE.MeshLambertMaterial({ color: 0x9c988d }), { joint: 6, axis: [tx, ty] }))), bx, 0.1, bz, -Math.atan2(ty, tx)).userData.keep = true; // 肌の模様が向きを使うので、束ねない
+    skipRnd(4);
   }
   // 浜の赤い鳥居：村の東の外れ、石の浜に湖を向いて立つ。脇に細い木の桟橋と、ひと群れのヨシ
   {

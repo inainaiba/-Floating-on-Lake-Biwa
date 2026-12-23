@@ -98,7 +98,7 @@ const WVF = (() => {
 for(int i=0;i<${N};i++){vec4 s=uS[i];float f=dot(s.xy,vU-d)+s.w,c=cos(f-.32*cos(f));vec2 e=s.xy*(s.z*c);g+=e;d+=e*(.3/dot(s.xy,s.xy));}
 gl_FragColor=vec4(g,g*g);}`,
     }),
-    // 波の並び：n0〜n1 は、絵の1枚に入る波の数。長い波ほど風の向きにそろい、短い波ほど向きがばらける。傾きの2乗の平均が 1 になるように整える
+    // 波の並び：n0〜n1 は、絵の1枚に入る波の数。長い波ほど風の向きにそろい、短い波ほど向きがばらける（s0・s1 はばらけ方。小さいと波頭が長くそろい、横から見て放射状の筋に見える）。傾きの2乗の平均が 1 になるように整える
     list = (T, n0, n1, s0, s1) => {
       const L = [],
         seen = new Set();
@@ -112,7 +112,7 @@ gl_FragColor=vec4(g,g*g);}`,
         if ((!m && !q) || seen.has(m + "," + q)) continue;
         seen.add(m + "," + q);
         const k = (TAU * Math.hypot(m, q)) / T;
-        L.push({ m, q, p, w: 0.75 * Math.sqrt(9.8 * k + 0.0022 * k * k * k), s: 0.5 + 0.5 * Math.cos(a) ** 2 });
+        L.push({ m, q, p, w: 0.75 * Math.sqrt(9.8 * k + 0.0022 * k * k * k), s: 0.7 + 0.3 * Math.cos(a) ** 2 });
       }
       const v = Math.sqrt(L.reduce((e, o) => e + (o.s * o.s) / 4, 0));
       return L.map((o) => ({ ...o, z: o.s / v / (TAU * Math.hypot(o.m, o.q)) }));
@@ -128,7 +128,7 @@ gl_FragColor=vec4(g,g*g);}`,
         wrapT: THREE.RepeatWrapping,
         anisotropy: an,
       }),
-    F = { A: { L: list(tile.A, 3, 24, 0.9, 1.5), t: mk() }, B: { L: list(tile.B, 4, 40, 1.5, 2.6), t: mk() } },
+    F = { A: { L: list(tile.A, 3, 24, 1.5, 2.3), t: mk() }, B: { L: list(tile.B, 4, 40, 1.5, 2.6), t: mk() } },
     q = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), mat);
   q.frustumCulled = false;
   scene_.add(q);

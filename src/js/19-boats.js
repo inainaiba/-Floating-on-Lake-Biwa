@@ -64,7 +64,7 @@ const ROUTES = [
     path: ["nagahama", "chikubu"],
     trips: 2,
     v: 7,
-    kind: "cruise",
+    kind: "benten", // 長浜の便は「べんてん」（19d-ship-cruise.js）
     hours: [0.31, 0.73],
     stop: ["nagahama", "chikubu"],
   },
@@ -366,40 +366,9 @@ function boatState(c) {
 // 船の形
 function makeBoat(kind) {
   const g = new THREE.Group(),
-    white = new THREE.MeshLambertMaterial({ color: 0xf2f2ee }),
-    dark = new THREE.MeshLambertMaterial({ color: 0x2d3a48 });
-  const add = (geo, m, x = 0, y = 0, z = 0) => {
-    const o = new THREE.Mesh(geo, m);
-    o.position.set(x, y, z);
-    g.add(o);
-    return o;
-  };
-  // 船体：上から見て舳先のとがった形を、高さ h だけ立ち上げる（長さ L・幅 W、+x が舳先）
-  const hullGeo = (L, W, h, bow) => {
-    const sh = new THREE.Shape();
-    sh.moveTo(-L / 2, -W / 2);
-    sh.lineTo(L / 2 - bow, -W / 2);
-    sh.quadraticCurveTo(L / 2 - bow * 0.15, -W * 0.3, L / 2, 0);
-    sh.quadraticCurveTo(L / 2 - bow * 0.15, W * 0.3, L / 2 - bow, W / 2);
-    sh.lineTo(-L / 2, W / 2);
-    sh.closePath();
-    return new THREE.ExtrudeGeometry(sh, { depth: h, bevelEnabled: false }).rotateX(-Math.PI / 2);
-  };
-  // 大きな白い船は日の当たらない側が真っ黒にならないよう、壁の色に比べた明るさを少し足す
-  if (kind === "cruise") white.emissive.setScalar(0.16);
-  if (kind === "cruise") {
-    // 竹生島へ渡る定期船：白い船体に青い帯、窓の並ぶ客室を二層、上に操舵室とマスト
-    const blue = new THREE.MeshLambertMaterial({ color: 0x2b5c9a }),
-      glassM = new THREE.MeshLambertMaterial({ color: 0x223040 });
-    add(hullGeo(32, 8, 3.2, 7), white, 0, -0.6);
-    add(new THREE.BoxGeometry(27, 0.7, 8.1), blue, -2, 0.9);
-    add(new THREE.BoxGeometry(20, 2.8, 6.6), white, -3, 4);
-    add(new THREE.BoxGeometry(20.1, 1.1, 6.7), glassM, -3, 4.3);
-    add(new THREE.BoxGeometry(12, 2.4, 5.6), white, -4.5, 6.6);
-    add(new THREE.BoxGeometry(12.1, 0.9, 5.7), glassM, -4.5, 6.8);
-    add(new THREE.BoxGeometry(3.4, 2, 4.4), white, 2.6, 8.6); // 操舵室
-    add(new THREE.BoxGeometry(3.5, 0.8, 4.5), glassM, 2.6, 8.9);
-    add(new THREE.CylinderGeometry(0.12, 0.12, 4), white, 1.8, 11.4); // マスト
+    white = new THREE.MeshLambertMaterial({ color: 0xf2f2ee });
+  if (kind === "cruise" || kind === "benten") {
+    shipCruise(g, kind === "benten"); // 19d-ship-cruise.js
   } else if (kind === "michigan") {
     shipMichigan(g); // 19b-ship-michigan.js
   } else if (kind === "uminoko") {
@@ -417,18 +386,17 @@ function makeBoat(kind) {
   }
   // 灯りの光源は舟ごとには持たない（下の boatLights から、夜に近い舟へ割り当てる）
   g.kind = kind;
-  const mast = { michigan: [25.2, 18.8], uminoko: [14, 19.3] }[kind]; // 大きな船の灯りは、帆柱の上に小さく
+  const mast = { michigan: [25.2, 18.8], uminoko: [14, 19.3], cruise: [1.15, 9.6], benten: [1.15, 9.6] }[kind]; // 大きな船の灯りは、帆柱の上に小さく
   g.lampY = kind === "fish" ? 3 : 9;
   g.lampD = kind === "fish" ? 30 : 80;
   const bulbs = new THREE.Mesh(
-    new THREE.SphereGeometry(kind === "cruise" ? 0.5 : 0.25, 6, 4),
+    new THREE.SphereGeometry(mast && mast[1] < 12 ? 0.16 : 0.25, 6, 4),
     new THREE.MeshBasicMaterial({ color: 0xffe2a8 }),
   );
   mast ? bulbs.position.set(mast[0], mast[1], 0) : (bulbs.position.y = g.lampY);
   bulbs.userData.keep = true; // 夜だけ見せる
   g.add(bulbs);
   g.bulbs = bulbs;
-  if (kind === "cruise") mergeStatic(g); // 細かい部品を材質ごとに束ねる
   return g;
 }
 const boatMeshes = (G.boatMeshes = new Map()); // 確認用に G からも見える
@@ -442,7 +410,7 @@ LATE.push(() => {
     boatFree.set("michigan", [g]);
     out.push(g);
   }
-  for (const p of [michiganPic(), uminokoPic()]) renderer.initTexture(p.lit);
+  for (const p of [michiganPic(), uminokoPic(), cruisePic()]) renderer.initTexture(p.lit);
   return out;
 });
 // 舟の灯りの光源：数を決めて（BOAT_LIGHTS 個）いつも置いておき、夜は近い舟から順に割り当てる。
@@ -554,7 +522,7 @@ function updateBoats(boats, dt, t, night) {
     if (m.setNight && m.nightOn !== night) m.setNight((m.nightOn = night)); // 窓の灯り
     m.bulbs.visible = night;
     if (b.moving && Math.random() < dt * (b.kind === "fish" ? 10 : 40)) {
-      const bk = { michigan: 36, uminoko: 33, cruise: 17 }[b.kind] || 5, // 船尾までの長さ
+      const bk = { michigan: 36, uminoko: 33, cruise: 15, benten: 15 }[b.kind] || 5, // 船尾までの長さ
         sx = x - Math.cos(bh) * bk,
         sz = z - Math.sin(bh) * bk;
       for (const s of [-1, 1])

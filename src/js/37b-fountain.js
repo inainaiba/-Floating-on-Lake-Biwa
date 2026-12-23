@@ -60,7 +60,7 @@ G.fountain = (() => {
   // 防波堤：低く細長いコンクリートの堤と、噴き出し口の並ぶ縁
   {
     const L = LEN * S,
-      wall = new THREE.Mesh(new THREE.BoxGeometry(L + 6, 2.2, 4.2), new THREE.MeshLambertMaterial({ color: 0x9a9890 }));
+      wall = new THREE.Mesh(new THREE.BoxGeometry(L + 6, 2.2, 4.2), solidSkin(new THREE.MeshLambertMaterial({ color: 0xa3a197 }), { joint: 7, axis: [vx, vy] }));
     wall.position.set(C[0] * S, 0.2, C[1] * S);
     wall.rotation.y = -Math.atan2(vy, vx);
     g.add(wall);
