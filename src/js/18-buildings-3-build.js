@@ -120,24 +120,10 @@ function makeHouse() {
   BP = Bd.p;
   const g = Bd.make(boatMats(Bd));
   mergeStatic(g); // 束ねられる形は材質ごとに1つにして、描画の回数を減らす
-  {
-    const bb = new THREE.Box3().setFromObject(g),
-      sz = bb.getSize(new THREE.Vector3());
-    // 足もとの、ほの白い水の輪：内と外の縁を消して、水ににじませる（円ごとの濃さを頂点の色に入れる。外径は下の縮尺を決める大きさに入るので変えない）
-    const R = Math.max(sz.x, sz.z),
-      rg = new THREE.RingGeometry(R * 0.42, R * 0.62, 48, 4).rotateX(-Math.PI / 2),
-      n = rg.attributes.position.count,
-      al = new Float32Array(n * 4).fill(1);
-    for (let i = 0; i < n; i++) al[i * 4 + 3] = [0, 1, 0.9, 0.45, 0][Math.floor(i / 49)];
-    rg.setAttribute("color", new THREE.BufferAttribute(al, 4));
-    const fo = new THREE.Mesh(rg, new THREE.MeshBasicMaterial({ color: 0xffffff, vertexColors: true, transparent: true, opacity: 0.11, depthWrite: false }));
-    fo.scale.set(1, 1, sz.z / R);
-    fo.position.set((bb.min.x + bb.max.x) / 2, 0.08, (bb.min.z + bb.max.z) / 2);
-    g.add(fo);
-  }
-  const bb2 = new THREE.Box3().setFromObject(g),
-    s2 = bb2.getSize(new THREE.Vector3()),
-    fp = Math.max(s2.x, s2.z),
+  // 大きさの目安：形の幅に、まわりの水ぎわの分（1.24倍）を足した幅が 11 を超えないように縮める。
+  // 水ぎわの泡とかげりは、水面の材質が描く（14-water-2-blend.js の wlf・W_FS_HOUSE）
+  const s2 = new THREE.Box3().setFromObject(g).getSize(new THREE.Vector3()),
+    fp = Math.max(s2.x, s2.z) * 1.24,
     k = Math.min(1, 11 / fp);
   g.scale.setScalar(k);
   house.add(g);

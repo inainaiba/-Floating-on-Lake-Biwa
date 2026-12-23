@@ -362,6 +362,6 @@ onFrame(131, (f) => {
 });
 // 水上建築の一覧（18-buildings-1・-2 が足していく。順番が番号になる）
 //   p：漂い方。draft 喫水（流れに乗る）・wind 風の受け方・align 向きを揃える速さ・rock 揺れやすさ・rudder 舵・mass 重さ・reeds ヨシ帯に入れる
-//   lamp：灯りの位置／glow：灯りが和紙に届く広がり [x, y, z]／ribs：灯りの骨が水面に落とす影の筋の数
+//   lamp：灯りの位置／glow：灯りが和紙に届く広がり [x, y, z]
 const BUILDINGS = [];
 let glassMats = []; // 夜に灯る材質（組み立てのたびに入れ直す。明るさは材質の userData.nk。49-frame-sky-light.js が変える）

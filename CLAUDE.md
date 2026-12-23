@@ -29,19 +29,29 @@
 - 物の位置の計算は `updTree`（00-head.js）が、動いた物だけ行う。遠くて見えない物を描かない決まりは `50b-frame-far.js`
 - 描く細かさは `VIEW`（12-renderer.js）。解像度は `setRes`（33-resize.js）で変え、画面を作り直さない。点の大きさなど画素で決める値には `VIEW.h`・`VIEW.s` を使う（canvas の大きさではなく）
 - 開く前に用意する描き方（シェーダー）は、最初の景色に見えている物だけ。隠れている物は開いた後に `LATE` で用意する（53-frame.js）。岸までの距離 `distShore` と最寄りの地図記号 `luNearest` は、tools/test.mjs が全部を調べた答えと比べる
-- 水面のきらめきは `spk`、浅瀬の光の網目は `netL`（14-water.js）。`floor` の升ごとに濃さを変えると、近くで四角く見えるので使わない（粒を丸く描くか、雑音 `nzN`・`nzF4` で）。シェーダーの中で `gl_` で始まる名前は使えない
+- 水面は `14-water-0-waves`（うねり `setWaves`・`waveH` と、さざ波の絵 `WVF`）・`-1-look`（傾き・水の色・反射）・`-2-blend`（建物のまわり・泡・水際・映り込み・灯り・仕上げ）・`-3-mesh`（網目）。さざ波の絵は本物の波の速さで進む波を毎コマ描いたもので、R・G が傾き、B・A が傾きの2乗。縮めて失われた分は粗さ `vr` になり、映り込みのぼけと光の道（`glint`）を決める。映る空の色 `skyC` は空のドームと同じ式。遠くや高い所では `fA`・`fB`・`fC` で波を薄める（くり返しが格子に見えるのを防ぐ）
+- 岸の近くの水の深さは `SHORE`（16-terrain-5-shore.js。描かれている地形の網目を真上から描いた絵）。`dz` が作品の単位、`dep` が m。上から見た水の色は、ドローンの写真（足もとは 40,85,90 ほどの濃い青緑、遠くは空の色）に合わせてある
+- 建物の灯りは、水にも岸にも筋や縁を作らず、なめらかに薄れる光だけにする（14-water-2-blend.js の `lg_`）
+- 水面のきらめきは `spk`、浅瀬の光の網目は `netL`（14-water-1-look.js）。`floor` の升ごとに濃さを変えると、近くで四角く見えるので使わない（粒を丸く描くか、雑音 `nzN`・`nzF4` で）。シェーダーの中で `gl_` で始まる名前は使えない
 - 見た目の調整値・要素の入切は、まず `src/js/02-season.js` の `LOOK`・`PALETTE` で
 - 地形は `16-terrain-0-ground`（高さ）・`-1-colors`（山肌の色）・`-1b-relief`（山ひだと樹冠の絵）・`-2-mesh`（網目）・`-2b-fit`（地面との高さ合わせ。陸に物を置くときは `landY` の高さに置き、材質に `fitGround` を付ける）・`-3-isles`（島）・`-4-reeds`（ヨシ）
 - 道と田は `23b-land-picture.js` が真上から見た絵に描き、山肌の色と同じ所（`landPic`）で読む。立体の道や田の板は無い
+- 陸の川と池は `23a-rivers.js`（形）を、道や田と同じ絵に描く（水の板は無い）。水の印を半分ほど（.58）混ぜた色で、地形の材質が `rv_` として、さざ波と空の映り込みを付ける。簗・橋・堰など川に立つ物の高さは `riverY`
+- 田の区画は `23-paddies.js` の `FIELD`：「どこが田か」（120m の升）と「田の向き」（約1.8km ごと）だけを持ち、畦・農道・作物は絵を描くときに計算する（`fields`）。色は `SEASON.paddy`（稲）・`barley`（麦と大豆）・`bank`（畦）・`fieldLight`。水を張った田は青い印 `vec3(.1,.12,.5)` で塗り、地形の材質が `wtr_` に読み替えて空を映す（印の色を変えるときは両方）。`paddies` は、はさ掛けや鳥の置き場所に使う点（数と順番を変えない）
+- かすみは `airUp`（13b-lite.js）が決める `uAirN`（近く）・`uAirF`（遠く）を、山・木・内陸の家で共通に使う。three.js の霧にも `fogAir` を足してある（晴れた昼だけ青い）。色は `LOOK.airNear`・`airFar`・`fogBlue`
+- 大津の街は `47-city.js`。窓の絵 `paint` は昼と夜（`LIT`）で同じ升の位置を使う。屋上の色と足もとの暗さはシェーダーで
 - 木は `17-trees-0-bake`（立体の木を組み、8方向の姿絵を1枚に焼く。葉の色の基準 `TREE_KIND`。種類は broad・pine・cedar・bamboo・willow）と `-1-cards`（こちらを向く板・影・`cardForest`。種類や距離は uniform で渡し、描き方は1つを使い回す）と `-2-tufts`（名所の松の葉の房 `tuftPad`）。桜や柳など自分で色を決める木は `ownColorTrees`。稜線の木立は 26b-ridge-trees.js。季節の色は 49-frame-sky-light.js
 - 山の森は「木立」（`cardForest` の grove。1つの置き場所に4〜7本。数・大きさ・見える距離は `QUALITY.grove`）。木の雲の影とかすみは山肌と同じ決まり（17-trees-1-cards.js）。森の裾の低い木は 26-forests.js の foot-thicket
 - ヨシは見下ろすとき（`vTp`）穂先を寝かせ、足もとの暗がり `reedBed` で群落をつなぐ。水への映り込みから外す小さな物は、置いた大きさ（`instScale`）で決める（52-frame-render.js）
 - 自分が乗る建物は `18-buildings-0-common`（材質・形の道具）・`-1-list-a`・`-2-list-b`（10種類の形）・`-3-build`（組み立て・色と灯り）。形を変えたら `tools/float.mjs`（tools/test.py から動く）が、浮いて安定するか（喫水・傾き・風）を確かめる。灯りの強さは `LOOK.lantern*`、まわりを照らす灯りは `uLP`・`uLPc`（13b-lite.js の `lamp()`）
-- 内陸の家は `data/inland.json`（60m の升に1ビット）と `21d-inland.js`。窓口は `inlandAt`・`inlandX`・`inlandY`（20-villages-layout.js）。画質ごとの距離は `QUALITY.inland`
+- 大きな船は `19a-ship-kit.js` の道具（`shipAtlas` 1枚の絵・`shipKit` 板や筒や船体）で組む。長さは m、+x が舳先、y=0 が水面。1隻は1つの形・1つの材質（ミシガンの外輪としぶきだけ別）。うみのこの道 `UMI_LEGS` は竹生島めぐりの船の道を使い回す（`ROUTES` に足すと、琵琶湖大橋の橋脚と花噴水の位置が変わる）
+- 屋根の形の高さは `ROOF_H`・`roofSag`（20-villages-layout.js）。棟・妻壁もこれに合わせる。草や花の十字の板には `leafCard`（26-forests.js。裏から見ても黒くならない）を、`onBeforeCompile` を書いた後に付ける（`fitGround` も同じ）
+- 空は 13-sky-dome.js：立体の雲は大きさ `FQ`・高さ `tall`・底の色 `amb`。朝夕の色の層は `SKY_FS_TWILIGHT`（水に映る空も同じ式を使うので、使う値は水の uniform にも要る）。画面全体の朝夕の色味（52-frame-render.js の `uWarm`）は薄く（強いと灰桃色に濁る）
+- 内陸の家は `data/inland.json`（60m の升に1ビット）と `21d-inland.js`。山腹の家は梢の形に下を抜いて、木立に半分隠す（`hill`）。窓口は `inlandAt`・`inlandX`・`inlandY`（20-villages-layout.js）。画質ごとの距離は `QUALITY.inland`
 - 水上建築は `44c-halls-0-common.js`（共通の道具 `HALL`）・`44c-halls-1〜7`（建物ごと）・`44c-halls-8-frame.js`（毎コマの更新・音）
 
 ## トークンを節約する読み方
-- 大きな部品（43b-birds.js・40b-meisho.js・14-water.js など）は全部を読まない。まず `grep -n` で見出し（`// ----------`・`function`・`const`）を探し、要る行だけ読む
+- 大きな部品（43b-birds.js・40b-meisho.js など）は全部を読まない。まず `grep -n` で見出し（`// ----------`・`function`・`const`）を探し、要る行だけ読む
 - src/DEPENDENCIES.md は、要る部品の見出しだけを検索して読む
 - `docs/` の出力（c-*.js・d-*.json・index.html）、`data/*.json`、`check/base/*.png` は読まない（要るときは件数・大きさ・一部だけ）
 - 1つの部品が 30KB を超えそうなら、意味のまとまりで分ける

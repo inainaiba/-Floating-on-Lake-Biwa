@@ -11,7 +11,26 @@ const LITE = {
   uLT: { value: 0 }, // 薄明の霞の明るさ：日が沈む前後、遠い山なみを空の色の霞が浮かべる（16-terrain-1-colors.js の TERR_FS_LIT）
   uLP: { value: new THREE.Vector4() }, // 夜、自分の乗る建物の灯りの位置と強さ。近くのヨシ・木・岸をほのかに照らす
   uLPc: { value: new THREE.Color() },
+  uAirN: { value: new THREE.Color(0x9fb4c8) }, // かすみの色：近く・遠く（airUp が毎コマ決める。山・木・内陸の家で同じ）
+  uAirF: { value: new THREE.Color(0x9fb4c8) },
+  uAirT: { value: new THREE.Color(0x9fb4c8) }, // 木の板のかすみ：uAirN に、その時の明るさを掛けた色（夜は山と同じく、空の明るさのまま）
 };
+// 晴れた昼、遠い山は白くなる前に青く見える（空気が青い光を散らすため）。地平の空が青く明るい日ほど強い
+const airUp = (hor, haze) => {
+  const k = Math.min(1, Math.max(0, (hor.b - hor.r - 0.12) / 0.08)),
+    set = (u, base, blue) => u.value.setRGB(...["r", "g", "b"].map((c, i) => haze[c] * (base[i] + (blue[i] - base[i]) * k)));
+  set(LITE.uAirN, [1.05, 1.05, 1.05], LOOK.airNear);
+  set(LITE.uAirF, [0.5, 0.56, 0.68], LOOK.airFar);
+  const nt = Math.min(1, Math.max(0, (0.02 - G.sunY) / 0.12)),
+    N = LITE.uAirN.value,
+    lit = (c) => N[c] * (nt + ((1 - nt) * (LITE.uLS.value[c] * Math.max(0, LITE.uLD.value.y) + LITE.uLH.value[c])) / Math.PI);
+  LITE.uAirT.value.setRGB(lit("r"), lit("g"), lit("b"));
+};
+// 霧（three.js の fog）も同じ考えで：濃くなる途中は青く、いちばん遠くで地平の空の色に溶ける
+const FOG_AIR = `vec3 fogAir(vec3 c,float f){return c*mix(vec3(1.),vec3(${LOOK.fogBlue.map(glf)}),smoothstep(.12,.2,c.b-c.r)*(1.-smoothstep(.5,1.,f)));}
+`;
+THREE.ShaderChunk.fog_pars_fragment = THREE.ShaderChunk.fog_pars_fragment.replace("#endif", "#endif\n" + FOG_AIR);
+THREE.ShaderChunk.fog_fragment = THREE.ShaderChunk.fog_fragment.replace("fogColor, fogFactor", "fogAir( fogColor, fogFactor ), fogFactor");
 const LITE_GLSL =
   "uniform vec3 uLS,uLD,uLH,uLG;\nvec3 lite(vec3 n,float w){return (uLS*clamp((dot(n,uLD)+w)/(1.+w),0.,1.)+mix(uLG,uLH,n.y*.5+.5))*.31831;}\n" +
   "uniform vec4 uLP;uniform vec3 uLPc;vec3 lamp(vec3 p){vec3 d=p-uLP.xyz;float q=dot(d,d);return uLPc*(uLP.w*exp(-q/3000.)/(1.+q/320.));}\n";

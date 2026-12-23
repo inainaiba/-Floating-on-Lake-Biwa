@@ -16,11 +16,14 @@ const OTSU_C = ll(135.8884, 35.0062); // 大津の町の中心（街明かりで
 function updateSkyLight(dt, t, c, W) {
   // 波・空・光
   G.W = W;
-  setWaves(W);
+  setWaves(W, B.x * S, B.y * S, dt);
   waves.forEach((v, i) => {
-    waterU.uW.value[i].set(v.dx, v.dz, v.k, v.w);
+    waterU.uW.value[i].set(v.dx, v.dz, v.k, (v.ph - v.w * t) % (Math.PI * 2));
     waterU.uA.value[i].set(v.A, v.Qs);
   });
+  waterU.uWd.value.set(Math.cos(WV.a), Math.sin(WV.a));
+  waterU.uWO.value.set(WV.ox, WV.oz);
+  waterU.uWs.value = Math.min(14, W.s) * (RM ? 0.6 : 1);
   waterU.uT.value = t;
   const wxNow = W.wx;
   G.wxNow = wxNow;
@@ -179,7 +182,7 @@ function updateSkyLight(dt, t, c, W) {
   const mornH = Math.max(0, 1 - Math.abs(c.phase - 0.34) / 0.08);
   const airQ = SEASON.airClarity[c.month];
   scene.fog.near = wxNow.fog[0] * (1 - mist * 0.5) * (1 - mornH * 0.2) * airQ;
-  scene.fog.far = wxNow.fog[1] * (day < 0.05 && wxNow.fog[1] > 3000 ? 1.8 : 1) * airQ;
+  scene.fog.far = wxNow.fog[1] * (day < 0.05 && wxNow.fog[1] > 3000 ? 1.25 : 1) * airQ;
   scene.fog.far *= (1 - mist * 0.35) * (1 - mornH * 0.1);
   {
     // 雨上がり：雨のあと10分ほどは空気が澄んで、遠くまでくっきり見える
@@ -282,7 +285,9 @@ function updateSkyLight(dt, t, c, W) {
     terrMat.userData.haze.value
       .copy(skyU.uHor.value)
       .lerp(KC(0x7f9cc8), 0.35)
+      .lerp(KC(0x8d82b8), 0.3 * Math.min(1, Math.max(0, (0.3 - AS.sun.y) / 0.2)) * Math.min(1, Math.max(0, (AS.sun.y + 0.1) / 0.1))) // 朝夕の山は、茶色く濁らず、うす紫の影に
       .multiplyScalar(day < 0.15 ? 0.55 : 1);
+  if (terrMat.userData.haze) airUp(skyU.uHor.value, terrMat.userData.haze.value); // 山・木・家のかすみの色（13b-lite.js）
   if (terrMat.userData.low) terrMat.userData.low.value = 1 - Math.min(1, day * 4);
   if (terrMat.userData.sh) {
     terrMat.userData.sh.uniforms.uSnow.value = SNOW[c.month];
@@ -327,7 +332,6 @@ function updateSkyLight(dt, t, c, W) {
     const hp = house.lamp.getWorldPosition(TV[4]),
       lc = TC[7].set(LIGHT_COLORS[CUST.light]);
     waterU.uHL.value.set(hp.x, hp.y, hp.z, CUST.bright * lit * flick);
-    waterU.uHR.value.set(BUILDINGS[CUST.b].ribs, house.rotation.y, house.size);
     LITE.uLP.value.set(hp.x, hp.y, hp.z, CUST.bright * lit * flick * LOOK.lanternShore);
     LITE.uLPc.value.copy(lc);
     waterU.uHLc.value.set(lc.r, lc.g, lc.b);
@@ -392,7 +396,7 @@ function updateSkyLight(dt, t, c, W) {
       }
       I.instanceColor.needsUpdate = true;
     });
-    paddySeason(c.month, sky);
+    paddySeason(c.month);
     paddySeason._m = c.month;
   }
   return { wxNow, day, night, sunAngle };

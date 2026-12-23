@@ -28,7 +28,7 @@ function hushOf(t) {
 function wind(c) {
   const wxNow = weather(c);
   // 凪の時間：朝と夕方は風が落ち、湖面が鏡のようになって山が映る（約2時間。日によって深さが違う）。
-  // なめらかに凪いで、なめらかに風が戻る（戻るとき、さざ波の帯が風下へ渡っていく：14-water.js）
+  // なめらかに凪いで、なめらかに風が戻る（戻るとき、さざ波の帯が風下へ渡っていく：14-water-*.js）
   const bump = (p0) => {
       const u = Math.min(1, Math.abs(c.phase - p0) / 0.095);
       return 0.5 + 0.5 * Math.cos(Math.PI * u);

@@ -223,9 +223,11 @@ for (const r of ROUTES) {
     return inLake(o[0], o[1]) && depth(o[0], o[1]) > 2 ? o : p;
   });
   r.pts = [raw[0]];
+  r.atPt = [0]; // 経由点が、道の何番目の点か
   for (let i = 1; i < raw.length; i++) {
     const seg = clearLine(raw[i - 1], raw[i]) ? [raw[i - 1], raw[i]] : astar(raw[i - 1], raw[i]);
     r.pts.push(...seg.slice(1));
+    r.atPt.push(r.pts.length - 1);
   }
   const segs = [];
   let L = 0;
@@ -304,8 +306,44 @@ function routePos(ri, dayT) {
   }
   return out[0] || null;
 }
+// うみのこ（学習船）：大津 → 沖島の沖 → 竹生島の沖 → 近江舞子の沖 → 大津と、4日で湖を一周する。昼に走り、夜は沖に錨を下ろして窓を灯す。
+// 道は竹生島めぐりの船と同じ（橋の下や浅瀬をよける道を、もう一度探さない）。泊まる所は、ほかの船と重ならないよう少しずらす
+const UMI_LEGS = { route: 3, stops: [0, 4, 6, 8, 11], from: 0.3, to: 0.76, moor: [-60, -260], side: [-1, 1, -1, 1] }, // side：道の右（1）左（-1）のどちらを行くか（深いほう。3日目は沖の白石をよける）
+  UMI_BRIDGE = ll(135.93, 35.1205)[1];
+function uminokoPos(c) {
+  const L = UMI_LEGS,
+    r = ROUTES[L.route],
+    d = ((Math.floor(c.t / DAY) % 4) + 4) % 4,
+    sAt = (i) => (r.atPt[L.stops[i]] ? r.segs[r.atPt[L.stops[i]] - 1][2] + r.segs[r.atPt[L.stops[i]] - 1][3] : 0),
+    s0 = sAt(d),
+    s1 = sAt(d + 1),
+    k = Math.min(1, Math.max(0, (c.phase - L.from) / (L.to - L.from))),
+    a = 0.08, // 走り出しと着く前は、ゆっくり
+    v = 1 / (1 - a),
+    e = k < a ? (v * k * k) / (2 * a) : k > 1 - a ? 1 - (v * (1 - k) ** 2) / (2 * a) : v * (k - a / 2),
+    s = s0 + (s1 - s0) * e,
+    q = Math.min(1, Math.min(s - s0, s1 - s) / 350),
+    w = 1 - q * q * (3 - 2 * q),
+    at = (S0) => {
+      const s_ = Math.min(r.L, Math.max(0, S0)),
+        [p, n, b, l] = r.segs.find((g) => s_ <= g[2] + g[3]) || r.segs[r.segs.length - 1],
+        u = Math.min(1, (s_ - b) / l);
+      return [p[0] + (n[0] - p[0]) * u, p[1] + (n[1] - p[1]) * u];
+    },
+    // 前後90mの点とならして、道の折れを丸く曲がる
+    A = at(s - 90),
+    C = at(s),
+    E = at(s + 90),
+    h = Math.atan2(E[1] - A[1], E[0] - A[0]),
+    x = (A[0] + C[0] * 2 + E[0]) / 4,
+    y = (A[1] + C[1] * 2 + E[1]) / 4,
+    // 追いこす船と重ならないよう、道の少し横を行く。琵琶湖大橋の下（橋脚の間）では寄せる
+    off = L.side[d] * (56 + 70 * Math.min(1, Math.abs(y - UMI_BRIDGE) / 1500)) * (1 - w),
+    moving = k > 0 && k < 1;
+  return { id: "umi", kind: "uminoko", x: x - Math.sin(h) * off + L.moor[0] * w, y: y + Math.cos(h) * off + L.moor[1] * w, h, moving, speed: moving ? ((s1 - s0) * v) / ((L.to - L.from) * DAY) : 0 };
+}
 function boatState(c) {
-  const out = [];
+  const out = [uminokoPos(c)];
   const dayT = c.phase;
   ROUTES.forEach((r, ri) => {
     const p = routePos(ri, dayT);
@@ -348,7 +386,7 @@ function makeBoat(kind) {
     return new THREE.ExtrudeGeometry(sh, { depth: h, bevelEnabled: false }).rotateX(-Math.PI / 2);
   };
   // 大きな白い船は日の当たらない側が真っ黒にならないよう、壁の色に比べた明るさを少し足す
-  if (kind === "cruise" || kind === "michigan") white.emissive.setScalar(0.16);
+  if (kind === "cruise") white.emissive.setScalar(0.16);
   if (kind === "cruise") {
     // 竹生島へ渡る定期船：白い船体に青い帯、窓の並ぶ客室を二層、上に操舵室とマスト
     const blue = new THREE.MeshLambertMaterial({ color: 0x2b5c9a }),
@@ -363,49 +401,9 @@ function makeBoat(kind) {
     add(new THREE.BoxGeometry(3.5, 0.8, 4.5), glassM, 2.6, 8.9);
     add(new THREE.CylinderGeometry(0.12, 0.12, 4), white, 1.8, 11.4); // マスト
   } else if (kind === "michigan") {
-    // 外輪船ミシガン：白い船体に客室の甲板を三層重ね、手すりと窓の帯。前寄りに黒い煙突が二本、船尾に赤い外輪
-    const red = new THREE.MeshLambertMaterial({ color: 0xb03a2e, side: THREE.DoubleSide }),
-      glassM = new THREE.MeshLambertMaterial({ color: 0x24303c }),
-      black = new THREE.MeshLambertMaterial({ color: 0x1d1f22 }),
-      gold = new THREE.MeshLambertMaterial({ color: 0xc19a4a });
-    add(hullGeo(58, 12, 3.4, 9), white, 2, -0.8);
-    add(new THREE.BoxGeometry(50, 0.6, 12.1), red, -1, 2.3); // 船体の上の赤い帯
-    for (let i = 0; i < 3; i++) {
-      const L = 46 - i * 9,
-        W = 11.6 - i * 1.2,
-        y = 3 + i * 3;
-      add(new THREE.BoxGeometry(L, 2.6, W), white, 1 - i * 1.5, y + 1.3);
-      add(new THREE.BoxGeometry(L + 0.1, 1, W + 0.1), glassM, 1 - i * 1.5, y + 1.4); // 窓の帯
-      add(new THREE.BoxGeometry(L + 1.2, 0.18, W + 1.2), white, 1 - i * 1.5, y + 2.9); // 手すり
-      add(new THREE.BoxGeometry(L + 1.6, 0.25, W + 1.6), white, 1 - i * 1.5, y + 2.6); // 上の甲板のふち
-    }
-    add(new THREE.BoxGeometry(6, 2.4, 6), white, 12, 13.2); // 操舵室
-    add(new THREE.BoxGeometry(6.1, 0.9, 6.1), glassM, 12, 13.6);
-    for (const z of [-2.6, 2.6]) {
-      add(new THREE.CylinderGeometry(0.75, 0.85, 9, 12), black, 17, 15.5, z); // 煙突
-      add(new THREE.CylinderGeometry(1.25, 0.8, 0.9, 12), gold, 17, 20.3, z); // 煙突の冠
-    }
-    // 船尾の外輪：左右の輪と、放射状の羽根。軸（ローカルの y）のまわりに回す
-    const wheel = new THREE.Group();
-    for (const zz of [-4.6, 4.6]) {
-      const rim = new THREE.Mesh(new THREE.TorusGeometry(4.6, 0.22, 6, 24).rotateX(Math.PI / 2), red);
-      rim.position.y = zz;
-      wheel.add(rim);
-    }
-    for (let k = 0; k < 12; k++) {
-      const a = (k / 12) * Math.PI * 2,
-        bl = new THREE.Mesh(new THREE.BoxGeometry(1.5, 9.4, 0.25), red);
-      bl.position.set(Math.cos(a) * 3.9, 0, Math.sin(a) * 3.9);
-      bl.rotation.y = -a;
-      wheel.add(bl);
-    }
-    wheel.add(new THREE.Mesh(new THREE.CylinderGeometry(0.4, 0.4, 10, 8), black)); // 軸
-    wheel.rotation.x = Math.PI / 2;
-    wheel.position.set(-31.5, 3.6, 0);
-    wheel.traverse((o) => (o.userData.keep = true)); // 回すので束ねない
-    g.add(wheel);
-    g.wheel = wheel;
-    add(new THREE.BoxGeometry(2.5, 6, 11.5), white, -27.6, 3.2); // 外輪を支える枠
+    shipMichigan(g); // 19b-ship-michigan.js
+  } else if (kind === "uminoko") {
+    shipUminoko(g); // 19c-ship-uminoko.js
   } else {
     const hull = new THREE.Mesh(
       new THREE.BoxGeometry(8, 1.2, 2.6),
@@ -419,22 +417,34 @@ function makeBoat(kind) {
   }
   // 灯りの光源は舟ごとには持たない（下の boatLights から、夜に近い舟へ割り当てる）
   g.kind = kind;
+  const mast = { michigan: [25.2, 18.8], uminoko: [14, 19.3] }[kind]; // 大きな船の灯りは、帆柱の上に小さく
   g.lampY = kind === "fish" ? 3 : 9;
   g.lampD = kind === "fish" ? 30 : 80;
   const bulbs = new THREE.Mesh(
-    new THREE.SphereGeometry(kind === "fish" ? 0.25 : 0.5, 6, 4),
+    new THREE.SphereGeometry(kind === "cruise" ? 0.5 : 0.25, 6, 4),
     new THREE.MeshBasicMaterial({ color: 0xffe2a8 }),
   );
-  bulbs.position.y = g.lampY;
+  mast ? bulbs.position.set(mast[0], mast[1], 0) : (bulbs.position.y = g.lampY);
   bulbs.userData.keep = true; // 夜だけ見せる
   g.add(bulbs);
   g.bulbs = bulbs;
-  if (kind === "michigan" || kind === "cruise") mergeStatic(g); // 細かい部品を材質ごとに束ねる
+  if (kind === "cruise") mergeStatic(g); // 細かい部品を材質ごとに束ねる
   return g;
 }
 const boatMeshes = (G.boatMeshes = new Map()); // 確認用に G からも見える
 // 去った舟の形は捨てずに取っておき、同じ種類の舟が現れたら使い回す（作り直しと、GPU の記憶がたまっていくのを防ぐ）
 const boatFree = new Map();
+// ミシガンは運航する時間にだけ現れるので、開いた後の手の空いたときに作っておく（近くに現れたコマで止まらないように）。夜の窓の絵も先に送る
+LATE.push(() => {
+  const out = [];
+  if (![...boatMeshes.values()].some((m) => m.kind === "michigan")) {
+    const g = makeBoat("michigan");
+    boatFree.set("michigan", [g]);
+    out.push(g);
+  }
+  for (const p of [michiganPic(), uminokoPic()]) renderer.initTexture(p.lit);
+  return out;
+});
 // 舟の灯りの光源：数を決めて（BOAT_LIGHTS 個）いつも置いておき、夜は近い舟から順に割り当てる。
 // three.js は光源の数が変わるたびに、光を受ける材質の描き方をすべて作り直し、そのコマが一瞬止まる。
 // 舟が現れたり去ったりしても数が変わらないようにする。遠い舟の灯りは届く範囲（30〜80m）の外なので、見た目は変わらない
@@ -458,24 +468,25 @@ const WAKE_N = 3000,
       transparent: true,
       opacity: 0.22,
       depthWrite: false,
-      map: cvTex(64, 64, (g, w, h) => {
-        const gr = g.createRadialGradient(32, 32, 8, 32, 32, 32);
-        gr.addColorStop(0, "rgba(255,255,255,0)");
-        gr.addColorStop(0.7, "rgba(255,255,255,.7)");
-        gr.addColorStop(1, "rgba(255,255,255,0)");
-        g.fillStyle = gr;
-        g.fillRect(0, 0, 64, 64);
-        g.globalCompositeOperation = "destination-out";
-        for (let i = 0; i < 120; i++) {
-          g.fillStyle = "rgba(0,0,0,.6)";
-          g.beginPath();
-          g.arc(Math.random() * 64, Math.random() * 64, 1 + Math.random() * 3, 0, 7);
-          g.fill();
-        }
-      }),
+      // 泡のまとまり：小さな泡の輪が重なり、外ほどまばらに消える（輪や丸の縁を見せない）
+      map: noRnd(() =>
+        cvTex(128, 128, (g) => {
+          for (let i = 0; i < 420; i++) {
+            const r = 58 * Math.sqrt(Math.random()),
+              a = Math.random() * 6.283,
+              k = (1 - r / 62) ** 1.3;
+            g.strokeStyle = `rgba(255,255,255,${(0.2 + 0.7 * Math.random()) * k})`;
+            g.lineWidth = 0.6 + Math.random() * 1.6;
+            g.beginPath();
+            g.arc(64 + r * Math.cos(a), 64 + r * Math.sin(a), 1.5 + Math.random() * 5, Math.random() * 6, 3 + Math.random() * 4);
+            g.stroke();
+          }
+        }),
+      ),
     }),
     WAKE_N,
   );
+skipRnd(360); // 前の泡の絵が使っていた乱数の分（あとの配置を変えないため）
 wake.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
 G.wake = wake;
 const wakeP = [];
@@ -539,11 +550,13 @@ function updateBoats(boats, dt, t, night) {
     (nx = -Math.sin(bh)), (nz = Math.cos(bh));
     m.position.set(x, water.position.y + hy * 0.5, z);
     m.rotation.set(0, -bh, 0);
-    if (m.wheel) m.wheel.rotation.y += dt * (b.moving ? 2 : 0);
+    if (m.turn) m.turn(dt, b.moving); // ミシガンの外輪としぶき
+    if (m.setNight && m.nightOn !== night) m.setNight((m.nightOn = night)); // 窓の灯り
     m.bulbs.visible = night;
     if (b.moving && Math.random() < dt * (b.kind === "fish" ? 10 : 40)) {
-      const sx = x - Math.cos(bh) * (b.kind === "michigan" ? 34 : b.kind === "cruise" ? 17 : 5),
-        sz = z - Math.sin(bh) * (b.kind === "michigan" ? 34 : 17);
+      const bk = { michigan: 36, uminoko: 33, cruise: 17 }[b.kind] || 5, // 船尾までの長さ
+        sx = x - Math.cos(bh) * bk,
+        sz = z - Math.sin(bh) * bk;
       for (const s of [-1, 1])
         wakeP[wakeI++ % WAKE_N] = {
           x: sx + nx * s * (b.kind === "fish" ? 1 : 3),
@@ -586,7 +599,11 @@ function updateBoats(boats, dt, t, night) {
     if (age > 18) continue;
     const s = (w.big ? 1.1 : 0.5) + age * 0.3,
       f = 1 - age / 18;
-    M.makeScale(s * f + 0.01, 1, s * f + 0.01);
+    // 1つずつ向きを変え、進む向きに長くも短くもなるように（同じ絵の並びに見えないよう）
+    const a = (w.born * 7.3 + w.x) % 6.283,
+      sx = (s * f + 0.01) * 1.15,
+      sz = sx * 0.72;
+    M.makeRotationY(a).scale(TV[4].set(sx, 1, sz));
     M.setPosition(w.x + w.vx * age, 0.35, w.z + w.vz * age);
     wake.setMatrixAt(n++, M);
   }

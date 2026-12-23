@@ -187,7 +187,7 @@ if (LOOK.show.nagisa) {
     g.setIndex(parts.flatMap((q, k) => [...q.index.array].map((v) => v + k * 4)));
     const m = new THREE.InstancedMesh(
         g,
-        new THREE.MeshLambertMaterial({ map: flowerTex(sun), alphaTest: 0.4, side: THREE.DoubleSide }),
+        leafCard(new THREE.MeshLambertMaterial({ map: flowerTex(sun), alphaTest: 0.4, side: THREE.DoubleSide })),
         Math.max(1, pts.length),
       ),
       M = new THREE.Matrix4(),

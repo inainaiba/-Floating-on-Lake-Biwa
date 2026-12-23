@@ -43,32 +43,29 @@ diffuseColor.rgb+=vec3(.08,.04,.0)*uLow*smoothstep(20.,120.,vH);
 `;
 // 浜（砂・礫・岩）と水際の濡れた帯
 const TERR_FS_SHORE = `// 浜（砂・礫・岩）と水際の濡れた帯
-float beach=1.-smoothstep(.85,1.0+.25*nzN(vXZ*.05),vH);
-diffuseColor.rgb*=1.-.25*(1.-smoothstep(.62,.8,vH));
-diffuseColor.rgb*=1.-.28*smoothstep(1.05,.75,vH)*smoothstep(.45,.7,vH);
+float beach=1.-smoothstep(.9,1.12+.3*nzN(vXZ*.05),vH+(nzN(vXZ*.6)-.5)*.12);
 {vec2 bq=vXZ*.0035,bi=floor(bq),bf=fract(bq);
 bf=bf*bf*(3.-2.*bf);
 float b1=fract(sin(dot(bi,vec2(12.9,7.7)))*437.),b2=fract(sin(dot(bi+vec2(1,0),vec2(12.9,7.7)))*437.),b3=fract(sin(dot(bi+vec2(0,1),vec2(12.9,7.7)))*437.),b4=fract(sin(dot(bi+1.,vec2(12.9,7.7)))*437.);
 float sk=mix(mix(b1,b2,bf.x),mix(b3,b4,bf.x),bf.y);
-float pb=fract(sin(dot(floor(vXZ*2.2),vec2(3.1,9.7)))*917.);
-vec3 sand=mix(vec3(.6,.57,.5),vec3(.88,.85,.76),smoothstep(.6,.9,vH)),grav=mix(vec3(.36,.35,.33),vec3(.58,.56,.52),pb),rock=mix(vec3(.24,.23,.22),vec3(.46,.44,.41),pb*pb);
+float pb=mix(nzN(vXZ*1.9),.5,smoothstep(.2,.7,fwT)),pg=mix(nzN(vXZ*7.3+4.),.5,smoothstep(.05,.25,fwT));pb=pb*.6+pg*.4;
+vec3 sand=mix(vec3(.54,.47,.36),vec3(.7,.62,.48),.3+.4*nzN(vXZ*.21)+.5*(pb-.5)),grav=mix(vec3(.36,.35,.33),vec3(.58,.56,.52),pb),rock=mix(vec3(.24,.23,.22),vec3(.46,.44,.41),pb*pb);
 vec3 bc=sk<.4?sand:sk<.7?mix(sand,grav,smoothstep(.4,.5,sk)):mix(grav,rock,smoothstep(.7,.8,sk));
-diffuseColor.rgb=mix(diffuseColor.rgb,bc,beach*.88);
+// 波のとどく所は濡れて、ひと色濃く沈む。その上には、波が残していった草や木の切れ端が細く並ぶ
+bc*=1.-.42*smoothstep(.27,.1,vH+(nzN(vXZ*.35)-.5)*.14);
+bc*=1.-.3*smoothstep(.05,.0,abs(vH-.46-(nzN(vXZ*.12)-.5)*.3))*smoothstep(.45,.75,nzN(vXZ*2.3+8.));
+diffuseColor.rgb=mix(diffuseColor.rgb,bc,beach*.92);
 }vec2 pq=vXZ*.06,pi=floor(pq),pf=fract(pq);
 pf=pf*pf*(3.-2.*pf);
 float ha=fract(sin(dot(pi,vec2(17.1,31.7)))*4375.5),hb=fract(sin(dot(pi+vec2(1,0),vec2(17.1,31.7)))*4375.5),hc=fract(sin(dot(pi+vec2(0,1),vec2(17.1,31.7)))*4375.5),hd=fract(sin(dot(pi+1.,vec2(17.1,31.7)))*4375.5);
 float pn=mix(mix(ha,hb,pf.x),mix(hc,hd,pf.x),pf.y);
-float flt=0.,pn2=fract(sin(dot(floor(vXZ*.2/*区画OK：畑の区画ごとの色*/),vec2(7.3,11.9)))*1531.7);
+float flt=0.,pn2=nzN(vXZ*.11+3.);
 vec3 low=mix(vec3(.36,.45,.25),vec3(.5,.47,.32),pn);
-// 平地の畑の区画：升目をゆがめて大きさをばらつかせ、境の線は淡く、遠くでは消す。浜のすぐ後ろ（松林や公園の地面）には付けない（敷石の方眼に見えたため）
-{vec2 fq=vXZ*.25+vec2(nzN(vXZ*.021),nzN(vXZ*.021+5.3))*2.2;
-float fsh=smoothstep(.95,1.6,vH)*(1.-smoothstep(.12,.4,fwT*.25)); // 浜のすぐ後ろと、遠くでは升目を出さない
-float fl=mix(1.,step(.08,fract(fq.x))*step(.08,fract(fq.y)),fsh);
-vec3 fc=mix(low,low*vec3(1.08,1.04,.9),step(.5,fract(sin(dot(floor(fq),vec2(3.3,7.7)))*91.))*fsh);
-// 平らな低地（湖のまわりの平野）は、少し高い所まで田や畑の土の色に。もとの暗い緑のままだと、田のすき間が黒い穴に見える
-flt=smoothstep(.06,.02,length(wn.xz))*smoothstep(60.,25.,vH);
-diffuseColor.rgb=mix(diffuseColor.rgb,mix(fc*.9,fc,fl)*(.9+pn2*.2),max((1.-smoothstep(1.,6.,vH))*.75,flt*.8));
-diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.21,.3,.075)*(.85+.3*pn),flt*.9*smoothstep(.95,1.3,vH+.25)); // 田のあいだの草地
+// 平らな低地（湖のまわりの平野）：田と道は、この上に絵で重ねる（landPic）。ここは、その間に見える草地（冬は枯れ草の色）
+{flt=smoothstep(.06,.02,length(wn.xz))*smoothstep(60.,25.,vH);
+diffuseColor.rgb=mix(diffuseColor.rgb,low*(.9+pn2*.2),max((1.-smoothstep(1.,6.,vH))*.75,flt*.8)*(1.-beach));
+vec3 grs=mix(vec3(.2,.27,.085),vec3(.42,.36,.2),clamp(uWin*1.7,0.,1.))*(.8+.25*pn+.2*(pn2-.5));
+diffuseColor.rgb=mix(diffuseColor.rgb,grs,flt*.9*smoothstep(.95,1.3,vH+.25)*(1.-beach));
 }diffuseColor.rgb*=.95+pn*.1;
 vec2 cq=vXZ*.45,ci=floor(cq),cf=fract(cq);
 cf=cf*cf*(3.-2.*cf);
@@ -110,8 +107,11 @@ diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*vec3(.86,.95,1.02),land_*
 const TERR_FS_WINTER = `// 冬枯れと雪
 diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*vec3(1.05,.92,.75),uWin);
 // 道と田（映り込みでは省く）。雪の日は、この上に雪が積もる
-float ldA=0.;if(uRf<.5){vec4 lp=landPic(vXZ);ldA=lp.a;if(lp.a>.01){vec3 lc=lp.rgb/lp.a;diffuseColor.rgb=mix(diffuseColor.rgb,lc*lc,lp.a);TN=normalize(mix(TN,vec3(0.,1.,0.),lp.a*.8*smoothstep(.9,.98,wn.y)));}}
-diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.9,.92,.94)*(.85+.15*mic),uSL*(1.-.15*ldA)*(1.-smoothstep(.55,.9,slope))*smoothstep(.3,1.2,vH));
+float ldA=0.;if(uRf<.5){vec4 lp=landPic(vXZ);ldA=lp.a;if(lp.a>.01){vec3 lc=lp.rgb/lp.a;lc*=lc;
+// 青みの勝つ色は、水を張った田と川（川は半分ほど）の印：その分を泥の色に戻し、空の映り込みは光を当てたあとに重ねる（TERR_FS_LIT）
+wtr_=clamp((lc.b-max(lc.r,lc.g))*2.63,0.,1.);lc=mix((lc-wtr_*vec3(.1,.12,.5))/max(1.-wtr_,.12),vec3(.1,.085,.06),smoothstep(.6,.95,wtr_));lc=max(lc,0.);wtr_*=lp.a;
+diffuseColor.rgb=mix(diffuseColor.rgb,lc,lp.a);TN=normalize(mix(TN,vec3(0.,1.,0.),lp.a*.8*smoothstep(.9,.98,wn.y)));}}
+diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.9,.92,.94)*(.85+.15*mic),uSL*(1.-.26*ldA)*(1.-min(1.,wtr_*1.8))*(1.-smoothstep(.55,.9,slope))*smoothstep(.3,1.2,vH));
 float snw_=uSnow*smoothstep(${(600 * S * VEX).toFixed(2)},${(800 * S * VEX).toFixed(2)},vH+(k1.w*.4+k2.w*.3+nzN(vXZ*.03+2.)*.3-.5+rocc*.25)*${(220 * S * VEX).toFixed(2)});
 diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.93,.94,.96)*(.8+.2*k1.z),snw_*(.72+.28*k1.z)); // 木の間から、木の影がのぞく
 `;
@@ -137,12 +137,15 @@ float face=pow(max(dot(normalize(nrm.xz+1e-4),sd2),0.),2.)*smoothstep(.05,.5,1.-
 diffuseColor.rgb+=vec3(1.,.55,.3)*face*low*smoothstep(40.,180.,vH)*.35;
 }// 遠い山ほど、白いかすみではなく暗い青灰の影に沈む
 // 霞は色と濃さだけ決めて（hzC_・hzA_）、光を当てたあとに重ねる（TERR_FS_LIT）。山ひだの明暗が霞にまで付くと、遠い山が白い縞に見えるため
-{float h1=clamp(hz,0.,1.)*${glf(LOOK.hazeAmount)},g1=1.+.12*hz;hzA_=(1.-h1)*g1;hzC_=mix(uHaze*1.1,uHaze*vec3(.5,.56,.68),smoothstep(${glf(LOOK.farDarkFrom)},${glf(LOOK.farDarkTo)},dc_))*h1*g1;}
+{float h1=clamp(hz,0.,1.)*${glf(LOOK.hazeAmount)},g1=1.+.12*hz;hzA_=(1.-h1)*g1;hzC_=mix(uAirN,uAirF,smoothstep(${glf(LOOK.farDarkFrom)},${glf(LOOK.farDarkTo)},dc_))*h1*g1;}
 // 空気の層：谷や山すそ（低い所）ほど霞がたまり、尾根が一枚ずつ浮かぶ。朝の霧の日は濃く
 {float vf=(1.-smoothstep(8.,90.,vH))*smoothstep(40.,350.,dc_)*(.06+.16*uMist)*(1.-.7*flt);vf=clamp(vf,0.,1.);hzA_*=1.-vf;hzC_=hzC_*(1.-vf)+uHaze*1.18*vf;}
 }`;
 // 光を当てたあと：霞を、山ひだをごく淡くした山の明るさで重ねる
-const TERR_FS_LIT = `{vec3 nm_=normalize((viewMatrix*vec4(mix(normalize(vWN),wn,.22),0.)).xyz),L_=ambientLightColor;
+const TERR_FS_LIT = `if(wtr_>.01){vec3 vd_=vec3(vXZ.x,vH,vXZ.y)-cameraPosition;float dl_=length(vd_),rv_=smoothstep(.36,.5,wtr_)*smoothstep(.8,.64,wtr_);/* rv_：川と池（印が半分ほど）。田より暗い水で、さざ波がある */
+float up_=clamp(-vd_.y/dl_+rv_*(nzN(vXZ*.5+vec2(uCT*.06,uCT*.02))+nzN(vXZ*1.3-uCT*.05)-1.)*.085*smoothstep(500.,40.,dl_),0.,1.),fr_=.04+.96*pow(1.-up_,4.);
+vec3 sk_=mix(uHorT,uTopT,pow(mix(up_,up_*.6+.4,rv_),.6)*.7)*(1.-rv_*(.22+.4*smoothstep(.24,.04,up_)))/* 川と池：さざ波が少し上の空を映し、低く見るほど、向こう岸の木や山の影で暗い */*(.9+.2*nzF4(vXZ*.004+vec2(uCT*.0008,0.)));sk_=mix(sk_,dot(sk_,vec3(.3,.5,.2))*vec3(.93,1.01,1.07),.55-.35*rv_);outgoingLight=mix(outgoingLight,sk_,mix(wtr_*clamp(fr_*1.1+.3,0.,.96),min(1.,wtr_*1.8)*clamp(fr_*1.05+.06,0.,.82),rv_));} // 水を張った田は、空を映す
+{vec3 nm_=normalize((viewMatrix*vec4(mix(normalize(vWN),wn,.22),0.)).xyz),L_=ambientLightColor;
 #if NUM_DIR_LIGHTS>0
 L_+=directionalLights[0].color*max(dot(nm_,directionalLights[0].direction),0.);
 #endif

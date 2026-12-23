@@ -6,7 +6,6 @@ BUILDINGS.push(
     p: { draft: 0.5, wind: 1.0, align: 0.5, rock: 0.42, rudder: 0.7, mass: 0.6 },
     lamp: [0, 2.1, 0],
     glow: [4.6, 2.5, 3.2],
-    ribs: 34,
     make(m) {
       const g = new THREE.Group(),
         W = sticks(m.wood),
@@ -65,7 +64,6 @@ BUILDINGS.push(
     p: { draft: 0.5, wind: 1.0, align: 0, rock: 0.42, rudder: 0.6, mass: 0.5 },
     lamp: [0, 2.0, 0],
     glow: [4.4, 1.9, 4.4],
-    ribs: 40,
     make(m) {
       const g = new THREE.Group(),
         W = sticks(m.wood),
@@ -120,7 +118,6 @@ BUILDINGS.push(
     p: { draft: 0.3, wind: 0.9, align: 0.4, rock: 0.5, rudder: 0.9, mass: 0.35, reeds: true },
     lamp: [0, 2.1, 0],
     glow: [5.6, 2.2, 3.6],
-    ribs: 26,
     make(m) {
       const g = new THREE.Group(),
         W = sticks(m.wood),
@@ -179,7 +176,6 @@ BUILDINGS.push(
     p: { draft: 0.35, wind: 1.2, align: 0, rock: 0.38, rudder: 0.5, mass: 0.45 },
     lamp: [0, 2.0, 0],
     glow: [6.6, 2.2, 6.6],
-    ribs: 36,
     make(m) {
       const g = new THREE.Group(),
         W = sticks(m.wood);
@@ -219,7 +215,6 @@ BUILDINGS.push(
     p: { draft: 0.5, wind: 1.0, align: 0.1, rock: 0.4, rudder: 0.5, mass: 0.7 },
     lamp: [0, 2.2, 0],
     glow: [4.4, 2.6, 4.4],
-    ribs: 32,
     make(m) {
       const g = new THREE.Group(),
         W = sticks(m.wood),

@@ -477,7 +477,7 @@ if (luPts.length) {
       }
   }
 }
-const ROOF_COLS = [0x4d5259, 0x5b6067, 0x707479, 0x969ba0, 0x51606e, 0x7a4038, 0x4f7ea8, 0x5a9590];
+const ROOF_COLS = [0x737c86, 0x7e8790, 0x91979c, 0xa8adb1, 0x72818d, 0x965a4c, 0x5a82a4, 0x679a92];
 const wallG = new THREE.BoxGeometry(1, 1, 1).translate(0, 0.5, 0);
 const roofShape = new THREE.Shape([
   new THREE.Vector2(-0.66, -0.04),
@@ -491,21 +491,22 @@ const roofG = new THREE.ExtrudeGeometry(roofShape, { depth: 1.1, bevelEnabled: f
   0,
   -0.55,
 );
+const ROOF_H = { hip: 0.36, gab: 0.33 }; // 屋根の頂の高さ（屋根の形の中での割合）。棟と妻壁（21-villages-walls-roofs.js）もこれに合わせる
+const roofSag = (u) => -0.03 * Math.sin(Math.PI * u); // 屋根面のわずかな反り（u：軒0〜棟1）
 function roofGeom(hip) {
   const ex = 0.6,
     ez = 0.7,
-    rh = hip ? 0.36 : 0.33,
+    rh = hip ? ROOF_H.hip : ROOF_H.gab,
     rx = hip ? 0.26 : ex,
     N = 6,
     pos = [];
-  const sag = (u) => -0.03 * Math.sin(Math.PI * u); // 屋根面のわずかな反り
   for (const sz of [-1, 1]) {
     for (let i = 0; i < N; i++) {
       const u0 = i / N,
         u1 = (i + 1) / N;
       const row = (u) => {
         const z = sz * ez * (1 - u),
-          y = rh * u + sag(u),
+          y = rh * u + roofSag(u),
           x = ex + (rx - ex) * u;
         return [
           [-x, y, z],

@@ -16,7 +16,7 @@ const WX_P = [
 ];
 // wind風 wave波 fog視界(近,遠m) gray灰色 dark暗さ rain雨 snow雪 storm雷 sense気配の届く距離
 const WX = [
-  { wind: 1, wave: 1, fog: [800, 5000], gray: 0, dark: 0, rain: 0, snow: 0, storm: 0, sense: 1 },
+  { wind: 1, wave: 1, fog: [850, 7200], gray: 0, dark: 0, rain: 0, snow: 0, storm: 0, sense: 1 },
   { wind: 1, wave: 1, fog: [600, 4000], gray: 0.6, dark: 0.1, rain: 0, snow: 0, storm: 0, sense: 1 },
   {
     wind: 0.7,

@@ -3,7 +3,7 @@
      門柱の上に水門を巻き上げる枠。夜は橋の灯りがいくつか
    ・琵琶湖疏水：大津の三保ヶ崎から、京都へ水を送る運河。石積みの岸の水路が山へ向かい、途中に大津閘門（石と煉瓦の門と木の扉）、
      山の際に第一トンネルの石の坑口（扁額の文字は描かない）。湖の口には水門
-   作品の地形は高さを誇張してあるので、水路の水面は陸の川（26b-rivers.js）と同じく、地面の少し上に沿わせる。
+   作品の地形は高さを誇張してあるので、水路の水面は、地面の少し上に沿わせる。
    家と木をどける範囲は 03b-meisho-sites.js の SOSUI。入切は LOOK.show.outlets */
 // 石積みの岸の水路（疏水・八幡堀で使う。43q-suigo.js からも）：実寸の点 P を結ぶ中心線に、幅 2*HW（作品の長さ）の水面と両岸の石積み。
 // 作品の地形は高さを誇張してあるので、水面は地面をならした高さの少し上（rise のときは先へ向かって下がらない）
@@ -56,7 +56,7 @@ function canalBuild(P, HW, g, stoneM, rise) {
     geo.computeVertexNormals();
     const m = new THREE.Mesh(geo, water.material);
     scene.add(m);
-    G.innerMeshes.push(m); // 映り込みを描く間は隠す（26b-rivers.js と同じ）
+    G.innerMeshes.push(m); // 映り込みを描く間は隠す
   }
   // 両岸の石積み（水面の下から、地面より少し上まで）
   for (let i = 0; i < C.length - 1; i++) {
@@ -171,7 +171,7 @@ if (LOOK.show.outlets) {
       g = new THREE.Group(),
       W0 = -62, // 左岸（西）から右岸（東）まで（実寸m）
       W1 = 62,
-      wy = landY(cx, cy) + 0.8; // 川の水面（26b-rivers.js と同じ）
+      wy = riverY(cx, cy); // 川の水面（23a-rivers.js）
     g.position.set(cx * S, wy, cy * S);
     placeLog("瀬田川洗堰の東の袂", "land", [[cx + W1 + 12, cy]]); // 堰は川の中なので、岸の袂で確かめる
     const N = 10, // 水門の数

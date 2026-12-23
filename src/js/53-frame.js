@@ -303,7 +303,7 @@ initPost();
     const tm = renderer.toneMapping,
       ps = [];
     renderer.setRenderTarget(rt);
-    ps.push(renderer.compileAsync(scene, camera), renderer.compileAsync(...LAND_PIC.prep), renderer.compileAsync(G.blS, G.gc), renderer.compileAsync(G.bl2S, G.gc));
+    ps.push(renderer.compileAsync(scene, camera), renderer.compileAsync(...LAND_PIC.prep), renderer.compileAsync(...WVF.prep), renderer.compileAsync(...SHORE.prep), renderer.compileAsync(G.blS, G.gc), renderer.compileAsync(G.bl2S, G.gc));
     if (G.skyCu) ps.push(renderer.compileAsync(G.skyCu.scene, G.gc));
     renderer.setRenderTarget(null);
     renderer.toneMapping = THREE.NoToneMapping; // 仕上げは画面へ、色の調整なしで描く

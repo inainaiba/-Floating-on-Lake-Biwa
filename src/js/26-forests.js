@@ -12,6 +12,20 @@ function treeFade(m, near, far) {
   };
   return m;
 }
+// 草や花の絵を貼った十字の板：板の表と裏で明るさが変わらないよう、光は空から受ける（three.js は裏側の向きを逆さにするので、裏から見ると真っ黒になっていた）。
+// 絵の抜けた所は黒なので、縮むと葉まで黒ずむ。濃さで割って、葉の色に戻す
+function leafCard(m) {
+  const base = m.onBeforeCompile,
+    key = m.hasOwnProperty("customProgramCacheKey") ? m.customProgramCacheKey() : String(base);
+  m.onBeforeCompile = (sh, r) => {
+    base.call(m, sh, r);
+    sh.fragmentShader = sh.fragmentShader
+      .replace("#include <map_fragment>", "#include <map_fragment>\ndiffuseColor.rgb/=max(diffuseColor.a,.25);")
+      .replace("#include <normal_fragment_begin>", "#include <normal_fragment_begin>\nnormal=normalize((viewMatrix*vec4(0.,1.,0.,0.)).xyz);");
+  };
+  m.customProgramCacheKey = () => key + "|leaf";
+  return m;
+}
 // 山すその森（スギ・ヒノキの植林と広葉樹）
 {
   const R = rnd(4242),

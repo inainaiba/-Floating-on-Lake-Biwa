@@ -66,7 +66,7 @@ if (LOOK.show.fishing) {
   {
     const [cx, cy] = [-335, -7490], // 川の中ほど（実寸。data/rivers.json の安曇川の水域）
       ua = Math.atan2(-75, -185), // 川上の向き
-      wy = landY(cx, cy) + 0.8; // 川の水面（26b-rivers.js と同じ）
+      wy = riverY(cx, cy); // 川の水面（23a-rivers.js）
     yana.position.set(cx * S, wy, cy * S);
     yana.rotation.y = Math.atan2(Math.cos(ua), Math.sin(ua)); // 組み立ての +z を川上へ
     const half = 11.5; // 川幅の半分（作品の長さ。両岸に少しかかる）

@@ -106,7 +106,7 @@ G.trains = (() => {
       return g;
     })(),
     win = new THREE.InstancedMesh(winG, winM, N);
-  // 湖面に映る窓の灯りの筋：遠い小さな灯りは水面の映り込み（14-water.js）では筋にならないので、
+  // 湖面に映る窓の灯りの筋：遠い小さな灯りは水面の映り込み（14-water-*.js）では筋にならないので、
   // 車両ごとに、鏡に映った窓の見える水面の所へ、こちらへ伸びる縦長の光を置く
   const glowM = new THREE.MeshBasicMaterial({
       map: cvTex(128, 128, (g, w, h) => {

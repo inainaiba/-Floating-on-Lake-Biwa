@@ -14,17 +14,13 @@ function floatHouse(dt, t, W, day) {
     hF = waveH(hx + Math.cos(B.yaw) * 5, hz + Math.sin(B.yaw) * 5, t),
     hS = waveH(hx - Math.sin(B.yaw) * 3, hz + Math.cos(B.yaw) * 3, t);
   const inIn = !inMain(B.x, B.y) && inInner(B.x, B.y);
-  {
-    const wl = Math.hypot(W.x, W.y) || 1;
-    waterU.uWd.value.set(W.x / wl, W.y / wl);
-  }
   waterU.uHouse.value.set(hx, hz, house.size * 0.6);
   {
     const sp = Math.hypot(B.vx || 0, B.vy || 0);
     const u = waterU.uHV.value,
       tz = Math.min(1, sp / 0.35);
     if (sp > 1e-4) u.set(B.vx / sp, B.vy / sp, u.z);
-    u.z += (tz - u.z) * Math.min(1, dt * 1.5); // 八の字の航跡（14-water.js）：止まると、ゆっくり消える
+    u.z += (tz - u.z) * Math.min(1, dt * 1.5); // 八の字の航跡（14-water-*.js）：止まると、ゆっくり消える
   }
   {
     const tgt = inIn
