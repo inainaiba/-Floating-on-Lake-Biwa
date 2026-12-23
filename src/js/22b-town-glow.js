@@ -1,6 +1,7 @@
 /* ---------- 町の灯り：遠くから見た夜の家並み。近くでは家の窓の灯り（22-village-lights-roads.js）が見えるので、少し離れてから現れる
    ・灯りの粒：実際の家の位置（data/towns.json の全部・内陸の家 data/inland.json の5軒に1つ・集落の家）に、小さな光の点を1つずつ。家並みの形どおりの細かい光の帯になる
-   ・にじみ：家の集まる所（1km四方）ごとに、地面に沿った横長のうすい光。遠いほど霞む
+   ・にじみ：地面に沿った横長のうすい光。置く所は家の集まり方から選び、間隔も大きさも明るさもまちまちにする
+     （升目ごとに1つずつ置くと、奥へ向かう列がそろって、光の帯が等間隔に並んで見える）。遠いほど霞む
    家の集まる所の一覧（list）は、雲に映る街明かりの方角にも使う（49-frame-sky-light.js） ---------- */
 G.towns = (() => {
   // 家の位置：data/towns.json は品質による数の上限（QUALITY.towns）を気にせず全部、集落の家は重ならないものだけ
@@ -48,14 +49,29 @@ G.towns = (() => {
   const uniforms = { uOp: { value: 0 }, uScale: { value: 1 }, tDot: { value: G.dotTex } };
   const R = rndFor("town-lights");
 
-  // 灯りの粒：画面の上で1〜3画素の点。2割ほどは消えている家
+  // 灯りの多い所と少ない所：数百mから2kmほどのゆるいむら（0〜1）
+  const patch = (x, y) => {
+    const v = Math.sin(x * 0.0047 + 2.1 * Math.sin(y * 0.0021 + 1)) * Math.sin(y * 0.0053 + 1.8 * Math.sin(x * 0.0017)) + 0.7 * Math.sin(x * 0.0113 + y * 0.0071 + 1.3 * Math.sin(y * 0.0067));
+    return Math.min(1, Math.max(0, 0.5 + 0.36 * v));
+  };
+
+  // 灯りの粒：画面の上で1〜3画素の点。内陸の家は、まばらな所と寄り集まる所ができるように選び、升の並びが見えないようにずらす
   const pos = [],
-    kk = [];
-  for (const [x, y] of P) {
-    if (R() < 0.2) continue;
-    pos.push(x * S, landY(x, y) + 1.2, y * S);
-    kk.push(0.45 + R() * 0.55, R());
-  }
+    kk = [],
+    dot = (x, y) => {
+      pos.push(x * S, landY(x, y) + 1.2, y * S);
+      kk.push(0.28 + 0.9 * R() ** 1.7, R()); // 多くは淡く、ところどころ明るい
+    };
+  for (const [x, y, sh] of P) if (sh && R() > 0.35 - 0.3 * patch(x, y)) dot(x, y);
+  for (let j = 0; j < INLAND.h; j++)
+    for (let i = 0; i < INLAND.w; i++)
+      if (inlandAt(i, j)) {
+        const r = R();
+        if (r > 0.29) continue;
+        const x = inlandX(i, j),
+          y = inlandY(i, j);
+        if (r < 0.05 + 0.24 * patch(x, y)) dot(x + (R() - 0.5) * 70, y + (R() - 0.5) * 70);
+      }
   const dotG = new THREE.BufferGeometry();
   dotG.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3));
   dotG.setAttribute("aK", new THREE.Float32BufferAttribute(kk, 2));
@@ -91,20 +107,67 @@ vA=aN*smoothstep(250.,900.,d)*mix(1.,.4,smoothstep(1500.,7000.,d))*(1.-smoothste
     fragmentShader: `uniform float uOp;varying vec2 vU;varying float vA;
 void main(){float r=dot(vU,vU);float a=exp(-r*3.2)*(1.-smoothstep(.8,1.,r));gl_FragColor=vec4(vec3(1.,.64,.34)*a*vA*uOp*.3,1.);}`,
   }));
-  const glow = new THREE.InstancedMesh(new THREE.PlaneGeometry(1, 1), glowM, Math.max(1, list.length)),
-    aN = new Float32Array(Math.max(1, list.length)),
+  // 置く所：家を250mごとにまとめ、順不同に見て、近くにまだ無ければそこを中心にする。間隔は 450m〜1.5km でまちまち。
+  // 残りはいちばん近い中心に入れる
+  const heap = new Map();
+  for (const [x, y] of P) {
+    const k = Math.floor(x / 250) * 65536 + Math.floor(y / 250),
+      h = heap.get(k);
+    if (h) h.n++, (h.x += x), (h.y += y);
+    else heap.set(k, { n: 1, x, y, k: 0 });
+  }
+  const spots = [],
+    near = new Map(),
+    G2 = 1500,
+    RG = rndFor("town-glow"),
+    around = (x, y, f) => {
+      const a = Math.floor(x / G2),
+        b = Math.floor(y / G2);
+      for (let v = b - 1; v <= b + 1; v++) for (let u = a - 1; u <= a + 1; u++) for (const s of near.get(u * 4096 + v) || []) f(s, (s.x - x) ** 2 + (s.y - y) ** 2);
+    };
+  const lumps = [...heap.values()];
+  for (const h of lumps) (h.x /= h.n), (h.y /= h.n), (h.k = RG());
+  lumps.sort((p, q) => p.k - q.k);
+  for (const { x, y } of lumps) {
+    const gap = 450 + 1050 * RG() ** 1.4;
+    let ok = true;
+    around(x, y, (s, d) => (ok = ok && d > ((gap + s.gap) / 2) ** 2));
+    if (!ok) continue;
+    const s = { x, y, gap, n: 0, sx: 0, sy: 0, q: 0 },
+      k = Math.floor(x / G2) * 4096 + Math.floor(y / G2);
+    if (!near.has(k)) near.set(k, []);
+    near.get(k).push(s);
+    spots.push(s);
+  }
+  for (const { x, y, n } of lumps) {
+    let b = null,
+      e = 1e12;
+    around(x, y, (s, d) => d < e && ((e = d), (b = s)));
+    b.n += n;
+    b.sx += x * n;
+    b.sy += y * n;
+    b.q += e * n;
+  }
+  const blots = spots
+    .filter((s) => s.n >= 6)
+    .map((s) => {
+      const r = Math.sqrt(s.q / s.n);
+      return { x: s.sx / s.n, y: s.sy / s.n, w: (2 * r + 260) * (0.8 + 0.9 * RG() ** 2), a: Math.min(1, Math.sqrt(s.n) / 9) * (0.4 + 0.45 * patch(s.x, s.y) + 0.45 * RG() ** 2) };
+    });
+  const glow = new THREE.InstancedMesh(new THREE.PlaneGeometry(1, 1), glowM, Math.max(1, blots.length)),
+    aN = new Float32Array(Math.max(1, blots.length)),
     M = new THREE.Matrix4(),
     Q = new THREE.Quaternion(),
     V = new THREE.Vector3(),
     Sc = new THREE.Vector3();
-  list.forEach((t, i) => {
-    const w = (2 * t.r + 300) * S;
+  blots.forEach((t, i) => {
+    const w = t.w * S;
     M.compose(V.set(t.x * S, landY(t.x, t.y) + w * 0.05, t.y * S), Q, Sc.set(w, w, w));
     glow.setMatrixAt(i, M);
-    aN[i] = Math.min(1, Math.sqrt(t.n) / 9);
+    aN[i] = t.a;
   });
   glow.geometry.setAttribute("aN", new THREE.InstancedBufferAttribute(aN, 1));
-  glow.count = list.length;
+  glow.count = blots.length;
 
   const pts = new THREE.Group();
   for (const o of [dots, glow]) {

@@ -51,7 +51,8 @@ roof=mix(roof,vec3(.8,.83,.87),uRS*.85);
 float cs=smoothstep(.35,.8,.5+.5*sin((aP.x+uCS.x*2.6)*.0045+sin(aP.z*.0031)*2.)*sin((aP.z+uCS.x*1.3)*.0038+sin(aP.x*.0027)*1.7));
 vC=(aN.y>.5?roof:wall)*lite(n,.35)*1.42*(1.-cs*${glf(LOOK.cloudShadowLand)}*uCS.y);
 vC=mix(vC,uHaze*1.15,uNt*smoothstep(200.,3500.,td)*.72); // 夜は、山と同じく地平の空の色へ沈む
-vL=aN.y>.5||position.y>1.5?0.:hs(6.);vW=wall;
+// 灯る家：近所どうしで寄り集まり、暗い所もできるように、ゆるいむらを付ける
+vL=aN.y>.5||position.y>1.5?0.:clamp(hs(6.)+.16*sin(aP.x*.021+2.*sin(aP.z*.009))*sin(aP.z*.024+1.7*sin(aP.x*.007)),.001,1.);vW=wall;
 vU=vec2(abs(aN.z)>.5?position.x*w:position.z*d,p.y);
 // かすみは山肌と同じ考えで：近くは青く、谷の霧は空の色。遠い家ほど、まわりの景色に溶ける（白や青の粒に見えないよう）
 vHc=mix(uAirN,uHaze,.35+.3*smoothstep(800.,3000.,td))*mix(lite(vec3(0.,1.,0.),0.)+uLT,vec3(1.),uNt*.3);
@@ -65,7 +66,8 @@ if(vL>0.){ // 窓：間口2.6mごと・階ごとに1つ。遠くで細かくな�
 vec2 q=vU/vec2(2.6,2.75),f=fwidth(q),g=abs(fract(q)-vec2(.5,.52)),e=smoothstep(vec2(.27,.2)+f,vec2(.27,.2)-f,g);
 float w=mix(e.x*e.y,.22,smoothstep(.25,.7,max(f.x,f.y)))*step(0.,vU.y);
 c=mix(c,c*vec3(.32,.36,.42),w);
-c+=vec3(1.,.66,.33)*w*step(1.-uOn,vL)*(.35+.5*fract(sin(dot(floor(q),vec2(41.3,17.7))+vL*91.)*4375.5));}
+float lk=fract(sin(dot(floor(q),vec2(41.3,17.7))+vL*91.)*4375.5); // 灯るのは、その家の窓の一部だけ。明るさもまちまち
+c+=mix(vec3(1.,.6,.27),vec3(1.,.76,.5),fract(vL*37.))*w*step(1.-uOn,vL)*smoothstep(.3,.42,lk)*(.2+.95*lk*lk);}
 c=mix(c,vHc,vHz);
 float ff_=smoothstep(fogNear,fogFar,fogDepth_);gl_FragColor=vec4(mix(c,fogAir(fogColor,ff_),ff_),1.);}`,
     }),
