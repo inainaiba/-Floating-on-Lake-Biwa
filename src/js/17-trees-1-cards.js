@@ -69,7 +69,7 @@ function cardTreeMat(kind, near, far, grove) {
     sh.uniforms.uT = reedU.uT;
     sh.uniforms.uW = reedU.uW;
     sh.uniforms.uAu = uAu;
-    sh.uniforms.uHaze = reedU.uHaze; // 山肌と同じかすみ・谷の霧・雲の影（16-terrain-1-colors.js の TERR_FS_HAZE）を、木にも
+    sh.uniforms.uHaze = LITE.uAirT; // 山肌と同じかすみ・谷の霧・雲の影（16-terrain-1-colors.js の TERR_FS_HAZE）を、木にも
     sh.uniforms.uMist = MIST_U;
     Object.assign(sh.uniforms, LITE, TREE_U, own);
     // 木立の木のうち、岸を越えて水の上に出るもの（高さ .9 より下）は描かない。

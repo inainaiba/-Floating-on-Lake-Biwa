@@ -102,7 +102,7 @@ function atlasMat(tx) {
     Object.assign(sh.uniforms, LITE);
     sh.fragmentShader = sh.fragmentShader
       .replace("#include <common>", "#include <common>\nuniform vec3 uLH;")
-      .replace("#include <opaque_fragment>", "outgoingLight+=diffuseColor.rgb*uLH*.19;\n#include <opaque_fragment>");
+      .replace("#include <opaque_fragment>", "outgoingLight+=diffuseColor.rgb*uLH*.26;\n#include <opaque_fragment>");
   };
   return m;
 }
@@ -120,7 +120,7 @@ const plainHouse = (h) => !h.kind || h.kind === "house" || h.kind === "barn";
 const ZERO_M = new THREE.Matrix4().makeScale(0, 0, 0);
 // 今の家：明るい外壁（サイディング）と、スレートや金属の屋根
 const MODERN_WALL = [0xe9e6df, 0xdcd9d2, 0xcfd3d6, 0xe6dcc6, 0xdac9bc, 0xb9b0a5, 0x8f8c88, 0xd2c2a8],
-  MODERN_ROOF = [0x3a3d42, 0x4a4440, 0x5b4a3e, 0x2f3438, 0x6a6e72, 0x3f4a52];
+  MODERN_ROOF = [0x6e7680, 0x7a736c, 0x867364, 0x686f77, 0x979da2, 0x6d7b88, 0x767f88, 0x966050, 0x838b92, 0x607e98];
 // ---- 遠くの家は、箱と屋根だけの簡略形（21c-town-far.js）に切り替える ----
 // 家の形は部品が十いくつ（壁・屋根・腰屋根・妻壁・軒・棟…）あり、遠くの町の区画でも部品ごとに描いていた。
 // カメラから TOWN_SW（実寸約4km。家が画面で10点ほど）より遠い家は、1つの簡略形にまとめて1回で描く。
@@ -215,7 +215,7 @@ townNear(walls, walls2, roofs, roofs2, skirt);
             ? MODERN_ROOF[Math.floor(h.roof * 53) % MODERN_ROOF.length]
             : h.north
             ? h.roof < 0.85
-              ? [0x50545a, 0x5a5e65, 0x64686e][Math.floor(h.roof * 3.5) % 3]
+              ? [0x737b84, 0x7d858d, 0x888f95][Math.floor(h.roof * 3.5) % 3]
               : 0x6b4a3a
             : h.south
               ? ROOF_COLS[Math.floor(h.roof * 8) % 8]

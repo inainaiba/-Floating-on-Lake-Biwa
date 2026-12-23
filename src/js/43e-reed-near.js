@@ -64,7 +64,7 @@
             sa = Math.sin(a),
             // 付け根から斜め上へ、途中から先が垂れる（高さは板の高さ約4mとの比）
             q = [0, 0.4, 0.75, 1].map((u) => [x + ca * L * u, y + (0.42 * u - 0.62 * u * u) * L * 0.3, z + sa * L * u]),
-            wd = [0.012, 0.026, 0.017, 0.001];
+            wd = [0.009, 0.018, 0.012, 0.001];
           R.q = R();
           q.forEach(([qx, qy, qz], i) => {
             const nn = [-ca * (0.42 - 1.24 * [0, 0.4, 0.75, 1][i]) * 1.2, 1, -sa * (0.42 - 1.24 * [0, 0.4, 0.75, 1][i]) * 1.2],
@@ -105,12 +105,12 @@
     clumpM = (() => {
       const m = new THREE.MeshBasicMaterial({ color: 0xffffff, side: THREE.DoubleSide });
       m.onBeforeCompile = (sh) => {
-        Object.assign(sh.uniforms, LITE, clumpU);
+        Object.assign(sh.uniforms, LITE, clumpU, { uRS: roofSnowU });
         for (const k of ["uT", "uFish", "uW", "uReedN"]) sh.uniforms[k] = reedU[k];
         sh.vertexShader = sh.vertexShader
           .replace(
             "#include <common>",
-            "#include <common>\n" + FISH_SHAKE + REED_SWAP + LITE_GLSL + "uniform float uT;uniform vec2 uW,uShow;uniform vec3 uCS,uCL,uCP;attribute vec4 aRd;varying vec3 vRC;",
+            "#include <common>\n" + FISH_SHAKE + REED_SWAP + LITE_GLSL + "uniform float uT,uRS;uniform vec2 uW,uShow;uniform vec3 uCS,uCL,uCP;attribute vec4 aRd;varying vec3 vRC;",
           )
           .replace(
             "#include <project_vertex>",
@@ -123,12 +123,15 @@ if(aRd.x>.5)wp.y+=sin(uT*(2.2+aRd.w*1.6)+aRd.w*40.)*length(uW)*.05*length(transf
 vec3 tc_=wp.xyz-cameraPosition;float dc_=length(tc_);
 // 細い帯は画面の横へ広げる。離れても1画素より細くならないように（ちらつき止め）
 vec3 sd_=normalize(vec3(tc_.z,0.,-tc_.x)+1e-5);wp.xyz+=sd_*sign(aRd.y)*max(abs(aRd.y),step(1e-5,abs(aRd.y))*dc_*.00042);
-float keep_=aRd.x<.5?1.:aRd.x<1.5?step(aRd.w,uShow.x):step(aRd.w,uShow.y);
+// カメラのすぐ前の葉と茎は、大きな板に見えるので、近づくほど1枚ずつ畳む
+float cl_=smoothstep(1.5+2.4*aRd.w,2.6+3.4*aRd.w,dc_);if(aRd.x>.5)wp.xz=mix(cc_,wp.xz,.35+.65*cl_);
+float keep_=step(.02,aRd.x<.5?smoothstep(.7,1.,dc_/(1.+aRd.w)):cl_);keep_*=aRd.x<.5?1.:aRd.x<1.5?step(aRd.w,uShow.x):step(aRd.w,uShow.y);
 wp.xyz=mix(cc_.xyy*vec3(1.,0.,1.)+vec3(0.,-50.,0.),wp.xyz,reedNear(cc_)*keep_);
 vec4 mvPosition=viewMatrix*wp;gl_Position=projectionMatrix*mvPosition;
 vec3 n_=normalize(mat3(mi_)*vec3(normal.x,normal.y*4.,normal.z)+1e-5),tv_=normalize(vec3(-tc_.x,0.,-tc_.z)+1e-5);
 if(aRd.x<.5||aRd.x>1.5)n_=normalize(tv_*.75+vec3(0.,.35+.3*hh,0.));else n_*=dot(n_,-tc_)<0.?-1.:1.;
 vec3 b_=aRd.x<.5?uCS:aRd.x<1.5?uCL:uCP;
+if(uRS>0.)b_=mix(mix(b_,dot(b_,vec3(.34,.5,.16))*vec3(1.08,.96,.8),uRS*.5),vec3(.84,.86,.89),uRS*(aRd.x<.5?.04:.26)*smoothstep(.2,.8,aRd.w));
 vRC=b_*aRd.z*(lite(n_,.4)+lamp(wp.xyz))*(.45+.6*smoothstep(0.,.75,hh));
 // 葉と穂は、日を背にすると透けて明るい
 if(aRd.x>.5)vRC+=b_*uLS*pow(max(dot(normalize(tc_),uLD),0.),3.)*.32*hh;`,

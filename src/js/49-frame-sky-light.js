@@ -182,7 +182,7 @@ function updateSkyLight(dt, t, c, W) {
   const mornH = Math.max(0, 1 - Math.abs(c.phase - 0.34) / 0.08);
   const airQ = SEASON.airClarity[c.month];
   scene.fog.near = wxNow.fog[0] * (1 - mist * 0.5) * (1 - mornH * 0.2) * airQ;
-  scene.fog.far = wxNow.fog[1] * (day < 0.05 && wxNow.fog[1] > 3000 ? 1.8 : 1) * airQ;
+  scene.fog.far = wxNow.fog[1] * (day < 0.05 && wxNow.fog[1] > 3000 ? 1.25 : 1) * airQ;
   scene.fog.far *= (1 - mist * 0.35) * (1 - mornH * 0.1);
   {
     // 雨上がり：雨のあと10分ほどは空気が澄んで、遠くまでくっきり見える
@@ -286,6 +286,7 @@ function updateSkyLight(dt, t, c, W) {
       .copy(skyU.uHor.value)
       .lerp(KC(0x7f9cc8), 0.35)
       .multiplyScalar(day < 0.15 ? 0.55 : 1);
+  if (terrMat.userData.haze) airUp(skyU.uHor.value, terrMat.userData.haze.value); // 山・木・家のかすみの色（13b-lite.js）
   if (terrMat.userData.low) terrMat.userData.low.value = 1 - Math.min(1, day * 4);
   if (terrMat.userData.sh) {
     terrMat.userData.sh.uniforms.uSnow.value = SNOW[c.month];
@@ -394,7 +395,7 @@ function updateSkyLight(dt, t, c, W) {
       }
       I.instanceColor.needsUpdate = true;
     });
-    paddySeason(c.month, sky);
+    paddySeason(c.month);
     paddySeason._m = c.month;
   }
   return { wxNow, day, night, sunAngle };

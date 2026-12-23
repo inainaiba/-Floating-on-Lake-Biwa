@@ -36,6 +36,9 @@
 - 見た目の調整値・要素の入切は、まず `src/js/02-season.js` の `LOOK`・`PALETTE` で
 - 地形は `16-terrain-0-ground`（高さ）・`-1-colors`（山肌の色）・`-1b-relief`（山ひだと樹冠の絵）・`-2-mesh`（網目）・`-2b-fit`（地面との高さ合わせ。陸に物を置くときは `landY` の高さに置き、材質に `fitGround` を付ける）・`-3-isles`（島）・`-4-reeds`（ヨシ）
 - 道と田は `23b-land-picture.js` が真上から見た絵に描き、山肌の色と同じ所（`landPic`）で読む。立体の道や田の板は無い
+- 田の区画は `23-paddies.js` の `FIELD`：「どこが田か」（120m の升）と「田の向き」（約1.8km ごと）だけを持ち、畦・農道・作物は絵を描くときに計算する（`fields`）。色は `SEASON.paddy`（稲）・`barley`（麦と大豆）・`bank`（畦）・`fieldLight`。水を張った田は青い印 `vec3(.1,.12,.5)` で塗り、地形の材質が `wtr_` に読み替えて空を映す（印の色を変えるときは両方）。`paddies` は、はさ掛けや鳥の置き場所に使う点（数と順番を変えない）
+- かすみは `airUp`（13b-lite.js）が決める `uAirN`（近く）・`uAirF`（遠く）を、山・木・内陸の家で共通に使う。three.js の霧にも `fogAir` を足してある（晴れた昼だけ青い）。色は `LOOK.airNear`・`airFar`・`fogBlue`
+- 大津の街は `47-city.js`。窓の絵 `paint` は昼と夜（`LIT`）で同じ升の位置を使う。屋上の色と足もとの暗さはシェーダーで
 - 木は `17-trees-0-bake`（立体の木を組み、8方向の姿絵を1枚に焼く。葉の色の基準 `TREE_KIND`。種類は broad・pine・cedar・bamboo・willow）と `-1-cards`（こちらを向く板・影・`cardForest`。種類や距離は uniform で渡し、描き方は1つを使い回す）と `-2-tufts`（名所の松の葉の房 `tuftPad`）。桜や柳など自分で色を決める木は `ownColorTrees`。稜線の木立は 26b-ridge-trees.js。季節の色は 49-frame-sky-light.js
 - 山の森は「木立」（`cardForest` の grove。1つの置き場所に4〜7本。数・大きさ・見える距離は `QUALITY.grove`）。木の雲の影とかすみは山肌と同じ決まり（17-trees-1-cards.js）。森の裾の低い木は 26-forests.js の foot-thicket
 - ヨシは見下ろすとき（`vTp`）穂先を寝かせ、足もとの暗がり `reedBed` で群落をつなぐ。水への映り込みから外す小さな物は、置いた大きさ（`instScale`）で決める（52-frame-render.js）

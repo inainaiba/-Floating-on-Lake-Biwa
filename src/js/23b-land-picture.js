@@ -100,18 +100,17 @@ void main(){float f=max(fwidth(vS),.12),a=clamp((1.-abs(vS))/f,0.,1.)*min(1.,2./
 vec3 c=vC*(.9+.2*nzN(vP*.35))*(1.-.1*smoothstep(.35,.0,abs(abs(vS)-.45)));gl_FragColor=vec4(sqrt(c)*a,a);}`,
       }),
     );
-  // 田（縁は1画素だけ外へ広げて、そこでなめらかに薄める）：区画ごとの色（季節。23-paddies.js の paddySeason）と、畦の模様・大きなむら・水を張った田に映る雲
-  paddyI.material = mk({
-    uniforms: { map: { value: PADDY_TEX } },
-    vertexShader:
-      "attribute float aWet;uniform vec4 uC;uniform float uPx;varying vec2 vU,vP,vE;varying vec3 vC;varying float vW;void main(){vec2 q=position.xz+sign(position.xz)*uPx;vE=(abs(position.xz)+uPx)/uPx*sign(position.xz);vU=q/vec2(20.6,11.8)+.5;vW=aWet;vC=instanceColor;vec4 w=instanceMatrix*vec4(q.x,0.,q.y,1.);vP=w.xz;gl_Position=vec4((w.xz-uC.xy)*uC.zw,0.,1.);}",
-    fragmentShader: `uniform sampler2D map;uniform vec4 uC;uniform float uPx;varying vec2 vU,vP,vE;varying vec3 vC;varying float vW;${GLSL_NOISE}
-void main(){// 畦の模様は家の近くだけ。遠くでは田の平均の色にならす（高い所から方眼紙に見えないよう）
-float fd=mix(smoothstep(40.,200.,length(vP-uC.xy)),1.,step(uC.z,1./400.));
-vec3 c=vC*mix(texture2D(map,clamp(vU,0.,1.)).rgb,texture2D(map,vec2(.5)).rgb,mix(.25,.97,fd))*(1.+fd*(nzN(vP*.004+1.3)-.5)*.22);
-if(vW>.01){float cl=nzF4(vP*.0045+vec2(3.1,1.7));c*=mix(1.,.88+.24*cl+.05*nzN(vP*.9),vW);}
-vec2 h=vec2(10.3,5.9)/uPx+1.-abs(vE);float a=clamp(min(h.x,h.y),0.,1.);gl_FragColor=vec4(sqrt(c)*a,a);}`,
-  });
+  // 田：絵いっぱいの1枚の板に、区画の形と色を計算して塗る（23-paddies.js の FIELD）
+  const farm = noRnd(() => new THREE.Mesh(
+    new THREE.PlaneGeometry(2, 2),
+    mk({
+      uniforms: FIELD.uni,
+      vertexShader: "uniform vec4 uC;varying vec2 vP;void main(){vP=position.xy/uC.zw+uC.xy;gl_Position=vec4(position.xy,0.,1.);}",
+      fragmentShader: `uniform float uPx;varying vec2 vP;${GLSL_NOISE}
+${FIELD_GLSL}
+void main(){vec4 c=fields(vP,uPx);gl_FragColor=vec4(sqrt(max(c.rgb,0.))*c.a,c.a);}`,
+    }),
+  ));
   // 内陸の家並み（21d-inland.js）の足もと：庭や路地の、土と草の混じった色。家と同じ区画・同じ位置の値を使い、絵にかかる区画だけ描く
   const yardM = mk({
       vertexShader: "attribute vec3 aP;uniform vec4 uC;varying vec2 vU,vP;void main(){vU=position.xy;vP=aP.xz+position.xy*13.;gl_Position=vec4((vP-uC.xy)*uC.zw,0.,1.);}",
@@ -133,9 +132,9 @@ void main(){float n=nzN(vP*.09),a=smoothstep(1.,.45,length(vU)+(n-.5)*.35)*.7;ve
     });
   const sc = new THREE.Scene(),
     cam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
-  paddyI.frustumCulled = road.frustumCulled = false;
+  farm.frustumCulled = road.frustumCulled = false;
   road.renderOrder = 1; // 田の上に道
-  sc.add(paddyI, road, ...yards);
+  sc.add(farm, road, ...yards);
   const N = { high: 1536, mid: 1024, low: 768 }[QUAL] || 1024,
     rt = (w, h, an) => new THREE.WebGLRenderTarget(w, h, { depthBuffer: false, generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter, anisotropy: an }),
     an = { high: 8, mid: 4, low: 2 }[QUAL] || 4,
@@ -147,6 +146,7 @@ void main(){float n=nzN(vP*.09),a=smoothstep(1.,.45,length(vU)+(n-.5)*.35)*.7;ve
         d = -1e9;
       const add = (x, y) => ((a = Math.min(a, x)), (b = Math.max(b, x)), (c = Math.min(c, y)), (d = Math.max(d, y)));
       for (const p of paddies) add(p.x * S, p.y * S);
+      for (const m of yards) add(m.userData.s.center.x, m.userData.s.center.z); // 内陸の家のある所まで
       for (let i = 0; i < pos.length; i += 3) add(pos[i], pos[i + 1]);
       return { x: (a + b) / 2, y: (c + d) / 2, w: (b - a) / 2 + 40, h: (d - c) / 2 + 40 };
     })(),

@@ -21,14 +21,14 @@ G.inland = noRnd(() => {
   const base = new THREE.BufferGeometry();
   base.setAttribute("position", new THREE.Float32BufferAttribute(P, 3));
   base.setAttribute("aN", new THREE.Float32BufferAttribute(F, 3));
-  const uniforms = { ...LITE, ...TREE_U, uHaze: reedU.uHaze, uMist: MIST_U, uRS: roofSnowU, uFar: { value: new THREE.Vector2(...QUALITY.inland) }, uOn: { value: 0 }, ...THREE.UniformsUtils.clone(THREE.UniformsLib.fog) };
+  const uniforms = { ...LITE, ...TREE_U, uHaze: reedU.uHaze, uNt: reedU.uNt, uMist: MIST_U, uRS: roofSnowU, uFar: { value: new THREE.Vector2(...QUALITY.inland) }, uOn: { value: 0 }, ...THREE.UniformsUtils.clone(THREE.UniformsLib.fog) };
   const mat = fitShader(
     new THREE.ShaderMaterial({
       uniforms,
       fog: true,
       side: THREE.DoubleSide, // 裏返した形は、面の巻きも裏返る
-      vertexShader: `${FIT_GLSL}${LITE_GLSL}attribute vec3 aN,aP;attribute vec4 aQ;uniform float uRS,uMist;uniform vec2 uFar,uCS;
-varying vec3 vC,vW;varying vec2 vU;varying float vHz,vL,fogDepth_;
+      vertexShader: `${FIT_GLSL}${LITE_GLSL}attribute vec3 aN,aP;attribute vec4 aQ;uniform float uRS,uMist,uLT,uNt;uniform vec3 uHaze,uAirN;uniform vec2 uFar,uCS;
+varying vec3 vC,vW,vHc;varying vec2 vU;varying float vHz,vL,fogDepth_;
 float hs(float k){return fract(sin(dot(floor(aP.xz*4.),vec2(12.9898,78.233))+k)*43758.5453);}
 void main(){
 vec2 tc=cameraPosition.xz-aP.xz;float td=length(tc),a=aQ.x*6.28319,c=cos(a),s=sin(a);
@@ -41,24 +41,28 @@ n=vec3(n.x*c-n.z*s,n.y,n.x*s+n.z*c);p*=k;
 vec3 wp=vec3(aP.x+p.x*c-p.z*s,aP.y+p.y+fitY(aP.xz),aP.z+p.x*s+p.z*c);
 // 色：瓦と板壁の古い家・明るい外壁の今の家
 float o=hs(4.),q=hs(5.);
-vec3 wall=o<.42?mix(vec3(.2,.14,.095),vec3(.33,.26,.19),q):o<.6?vec3(.62,.6,.55)*(.85+.2*q):mix(vec3(.62,.58,.5),vec3(.42,.43,.44),q);
-vec3 roof=o<.6?mix(vec3(.075,.08,.09),vec3(.14,.145,.155),q):q<.7?mix(vec3(.05,.052,.058),vec3(.1,.085,.075),q):vec3(.2,.105,.07);
+vec3 wall=o<.27?mix(vec3(.2,.14,.095),vec3(.33,.26,.19),q):o<.6?vec3(.55,.53,.48)*(.85+.2*q):mix(vec3(.54,.5,.43),vec3(.38,.39,.4),q);
+// 屋根：青灰のいぶし瓦が大半。今の家は濃い灰や茶のほか、ところどころに赤茶・青・緑・銀色の金属の屋根
+float r_=hs(7.);vec3 roof=o<.6?mix(vec3(.15,.158,.17),vec3(.3,.31,.32),q):q<.66?mix(vec3(.13,.135,.145),vec3(.27,.235,.205),q*1.5):r_<.38?vec3(.27,.125,.085):r_<.6?vec3(.1,.19,.32):r_<.72?vec3(.13,.23,.19):vec3(.4,.415,.43);
 roof=mix(roof,vec3(.8,.83,.87),uRS*.85);
 float cs=smoothstep(.35,.8,.5+.5*sin((aP.x+uCS.x*2.6)*.0045+sin(aP.z*.0031)*2.)*sin((aP.z+uCS.x*1.3)*.0038+sin(aP.x*.0027)*1.7));
-vC=(aN.y>.5?roof:wall)*lite(n,.2)*1.15*(1.-cs*${glf(LOOK.cloudShadowLand)}*uCS.y);
+vC=(aN.y>.5?roof:wall)*lite(n,.35)*1.42*(1.-cs*${glf(LOOK.cloudShadowLand)}*uCS.y);
+vC=mix(vC,uHaze*1.15,uNt*smoothstep(200.,3500.,td)*.72); // 夜は、山と同じく地平の空の色へ沈む
 vL=aN.y>.5||position.y>1.5?0.:hs(6.);vW=wall;
 vU=vec2(abs(aN.z)>.5?position.x*w:position.z*d,p.y);
-vHz=(1.-exp(-td/${glf(LOOK.hazeDist)}))*(.55+.45*smoothstep(5.,160.,wp.y))*${glf(LOOK.hazeAmount)};vHz=1.-(1.-vHz)*(1.-(1.-smoothstep(8.,90.,wp.y))*smoothstep(40.,350.,td)*(.06+.16*uMist));
+// かすみは山肌と同じ考えで：近くは青く、谷の霧は空の色。遠い家ほど、まわりの景色に溶ける（白や青の粒に見えないよう）
+vHc=mix(uAirN,uHaze,.35+.3*smoothstep(800.,3000.,td))*mix(lite(vec3(0.,1.,0.),0.)+uLT,vec3(1.),uNt*.3);
+vHz=(1.-exp(-td/${glf(LOOK.hazeDist)}))*(.55+.45*smoothstep(5.,160.,wp.y))*${glf(LOOK.hazeAmount)};vHz=1.-(1.-vHz)*(1.-(1.-smoothstep(8.,90.,wp.y))*smoothstep(40.,350.,td)*(.06+.16*uMist));vHz=vHz*.8+(1.-vHz*.8)*.5*smoothstep(700.,3600.,td);
 vec4 mv=viewMatrix*vec4(wp,1.);fogDepth_=-mv.z;gl_Position=k<=0.?vec4(0.,0.,2.,1.):projectionMatrix*mv;}`,
-      fragmentShader: `uniform vec3 uHaze,fogColor;uniform float fogNear,fogFar,uOn;varying vec3 vC,vW;varying vec2 vU;varying float vHz,vL,fogDepth_;
+      fragmentShader: `${FOG_AIR}uniform vec3 fogColor;uniform float fogNear,fogFar,uOn;varying vec3 vC,vW,vHc;varying vec2 vU;varying float vHz,vL,fogDepth_;
 void main(){vec3 c=vC;
 if(vL>0.){ // 窓：間口2.6mごと・階ごとに1つ。遠くで細かくなると、壁の色にならす
 vec2 q=vU/vec2(2.6,2.75),f=fwidth(q),g=abs(fract(q)-vec2(.5,.52)),e=smoothstep(vec2(.27,.2)+f,vec2(.27,.2)-f,g);
 float w=mix(e.x*e.y,.22,smoothstep(.25,.7,max(f.x,f.y)))*step(0.,vU.y);
 c=mix(c,c*vec3(.32,.36,.42),w);
 c+=vec3(1.,.66,.33)*w*step(1.-uOn,vL)*(.35+.5*fract(sin(dot(floor(q),vec2(41.3,17.7))+vL*91.)*4375.5));}
-c=mix(c,uHaze,vHz*.8);
-gl_FragColor=vec4(mix(c,fogColor,smoothstep(fogNear,fogFar,fogDepth_)),1.);}`,
+c=mix(c,vHc,vHz);
+float ff_=smoothstep(fogNear,fogFar,fogDepth_);gl_FragColor=vec4(mix(c,fogAir(fogColor,ff_),ff_),1.);}`,
     }),
   );
   // 区画（実寸4km四方）ごとに集める

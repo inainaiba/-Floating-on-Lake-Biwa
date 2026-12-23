@@ -7,6 +7,10 @@ terrMat.onBeforeCompile = (sh) => {
   sh.uniforms.uHaze = { value: new THREE.Color(0x9fb4c8) };
   sh.uniforms.uLow = { value: 0 };
   sh.uniforms.uLT = LITE.uLT; // 薄明の霞（13b-lite.js）
+  sh.uniforms.uAirN = LITE.uAirN;
+  sh.uniforms.uAirF = LITE.uAirF;
+  sh.uniforms.uTopT = skyU.uTop; // 水を張った田に映る空の色
+  sh.uniforms.uHorT = skyU.uHor;
   Object.assign(sh.uniforms, NZ_U, REL_UNI, LAND_U); // 山ひだと樹冠の絵（16-terrain-1b-relief.js）・平地の道と田の絵（23b-land-picture.js）
   terrMat.userData.low = sh.uniforms.uLow;
   terrMat.userData.haze = sh.uniforms.uHaze;
@@ -40,7 +44,7 @@ terrMat.onBeforeCompile = (sh) => {
   sh.fragmentShader = sh.fragmentShader
     .replace(
       "#include <common>",
-      "#include <common>\n" + GLSL_NOISE + LAND_GLSL + "\nuniform sampler2D tRel,tCrown;uniform float uRelOn;uniform vec4 uRelM;uniform float uLT;vec3 TN,hzC_;float hzA_;uniform float uRf;varying float vH;varying vec2 vXZ;varying float vCv;varying vec3 vWN;varying float vNear;uniform vec4 uNear;uniform float uMist;uniform float uSnow;uniform float uSL;uniform float uSpr;uniform vec3 uSea;uniform float uCT;uniform float uCSh;uniform vec3 uSunT;uniform float uWin;uniform float uAut;uniform vec3 uHaze;uniform float uLow;uniform vec3 uMoonT;uniform float uMoonL;uniform float uNt;",
+      "#include <common>\n" + GLSL_NOISE + LAND_GLSL + "\nuniform sampler2D tRel,tCrown;uniform float uRelOn;uniform vec4 uRelM;uniform float uLT;uniform vec3 uTopT,uHorT,uAirN,uAirF;vec3 TN,hzC_;float hzA_,wtr_=0.;uniform float uRf;varying float vH;varying vec2 vXZ;varying float vCv;varying vec3 vWN;varying float vNear;uniform vec4 uNear;uniform float uMist;uniform float uSnow;uniform float uSL;uniform float uSpr;uniform vec3 uSea;uniform float uCT;uniform float uCSh;uniform vec3 uSunT;uniform float uWin;uniform float uAut;uniform vec3 uHaze;uniform float uLow;uniform vec3 uMoonT;uniform float uMoonL;uniform float uNt;",
     )
     .replace(
       "#include <color_fragment>",

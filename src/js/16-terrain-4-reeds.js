@@ -221,6 +221,7 @@ function reedMat(near) {
     sh.uniforms.tAlt = reedU.tAlt;
     sh.uniforms.uNt = reedU.uNt;
     sh.uniforms.uHaze = reedU.uHaze;
+    sh.uniforms.uRS = roofSnowU; // 雪の日：枯れ色が抜け、穂先と寝た葉に雪が載る
     sh.vertexShader = sh.vertexShader
       .replace("#include <common>", "#include <common>\n" + FIT_GLSL + REED_SWAP + "uniform float uT;uniform vec2 uW;varying vec2 vRW;varying float vRH;varying float vRY;varying float vGust;varying float vTp;")
       .replace(
@@ -233,7 +234,7 @@ function reedMat(near) {
       );
     // 刈り取り後のヨシ原・焼け跡：刈り残し（焼け残り）の立ったヨシの群れ、株の高さのむら、まばらな所と水の見える すき間
     sh.fragmentShader = sh.fragmentShader
-      .replace("#include <common>", "#include <common>\nuniform float uT;" + LITE_GLSL + FISH_SHAKE + "uniform float uCutT;uniform float uBurnOn;uniform vec4 uBurn[8];uniform float uGold;uniform vec3 uSunD;uniform sampler2D tAlt;uniform float uNt;uniform vec3 uHaze;varying vec2 vRW;varying float vRH;varying float vRY;varying float vGust;varying float vTp;float rh_(vec2 p){return fract(sin(dot(p,vec2(12.9898,78.233)))*43758.5);}float rn_(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(rh_(i),rh_(i+vec2(1,0)),f.x),mix(rh_(i+vec2(0,1)),rh_(i+1.),f.x),f.y);}")
+      .replace("#include <common>", "#include <common>\nuniform float uT;" + LITE_GLSL + FISH_SHAKE + "uniform float uCutT;uniform float uBurnOn;uniform vec4 uBurn[8];uniform float uGold;uniform vec3 uSunD;uniform sampler2D tAlt;uniform float uNt,uRS;uniform vec3 uHaze;varying vec2 vRW;varying float vRH;varying float vRY;varying float vGust;varying float vTp;float rh_(vec2 p){return fract(sin(dot(p,vec2(12.9898,78.233)))*43758.5);}float rn_(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(rh_(i),rh_(i+vec2(1,0)),f.x),mix(rh_(i+vec2(0,1)),rh_(i+1.),f.x),f.y);}")
       .replace(
         "#include <map_fragment>",
         `// 板は幅が広く、角の点を動かすと株ごと揺れてしまうので、絵のほうを画素ごとに横へずらす（先ほど大きく）
@@ -257,6 +258,10 @@ if(!alt||keep>.5){float rs_=rh_(vec2(floor(vMapUv.x*220.),floor(dot(vRW,vec2(.7,
  float bl=pow(max(dot(vd,sd_),0.),4.)*smoothstep(.5,.02,sd_.y)*smoothstep(-.06,.04,sd_.y),top=smoothstep(.5,.95,vRH);
  diffuseColor.rgb+=vec3(1.,.72,.36)*bl*top*uGold*.85+vec3(1.,.92,.75)*top*uGold*.07*smoothstep(0.,.3,sd_.y);
  diffuseColor.rgb*=(1.+vGust*.18*top)*(.7+.56*pn)*mix(mix(vec3(.6,.64,.66),vec3(.86,.86,.83),vTp*.8),vec3(1.05,1.03,.98),smoothstep(.02,.75,vRH)); // 群落の中の、株の古さや密さによる淡い濃淡
+ // 茎ごとの明るさの違い：上から見ても、ひと塊の布ではなく、細い茎と穂の集まりに見えるように
+ float st_=rh_(vec2(floor(vMapUv.x*150.),floor(dot(vRW,vec2(.53,-.37)))));diffuseColor.rgb*=1.+(st_-.5)*(.22+.5*vTp);diffuseColor.rgb*=mix(vec3(1.),(.42+.4*smoothstep(.2,.85,vRH))*mix(vec3(1.),vec3(.96,.9,.86),uGold),vTp);
+ if(uRS>0.){float sg_=dot(diffuseColor.rgb,vec3(.34,.5,.16));diffuseColor.rgb=mix(diffuseColor.rgb,sg_*vec3(1.08,.96,.8),uRS*.5);
+  diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.84,.86,.89)*lite(vec3(0.,1.,0.),.3)*1.1,uRS*clamp(smoothstep(.5,.98,vRH+(st_-.5)*.25)*(.2+.5*vTp),0.,1.)*(.55+.7*rt_));}
 }
 else{float col=rh_(floor(vRW*2.3)+floor(vMapUv.x*144.));
   diffuseColor.a*=step(vRH,(.08+.16*col)*(.55+.9*pn));
@@ -267,10 +272,11 @@ else{float col=rh_(floor(vRW*2.3)+floor(vMapUv.x*144.));
   diffuseColor.rgb+=vec3(1.,.38,.08)*emb*(.6+.4*sin(vRW.x*3.1+vRW.y*2.7))*1.4;}
 if(alt)diffuseColor.a*=step(rh_(vec2(floor(vMapUv.x*192.),floor(vRW.x*.2+vRW.y*.2))),smoothstep(0.,.3,min(tu_,1.-tu_))*1.25);`,
       )
-      // 夜：岸の山並みと同じく、遠いヨシ原ほど夜空の地平の色に沈める（真っ黒な角ばった塊が湖面に浮かないよう）
+      // 夜：岸の山並みと同じく、遠いヨシ原ほど夜空の地平の色に沈める（真っ黒な角ばった塊が湖面に浮かないよう）。
+      // 一色の布にならないよう、根もとは暗く穂先は明るく、群落の濃淡と茎ごとの違いを残す
       .replace(
         "#include <fog_fragment>",
-        "#include <fog_fragment>\nif(uNt>0.){float dn_=length(cameraPosition.xz-vRW);gl_FragColor.rgb=mix(gl_FragColor.rgb,linearToOutputTexel(vec4(uHaze*1.6,1.)).rgb,uNt*(.5+.45*smoothstep(60.,900.,dn_)));}",
+        "#include <fog_fragment>\nif(uNt>0.){float dn_=length(cameraPosition.xz-vRW);float ns_=(.28+.72*smoothstep(.12,.95,vRH))*(.62+.76*rn_(vRW*.045))*(.72+.56*rh_(vec2(floor(vMapUv.x*110.),floor(dot(vRW,vec2(.31,.23))))));gl_FragColor.rgb=mix(gl_FragColor.rgb,linearToOutputTexel(vec4(uHaze*mix(ns_,.62,.45*smoothstep(500.,2500.,dn_)),1.)).rgb,uNt*(.3+.52*smoothstep(30.,700.,dn_)));}",
       );
   };
   return m;
@@ -365,7 +371,7 @@ const reedBed = (() => {
   const L = reedPts.filter(([x, y]) => inLake(x, y)),
     m = new THREE.MeshBasicMaterial({ color: REED_BED_COL.summer, transparent: true, depthWrite: false });
   m.onBeforeCompile = (sh) => {
-    Object.assign(sh.uniforms, LITE);
+    Object.assign(sh.uniforms, LITE, { uRS: roofSnowU });
     sh.vertexShader = sh.vertexShader
       .replace("#include <common>", "#include <common>\nvarying vec2 vBu;varying float vBa;")
       .replace(
@@ -375,8 +381,8 @@ vBa=smoothstep(.02,.22,tb_.y/max(length(tb_.xz),1.));vec4 mvPosition=viewMatrix*
 vec4 bz_=projectionMatrix*viewMatrix*vec4(wp.xyz+tb_/bd_*min(3.,bd_*.3),1.);gl_Position.z=bz_.z/bz_.w*gl_Position.w; // 小さな波に隠れないよう、奥行きだけ少し手前に`,
       );
     sh.fragmentShader = sh.fragmentShader
-      .replace("#include <common>", "#include <common>\nvarying vec2 vBu;varying float vBa;" + LITE_GLSL)
-      .replace("#include <map_fragment>", "float br_=length(vBu);if(br_>1.)discard;diffuseColor.a=.42*vBa*pow(1.-br_*br_,1.5);diffuseColor.rgb*=lite(vec3(0.,1.,0.),.3);");
+      .replace("#include <common>", "#include <common>\nuniform float uRS;varying vec2 vBu;varying float vBa;" + LITE_GLSL)
+      .replace("#include <map_fragment>", "float br_=length(vBu);if(br_>1.)discard;diffuseColor.a=.42*vBa*pow(1.-br_*br_,1.5);diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.42,.45,.5),uRS*.6)*lite(vec3(0.,1.,0.),.3);");
   };
   const I = new THREE.InstancedMesh(new THREE.PlaneGeometry(2, 2).rotateX(-Math.PI / 2), m, L.length),
     M = new THREE.Matrix4();

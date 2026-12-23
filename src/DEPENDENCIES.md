@@ -102,8 +102,10 @@
   - 12-renderer.js：`QUALITY`、`scene`
 
 ## 13b-lite.js
-- 作る：`LITE`、`LITE_GLSL`、`liteUp`
+- 作る：`FOG_AIR`、`LITE`、`LITE_GLSL`、`airUp`、`liteUp`
 - 使う：
+  - 00-head.js：`G`
+  - 02-season.js：`LOOK`
   - 13-sky-dome.js：`hemi`、`sun`
 
 ## 14-water-0-waves.js
@@ -170,6 +172,7 @@
   - 02-season.js：`SEASON`
   - 06-inner-lakes.js：`maxX`、`maxY`、`minX`、`minY`
   - 12-renderer.js：`QUALITY`、`scene`
+  - 13-sky-dome.js：`skyU`
   - 13b-lite.js：`LITE`
   - 16-terrain-0-ground.js：`NEAR`、`TH`、`TW`、`VEX`、`nearAt`、`nearBlk`、`tdx`、`tdy`、`terrColor`、`terrGeo`、`terrGrid`、`terrHD`、`tx0`、`ty0`
   - 16-terrain-1-colors.js：`LAND_GLSL`、`LAND_U`、`TERR_FS_BOSETSU`、`TERR_FS_LIT`、`TERR_FS_NIGHT`
@@ -214,6 +217,7 @@
   - 16-terrain-0-ground.js：`vnoise`
   - 16-terrain-2-mesh.js：`NEAR_U`
   - 16-terrain-2b-fit.js：`FIT_GLSL`、`FIT_MATS`
+  - 20-villages-layout.js（後ろの部品・要注意）：`roofSnowU`
 
 ## 16-terrain-5-shore.js
 - 作る：`SHORE`
@@ -400,21 +404,27 @@
   - 29-controls.js（後ろの部品・要注意）：`isFar`
 
 ## 23-paddies.js
-- 作る：`PADDY`、`PADDY_TEX`、`ghI`、`paddyI`、`paddySeason`、`paddyWet`
+- 作る：`FIELD`、`FIELD_GLSL`、`ghI`、`paddySeason`
 - 使う：
+  - 00-head.js：`noRnd`、`skipRnd`
   - 01-settings.js：`S`
   - 02-season.js：`SEASON`
-  - 10-start.js：`rnd`
+  - 03b-meisho-sites.js：`meishoClear`
+  - 05-lake.js：`inPoly`
+  - 06-inner-lakes.js：`innerPolys`、`minX`、`minY`
+  - 07-depth.js：`CELL`、`GH`、`GW`、`depthG`、`distShore`
+  - 10-start.js：`rndFor`
   - 12-renderer.js：`scene`
-  - 16-terrain-0-ground.js：`vnoise`
+  - 16-terrain-0-ground.js：`DEM`、`DEM_D`
   - 16-terrain-2b-fit.js：`fitGround`
-  - 20-villages-layout.js：`bHash`、`cvTex`、`landY`、`paddies`
+  - 20-villages-layout.js：`INLAND`、`bHash`、`houses`、`inlandAt`、`landY`、`luPts`、`paddies`、`townRest`
   - 23b-land-picture.js（後ろの部品・要注意）：`LAND_PIC`
+  - 31-ui.js（後ろの部品・要注意）：`hex`
 
 ## 23b-land-picture.js
 - 作る：`LAND_PIC`
 - 使う：
-  - 00-head.js：`G`、`onFrame`
+  - 00-head.js：`G`、`noRnd`、`onFrame`
   - 01-settings.js：`S`
   - 06-inner-lakes.js：`inLake`、`inRiver`
   - 07-depth.js：`distShore`
@@ -422,7 +432,7 @@
   - 12-renderer.js：`QUAL`、`renderer`
   - 16-terrain-1-colors.js：`LAND_U`
   - 20-villages-layout.js：`paddies`、`roads`、`streets`
-  - 23-paddies.js：`PADDY_TEX`、`paddyI`
+  - 23-paddies.js：`FIELD`
   - 29-controls.js（後ろの部品・要注意）：`dist`
   - 31-ui.js（後ろの部品・要注意）：`hex`
 
@@ -898,7 +908,7 @@
   - 14-water-3-mesh.js：`water`
   - 16-terrain-2b-fit.js：`fitGround`
   - 16-terrain-4-reeds.js：`FISH_SHAKE`、`REED_CARDS`、`REED_CUT`、`REED_MONTH`、`REED_SWAP`、`reedPts`、`reedU`、`reeds`
-  - 20-villages-layout.js：`bHash`、`houses`、`landY`
+  - 20-villages-layout.js：`bHash`、`houses`、`landY`、`roofSnowU`
   - 29-controls.js：`isFar`
 
 ## 43f-fragments.js
@@ -1379,6 +1389,7 @@
   - 07-depth.js：`distShore`
   - 10-start.js：`rnd`
   - 12-renderer.js：`scene`
+  - 13-sky-dome.js：`skyU`
   - 20-villages-layout.js：`cvTex`、`landY`
 
 ## 48-frame-move.js
@@ -1408,7 +1419,7 @@
   - 11-state.js：`B`
   - 12-renderer.js：`VIEW`、`camera`、`renderer`、`scene`
   - 13-sky-dome.js：`hemi`、`skyDome`、`skyU`、`sun`
-  - 13b-lite.js：`LITE`、`liteUp`
+  - 13b-lite.js：`LITE`、`airUp`、`liteUp`
   - 14-water-0-waves.js：`WV`、`setWaves`、`waves`
   - 14-water-1-look.js：`waterU`
   - 14-water-3-mesh.js：`water`

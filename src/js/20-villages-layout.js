@@ -477,7 +477,7 @@ if (luPts.length) {
       }
   }
 }
-const ROOF_COLS = [0x4d5259, 0x5b6067, 0x707479, 0x969ba0, 0x51606e, 0x7a4038, 0x4f7ea8, 0x5a9590];
+const ROOF_COLS = [0x737c86, 0x7e8790, 0x91979c, 0xa8adb1, 0x72818d, 0x965a4c, 0x5a82a4, 0x679a92];
 const wallG = new THREE.BoxGeometry(1, 1, 1).translate(0, 0.5, 0);
 const roofShape = new THREE.Shape([
   new THREE.Vector2(-0.66, -0.04),
