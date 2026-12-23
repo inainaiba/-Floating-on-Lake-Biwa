@@ -283,21 +283,43 @@
   - 18-buildings-0-common.js：`BOAT_TX`、`BUILDINGS`、`HOUSE_SEASON`、`glassMats`、`thinMat`
 
 ## 19-boats.js
-- 作る：`ASTAR_D`、`BOAT_LIGHTS`、`FISH`、`MinHeap`、`P`、`PN`、`PORT`、`PORT_LL`、`PORT_SITES`、`ROUTES`、`ROUTE_OFF`、`WAKE_M`、`WAKE_N`、`WP`、`W_SENSE`、`astar`、`boatFree`、`boatLights`、`boatMeshes`、`boatState`、`clearLine`、`fishPorts`、`flash`、`initBoatLights`、`makeBoat`、`nearestIn`、`nextFlash`、`pPos`、`portLamps`、`precipGeo`、`rainMesh`、`routePos`、`sPos`、`snowGeo`、`snowMesh`、`turnAt`、`updateBoats`、`updatePrecip`、`wake`、`wakeBob`、`wakeI`、`wakeP`
+- 作る：`ASTAR_D`、`BOAT_LIGHTS`、`FISH`、`MinHeap`、`P`、`PN`、`PORT`、`PORT_LL`、`PORT_SITES`、`ROUTES`、`ROUTE_OFF`、`UMI_BRIDGE`、`UMI_LEGS`、`WAKE_M`、`WAKE_N`、`WP`、`W_SENSE`、`astar`、`boatFree`、`boatLights`、`boatMeshes`、`boatState`、`clearLine`、`fishPorts`、`flash`、`initBoatLights`、`makeBoat`、`nearestIn`、`nextFlash`、`pPos`、`portLamps`、`precipGeo`、`rainMesh`、`routePos`、`sPos`、`snowGeo`、`snowMesh`、`turnAt`、`uminokoPos`、`updateBoats`、`updatePrecip`、`wake`、`wakeBob`、`wakeI`、`wakeP`
 - 使う：
-  - 00-head.js：`mergeStatic`、`noRnd`、`placeLog`、`skipRnd`、`uploadTo`
+  - 00-head.js：`LATE`、`mergeStatic`、`noRnd`、`placeLog`、`skipRnd`、`uploadTo`
   - 01-settings.js：`LAKE`、`S`
   - 03-coords.js：`ll`
   - 04-clock.js：`DAY`
   - 06-inner-lakes.js：`inLake`、`minX`、`minY`
   - 07-depth.js：`CELL`、`GH`、`GW`、`depth`、`depthG`、`shoreSnap`
   - 11-state.js：`B`
-  - 12-renderer.js：`camera`、`scene`
+  - 12-renderer.js：`camera`、`renderer`、`scene`
   - 14-water-0-waves.js：`waveH`
   - 14-water-3-mesh.js：`water`
   - 18-buildings-3-build.js：`house`
+  - 19b-ship-michigan.js（後ろの部品・要注意）：`michiganPic`、`shipMichigan`
+  - 19c-ship-uminoko.js（後ろの部品・要注意）：`shipUminoko`、`uminokoPic`
   - 20-villages-layout.js（後ろの部品・関数なので可）：`cvTex`
   - 49-frame-sky-light.js（後ろの部品・要注意）：`TV`
+
+## 19a-ship-kit.js
+- 作る：`shipAtlas`、`shipBuoy`、`shipFlagJ`、`shipFlat`、`shipKit`、`shipRects`、`shipShade`
+- 使う：
+  - 20-villages-layout.js（後ろの部品・関数なので可）：`cvTex`
+
+## 19b-ship-michigan.js
+- 作る：`MICHIGAN_PIC`、`michiganPic`、`shipMichigan`
+- 使う：
+  - 18-buildings-0-common.js：`box`
+  - 19a-ship-kit.js：`shipAtlas`、`shipBuoy`、`shipFlagJ`、`shipFlat`、`shipKit`、`shipRects`、`shipShade`
+  - 20-villages-layout.js（後ろの部品・関数なので可）：`cvTex`
+
+## 19c-ship-uminoko.js
+- 作る：`UMI`、`UMINOKO_PIC`、`shipUminoko`、`uminokoPic`
+- 使う：
+  - 01-settings.js：`LAKE`
+  - 18-buildings-0-common.js：`box`
+  - 19a-ship-kit.js：`shipAtlas`、`shipBuoy`、`shipFlagJ`、`shipFlat`、`shipKit`、`shipRects`、`shipShade`
+  - 30-audio.js（後ろの部品・関数なので可）：`pan`
 
 ## 20-villages-layout.js
 - 作る：`INLAND`、`INL_B`、`LANDUSE`、`LU_CELL`、`LU_L`、`LU_S`、`ROOF_COLS`、`ROOF_H`、`TOWNS`、`VILLAGES`、`addHouse`、`bHash`、`breaks`、`cvTex`、`groundH`、`groundM`、`houseGrid`、`houseM`、`houseNear`、`houseOk`、`houses`、`inlandAt`、`inlandR`、`isLand`、`landY`、`luH`、`luNearest`、`luPts`、`luU0`、`luV0`、`luW`、`paddies`、`roads`、`roofG`、`roofGab`、`roofGeom`、`roofHip`、`roofM`、`roofSag`、`roofShape`、`roofSnowU`、`roofTex`、`streets`、`terrainAt`、`townRest`、`wallG`、`wallM`、`wallTex`
