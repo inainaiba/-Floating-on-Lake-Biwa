@@ -144,7 +144,7 @@ diffuseColor.rgb+=vec3(1.,.55,.3)*face*low*smoothstep(40.,180.,vH)*.35;
 // 光を当てたあと：霞を、山ひだをごく淡くした山の明るさで重ねる
 const TERR_FS_LIT = `if(wtr_>.01){vec3 vd_=vec3(vXZ.x,vH,vXZ.y)-cameraPosition;float dl_=length(vd_),rv_=smoothstep(.36,.5,wtr_)*smoothstep(.8,.64,wtr_);/* rv_：川と池（印が半分ほど）。田より暗い水で、さざ波がある */
 float up_=clamp(-vd_.y/dl_+rv_*(nzN(vXZ*.5+vec2(uCT*.06,uCT*.02))+nzN(vXZ*1.3-uCT*.05)-1.)*.085*smoothstep(500.,40.,dl_),0.,1.),fr_=.04+.96*pow(1.-up_,4.);
-vec3 sk_=mix(uHorT,uTopT,pow(up_,.6)*.7)*(.9+.2*nzF4(vXZ*.004+vec2(uCT*.0008,0.)));sk_=mix(sk_,dot(sk_,vec3(.3,.5,.2))*vec3(.93,1.01,1.07),.55-.35*rv_);outgoingLight=mix(outgoingLight,sk_,mix(wtr_*clamp(fr_*1.1+.3,0.,.96),min(1.,wtr_*1.8)*clamp(fr_*1.15+.1,0.,.9),rv_));} // 水を張った田は、空を映す
+vec3 sk_=mix(uHorT,uTopT,pow(mix(up_,up_*.6+.4,rv_),.6)*.7)*(1.-rv_*(.22+.4*smoothstep(.24,.04,up_)))/* 川と池：さざ波が少し上の空を映し、低く見るほど、向こう岸の木や山の影で暗い */*(.9+.2*nzF4(vXZ*.004+vec2(uCT*.0008,0.)));sk_=mix(sk_,dot(sk_,vec3(.3,.5,.2))*vec3(.93,1.01,1.07),.55-.35*rv_);outgoingLight=mix(outgoingLight,sk_,mix(wtr_*clamp(fr_*1.1+.3,0.,.96),min(1.,wtr_*1.8)*clamp(fr_*1.05+.06,0.,.82),rv_));} // 水を張った田は、空を映す
 {vec3 nm_=normalize((viewMatrix*vec4(mix(normalize(vWN),wn,.22),0.)).xyz),L_=ambientLightColor;
 #if NUM_DIR_LIGHTS>0
 L_+=directionalLights[0].color*max(dot(nm_,directionalLights[0].direction),0.);
