@@ -128,17 +128,17 @@ for(int i=0;i<CSMAX;i++){if(i>=CS)break;
  if(F<cov+hy*hy*.32-.15)continue;/* 雲から離れた所は、先へ */
  float top=(.15+.85*pow(nzN(RM*q*.55+3.1)*.62+nzN(q*.93+8.4)*.38,1.6))*tall;/* 塔の高さの差を大きく */
  // 高いところほど雲が細り、頭が丸くなる。底は平ら
- float th=cov+hy*hy*.32+max(0.,hy-top)*1.5;
+ float th=cov+cuT(hy,top);
  if(F<th-.15)continue;/* 瘤を求めずに先へ */
  // 瘤：雲の面に小さなふくらみを重ね、上ほど大きく（頭はカリフラワーのよう）。なめらかな半球に見えないように
- if(F<th+.2)F+=cuLb(p+wo)*(.08+.1*smoothstep(.0,.6,hy));
+ if(F<th+.2)F+=cuLb(p+wo)*(.12+.12*smoothstep(.0,.6,hy));
  float d=smoothstep(th,th+.05,F)*smoothstep(.0,.04,hy);
  if(d<.01)continue;
  // 縁を細かい凹凸で削って、もくもくした輪郭に（濃い芯は残す）
  d=clamp(d-(1.-d)*nzN(p.xz*2.6+vec2(hy*6.,-hy*3.)+wnd*2.)*.85-nzN(p.xz*6.+hy*9.)*.12,0.,1.);
  // 日の光の届き方：日へ向けて3段。近い段は瘤ごとの陰、遠い段は雲の塊の陰。形は見ている所と同じ求め方で（陰と形がずれないように）
- float ld=0.;for(int k=1;k<=3;k++){vec3 lp=p+sD*(float(k*k)*.13);float hl=(lp.y-H0)/(H1-H0);if(hl>1.)break;vec2 lq=RM*lp.xz*FQ+wnd+wq;float thl=cov+hl*hl*.32+max(0.,hl-top)*1.5,Fl=cuF(lq);
-  if(k<3&&Fl>thl-.15&&Fl<thl+.2)Fl+=cuLb(lp+wo)*(.08+.1*smoothstep(.0,.6,hl));/* 瘤は、縁の近くでだけ求める（中や外では答えが変わらない。遠い段は塊の陰だけ） */
+ float ld=0.;for(int k=1;k<=3;k++){vec3 lp=p+sD*(float(k*k)*.13);float hl=(lp.y-H0)/(H1-H0);if(hl>1.)break;vec2 lq=RM*lp.xz*FQ+wnd+wq;float thl=cov+cuT(hl,top),Fl=cuF(lq);
+  if(k<3&&Fl>thl-.15&&Fl<thl+.2)Fl+=cuLb(lp+wo)*(.12+.12*smoothstep(.0,.6,hl));/* 瘤は、縁の近くでだけ求める（中や外では答えが変わらない。遠い段は塊の陰だけ） */
   ld+=smoothstep(thl,thl+.05,Fl)*float(2*k-1)*.13;}
  // 日が沈むと、地球の影が雲の下から上へ上っていく（頭だけが最後まで染まる）。影の側も真っ暗にはしない（雲の中で散る光）
  float Ls=max(exp(-ld*2.6),.25*exp(-ld*.7))*smoothstep(-.012,.02,uSunD.y+.05*hy),pw=mix(1.-exp(-d*5.),1.,max(bk_,.7*day_));
@@ -286,7 +286,9 @@ float cuH(vec3 p){return fract(sin(dot(p,vec3(127.1,311.7,74.7)))*43758.5);}
 float cuN(vec3 p){vec3 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);
 return mix(mix(mix(cuH(i),cuH(i+vec3(1,0,0)),f.x),mix(cuH(i+vec3(0,1,0)),cuH(i+vec3(1,1,0)),f.x),f.y),mix(mix(cuH(i+vec3(0,0,1)),cuH(i+vec3(1,0,1)),f.x),mix(cuH(i+vec3(0,1,1)),cuH(i+1.),f.x),f.y),f.z);}
 const mat2 RM=mat2(.819,.574,-.574,.819);/* 雑音の升目を、東西南北からずらす */
-float cuF(vec2 q){return nzF4(q)+.38*(nzN(RM*q*1.17+5.7)-.5)-.24*(nzN(q)-.5);}/* 雲のある所：向きの違う雑音を2つ重ねる（1つだと、升目の形が出て、雲が四角ばる） */
+float cuF(vec2 q){return nzF4(q)+.38*(nzN(RM*q*1.17+5.7)-.5)-.24*(nzN(q)-.5)+.2*(nzN(RM*q*.37+2.9)-.5);}/* 雲のある所：向きの違う雑音を2つ重ねる（1つだと、升目の形が出て、雲が四角ばる） */
+/* 雲の輪郭：上へいくほど細り、頭は丸くまとまる（高さを一律に切ると、上も横もまっすぐな積み木の形になる） */
+float cuT(float h,float t){return h*h*.1+.26*pow(h/t,1.7);}
 float cuLb(vec3 p){return (cuN(p*2.2)*.67+cuN(p*5.1+9.)*.33)-.5;}
 void main(){
 float az=(vUv.x-.5)*6.2831853,el=vUv.y*1.5707963;vD=vec3(cos(el)*cos(az),sin(el),cos(el)*sin(az));

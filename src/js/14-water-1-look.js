@@ -104,7 +104,7 @@ uniform float uMp2;
 uniform vec4 uBr;
 uniform float uCSh;uniform float uCl,uLead;uniform vec3 uMoonD;uniform float uMnt;
 ${GLSL_NOISE}
-vec4 rfT(vec2 u){return texture2D(uRefl,min(u*uRfS.xy,uRfS.zw));}
+${FOG_LOW}vec4 rfT(vec2 u){return texture2D(uRefl,min(u*uRfS.xy,uRfS.zw));}
 // 浅瀬の光の網目（波が湖底に集める光）：雑音の等しい高さの線を2枚重ね、ゆっくりゆがめる。細く、所々で途切れる（0〜1）
 float netL(vec2 p){
 vec2 q=p+(vec2(nzN(p*.7+uT2*.16),nzN(p*.7+vec2(7.3,2.1)-uT2*.13))-.5)*1.5;
@@ -119,6 +119,15 @@ for(int i=0;i<2;i++){float cs=exp2(l+float(i));vec2 q=p/cs,id=floor(q);vec4 h=te
 vec2 d=(q-id-.25-.5*h.xy)*cs,o=vec2(d.x*jy.y-d.y*jy.x,d.y*jx.x-d.x*jx.y)/dt;
 s+=(i==0?1.-L+l:L-l)*exp(-dot(o,o)*1.5)*smoothstep(1.-dn,1.2-dn,fract(h.z*5.3+h.w*9.7))*pow(.5+.5*sin(uT2*(1.4+2.6*h.w)+h.z*43.),4.);}
 return s;}
+// 白波：升ごとに、くずれる波を1つ。風と直角にのびた波頭の前の縁がいちばん白く、くずれた泡はレースのように破れながら、後ろ（風上）へ残って薄れる。
+// q：風下を x とした座標、cs：升の大きさ、dn：荒れ具合。波はそれぞれの間合いで立ち、少し進んで消える
+float wcap(vec2 q,float cs,float sd,float dn,float px){px=px*.5+.05;vec2 p=q/cs,id=floor(p);vec4 h=textureLod(tNz,(id+.5+sd)*.00390625,0.);
+float ft=uT2*(.16+.1*h.w)+h.z*7.,n=floor(ft),t=ft-n,k=fract(h.x*7.7+h.y*3.1+n*.618);if(k>.2+.62*dn)return 0.;
+vec2 d=(p-id-.5-(h.xy-.5)*vec2(.3,.34)-vec2((t-.4)*.26,0.))*cs;float w=cs*(.1+.24*fract(h.w*5.3+n*.37)),v=d.y/w;if(abs(v)>1.)return 0.;
+float b=-d.x-v*v*w*(.04+.1*h.z)+v*w*(h.x-.5)*.35+(nzN(vec2(q.y*.45,id.x+sd))-.5)*1.7+(nzN(vec2(q.y*2.1,id.x+3.))-.5)*.6, // 前の縁から後ろへの距離
+L=.35+cs*.13*t*(1.-v*v*.6);
+float en=(1.-v*v)*smoothstep(0.,.14,t)*smoothstep(1.,.45,t),lc=mix(nzF4(vec2(q.x*1.1+uT2*.25,q.y*1.5)),.5,smoothstep(.25,1.1,px));
+float bp=max(b,0.);return smoothstep(-px,px,b)*(exp(-bp/(.22+px*.7))*.95+exp(-bp/L)*smoothstep(.3+.12*bp/L,.62+.12*bp/L,lc)*.9)*en;}
 uniform mat4 uTM;
 uniform float uWy;
 uniform vec2 uRfT;
@@ -154,25 +163,29 @@ vec2 wd=uWd,wx_=vec2(-wd.y,wd.x),wq=vec2(dot(rp,wd),dot(rp,wx_))+uWO;
 vec2 uv=(vP.xz-uBox.xy)/uBox.zw;
 float dg_=texture2D(uDepth,uv).r*255./6.,dep=max(dg_,2.6); // 水深（m）。データは200m間隔なので、岸のごく近くは下の細かい深さで補う（遠くの岸では、浅瀬の帯は見えない）
 // 水際：底までの深さ dz（作品の単位。波で水面が上下する分も入る）と、底の傾き ds_
-float dz=9.,ds_=.1;{vec2 su=(vP.xz-uShB.xy)*uShB.z;float e=max(abs(su.x),abs(su.y));if(e<.49){su+=.5;float h=.0035,a=texture2D(uShT,su).r;dep=mix(dep,max(dg_,a*7.3),smoothstep(.49,.36,e));
-if(a<.4){vec2 q=vec2(texture2D(uShT,su+vec2(h,0.)).r-texture2D(uShT,su-vec2(h,0.)).r,texture2D(uShT,su+vec2(0.,h)).r-texture2D(uShT,su-vec2(0.,h)).r);ds_=clamp(length(q)*4.*uShB.z/(2.*h),.03,.5);
+float dz=9.,ds_=.1;vec2 sd_=vec2(0.);{vec2 su=(vP.xz-uShB.xy)*uShB.z;float e=max(abs(su.x),abs(su.y));if(e<.49){su+=.5;float h=.0035,a=texture2D(uShT,su).r;dep=mix(dep,max(dg_,a*7.3),smoothstep(.49,.36,e));
+if(a<.4){vec2 q=vec2(texture2D(uShT,su+vec2(h,0.)).r-texture2D(uShT,su-vec2(h,0.)).r,texture2D(uShT,su+vec2(0.,h)).r-texture2D(uShT,su-vec2(0.,h)).r);ds_=clamp(length(q)*4.*uShB.z/(2.*h),.03,.5);sd_=q/(length(q)+1e-5);
 dz=mix(max(a*4.+vP.y-uWy,0.),9.,smoothstep(.42,.49,e));}}}
 float sh=exp(-dep/1.6); // 湖底が透けるのは、ごく浅い所だけ（空から見ると、岸のすぐ先から濃い青緑になる）
 vec2 sl=vec2(0.);float vr=0.,cre=0.,brk=0.; // sl：波の傾き、vr：1点の中に隠れて見分けられない波の傾きのばらつき（＝水面の粗さ）、cre：うねりの高さ（-1〜1）
-for(int i=0;i<${NW};i++){float A,f;swell(i,rp,A,f);vec2 d=uW[i].xy;float k=uW[i].z,s=k*A*1.3,at=1.-smoothstep(.2,.6,(abs(dot(d,jx))+abs(dot(d,jy)))*k*.159);
+for(int i=0;i<${NW};i++){float A,f;swell(i,rp,A,f);vec2 d=uW[i].xy;float k=uW[i].z,s=k*A*1.3*(.5+nzN(rp*(.034+.009*float(i))+float(i)*7.3)),at=1.-smoothstep(.2,.6,(abs(dot(d,jx))+abs(dot(d,jy)))*k*.159);
 sl+=d*(s*cos(f)*at);vr+=s*s*.25*(1.-at*at);cre+=sin(f)*at*(i==0?.5:.25);}
 // 風の足：風の当たる所だけさざ波が立ち、間には鏡のような凪の面が残る。まだらは風下へ流れる
 float gu_;{float a=nzF4(vec2(wq.x*.0042-t2*.02,wq.y*.0027)),b=nzN(vec2(wq.x*.021-t2*.06,wq.y*.013)+9.);gu_=smoothstep(.36,.6,a+(b-.5)*.2);
 wq+=(vec2(nzN(wq*.0061+3.),nzN(wq.yx*.0073+17.))-.5)*46.;} // 波の列をゆるく曲げる（同じ絵のくり返しが、上から見て格子に見えないように）
-{float ga=mix(mix(.62,.14,uCalm),1.15,gu_)*mix(.45,1.,smoothstep(0.,3.,dep))*(1.-.35*uMnt)*${glf(LOOK.waterWave)},sA=sqrt(.0011*uWs)*ga,sB=sqrt(.0005+.0021*uWs)*ga;
+// 波は群れになって進む：強い所と弱い所を短く入れ替え、1本の波頭が長くつながらないように（つながると、視線の方へのびる波が放射状の筋に見える）
+{float ga=mix(mix(.62,.14,uCalm),1.15,gu_)*(.35+1.3*nzN(vec2(wq.x*.11-t2*.3,wq.y*.19)))*mix(.45,1.,smoothstep(0.,3.,dep))*(1.-.35*uMnt)*${glf(LOOK.waterWave)},sA=sqrt(.0011*uWs)*ga,sB=sqrt(.0005+.0021*uWs)*ga;
 // 遠くや高い所からは、1つ1つの波は見えない。画面の1点が大きくなるほど傾きを薄め、その分を粗さ vr へ回す（同じ絵のくり返しが格子に見えるのを防ぐ）
 float mn=min(length(jx),length(jy)),fA=1.-smoothstep(.006,.03,mn/${glf(WVF.tile.A)}),fB=1.-smoothstep(.005,.02,mn/${glf(WVF.tile.B)}),fC=1.-smoothstep(.006,.03,mn/${glf(WVF.tile.A * 3.3)});
-vec4 a=texture2D(uWA,wq/${glf(WVF.tile.A)}),b=texture2D(uWB,wq/${glf(WVF.tile.B)}+a.xy*.014),c=texture2D(uWA,vec2(wq.x*.93+wq.y*.36+t2*5.,wq.y*.93-wq.x*.36)/${glf(WVF.tile.A * 3.3)}); // c：同じ絵を大きく・斜めに。くり返しを目立たなくする
-vec2 s=a.xy*sA*fA+b.xy*sB*fB+vec2(c.x*.93-c.y*.36,c.x*.36+c.y*.93)*sA*.45*fC;
+vec4 a=texture2D(uWA,wq/${glf(WVF.tile.A)}),b=texture2D(uWB,wq/${glf(WVF.tile.B)}+a.xy*.014),c=texture2D(uWA,vec2(wq.x*.5+wq.y*.866+t2*3.,wq.y*.5-wq.x*.866)/${glf(WVF.tile.A * 3.3)}); // c：同じ絵を大きく、向きを60°変えて重ねる。くり返しと、長くそろった波頭を目立たなくする
+vec2 s=a.xy*sA*fA+b.xy*sB*fB+vec2(c.x*.5-c.y*.866,c.x*.866+c.y*.5)*sA*.6*fC;
 // ごく近くだけの、指ほどの長さのさざ波（短い波の絵を、小さく・斜めに）
 float nr_=smoothstep(70.,12.,dc);if(nr_>0.){vec4 e=texture2D(uWB,vec2(wq.x*.82-wq.y*.57,wq.y*.82+wq.x*.57)*3.1/${glf(WVF.tile.B)}+a.xy*.02);s+=vec2(e.x*.82+e.y*.57,e.y*.82-e.x*.57)*sB*.55*nr_;vr+=.5*max(dot(e.zw-e.xy*e.xy,vec2(1.)),0.)*sB*sB*.3*nr_;}
 sl+=wd*s.x+wx_*s.y;brk=-a.x*fA; // brk：波の前の面（白波は、ここからくずれる）
-vr+=.5*max(dot(a.zw-a.xy*a.xy*fA*fA,vec2(1.)),0.)*sA*sA+.5*max(dot(b.zw-b.xy*b.xy*fB*fB,vec2(1.)),0.)*sB*sB+.5*max(dot(c.zw-c.xy*c.xy*fC*fC,vec2(1.)),0.)*sA*sA*.2+.0002+.0001*uWs*ga*ga;}
+vr+=.5*max(dot(a.zw-a.xy*a.xy*fA*fA,vec2(1.)),0.)*sA*sA+.5*max(dot(b.zw-b.xy*b.xy*fB*fB,vec2(1.)),0.)*sB*sB+.5*max(dot(c.zw-c.xy*c.xy*fC*fC,vec2(1.)),0.)*sA*sA*.36+.0002+.0001*uWs*ga*ga;}
+// 岸へ寄せる波：浅い所ほど波は遅くなるので、どの向きから来た波も、岸に沿うように向きを変えて寄せてくる（波の列は、底の深さの等しい線に沿う）
+float swp=0.,swa=0.;if(dz<1.6){float q=sqrt(max(dz,.004));swp=q*19.+t2*1.5+nzN(rp*.045)*6.9+nzN(rp*.17+3.)*2.6;
+swa=smoothstep(1.6,.8,dz)*smoothstep(.0,.12,dz)*(1.-.8*uCalm)*(1.-.75*texture2D(uReedC,uv).r)*(1.-smoothstep(.8,2.2,fwR*9.5*ds_/q));sl+=sd_*cos(swp)*swa*.1;}
 // 航跡
 vec2 g=vec2(0.);
 float wf=0.;
@@ -191,7 +204,9 @@ wf+=exp(-dd*dd/(.5+tr.z*.9))*exp(-tr.z*.28)*tr.w*.55;
 WKE=0.;wake(uHouse.xy,uHV.xy,max(uHouse.z,2.),uHV.z*(1.-smoothstep(.2,.5,fwR/(max(uHouse.z,2.)*.8))),g);
 if(uHW.w>.01)wake(uHW.xy,uHD,uHW.z,uHW.w*(1.-smoothstep(.2,.5,fwR/(uHW.z*.8))),g); // 漂う水上建築の航跡（うっすら）
 sl+=g*(.65-.25*uCalm)*(1.-.5*uMnt);
-vec3 N=normalize(vec3(-sl.x,1.,-sl.y));
+// 低い角度で見るとき、視線に対して横を向いた傾きは、映り込みをほとんど変えない（弱めないと、視線の方へのびる波の列が、放射状の筋に見える）
+vec2 vg_=V.xz/max(length(V.xz),1e-4),sn_=vg_*dot(sl,vg_);sn_+=(sl-sn_)*mix(.15,.6,smoothstep(.3,.95,V.y));
+vec3 N=normalize(vec3(-sn_.x,1.,-sn_.y));
 // 映り込みの強さ（フレネル）：真下を見ると水の中の色、低い角度ほど空と山を強く映す。粗い水面ほど、低い角度でも映り込みが弱く、水の色が残る
 float sv=sqrt(vr),fr=.02+.98*pow(1.-clamp(dot(N,V),0.,1.),5.*exp(-2.69*sv))/(1.+22.7*pow(sv,1.5));`;
 // 水の色の重なり
@@ -215,11 +230,11 @@ body+=vec3(.09,.1,.07)*net_*sb;
 }body=mix(body,${v3(PALETTE.shoalTeal)},smoothstep(12.,3.,dep)*(1.-sb)*.42);
 }body=mix(body,${v3(PALETTE.waterOffshore)},smoothstep(10.,60.,dep)*.68);
 if(uMurk>0.){float tb=0.;
-for(int i=0;
-i<16;
-i++){vec2 d=vP.xz-uMouth[i].xy;
-tb+=uMouth[i].w*exp(-dot(d,d)/(uMouth[i].z*uMouth[i].z));
-}body=mix(body,${v3(PALETTE.riverSilt)},clamp(tb,0.,.85));}
+// 川の水は、きれいな丸ではなく、渦を巻くように湖の水へ溶けていく（縁は不ぞろいで、所々に筋がのびる）
+vec2 rw=vec2(nzF4(rp*.011+uT2*.004),nzF4(rp*.011+vec2(31.,7.)-uT2*.003))-.5;
+for(int i=0;i<16;i++){if(uMouth[i].w<.004)break;vec2 d=(vP.xz-uMouth[i].xy)/uMouth[i].z+rw*1.5;
+tb+=uMouth[i].w*exp(-dot(d,d)*1.1);
+}tb*=.72+.56*nzF4(rp*.035+rw*3.);body=mix(body,${v3(PALETTE.riverSilt)},clamp(tb,0.,.85));}
 // ヨシ原のそばの水：ヨシが水をきれいにするので、わずかに澄んで、明るい青緑に（言葉ではなく見た目で）
 {float rc=texture2D(uReedC,uv).r;body=mix(body,body*vec3(.94,1.04,1.06)+vec3(.0,.02,.025),rc*.55);}`;
 // 反射：空・太陽・月

@@ -20,7 +20,7 @@ G.chikubuPort = (() => {
     pz = site[1] * S;
   const g = new THREE.Group();
   scene.add(g);
-  const concM = new THREE.MeshStandardMaterial({ color: 0xa4a29a, roughness: 0.95 }),
+  const concM = solidSkin(new THREE.MeshStandardMaterial({ color: 0xa4a29a, roughness: 0.95 }), { joint: 6, axis: [tx, tz] }),
     stepM = new THREE.MeshStandardMaterial({ color: 0x8e8a80, roughness: 1 }),
     darkM = new THREE.MeshStandardMaterial({ color: 0x3a3a3a, roughness: 0.8 }),
     floatM = new THREE.MeshStandardMaterial({ color: 0xc4c0b6, roughness: 0.8 }),

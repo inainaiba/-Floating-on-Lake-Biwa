@@ -12,6 +12,7 @@ const KC_ = new Map(),
   KC = (hex) => KC_.get(hex) || (KC_.set(hex, new THREE.Color(hex)), KC_.get(hex)), // 決まった色（読むだけ）
   TC = Array.from({ length: 8 }, () => new THREE.Color()),
   TV = Array.from({ length: 6 }, () => new THREE.Vector3());
+const MOUTHS = LAKE.mouths.filter(([x, y], i, L) => L.findIndex((q) => Math.hypot(q[0] - x, q[1] - y) < 200) === i); // 河口（同じ所に重なる点は1つに）
 const OTSU_C = ll(135.8884, 35.0062); // 大津の町の中心（街明かりで天の川が薄れる）
 function updateSkyLight(dt, t, c, W) {
   // 波・空・光
@@ -192,6 +193,7 @@ function updateSkyLight(dt, t, c, W) {
     scene.fog.near *= 1 + ar * 0.8;
     scene.fog.far *= 1 + ar * 0.7;
   }
+  scene.fog.near = Math.round(scene.fog.near) + 0.5 * wxNow.low; // 小数の所で、水面近くの霧の濃さを渡す（13b-lite.js）
   waterU.uFog.value.set(scene.fog.near, scene.fog.far);
   waterU.uFoam.value = Math.max(0, wxNow.wave - 1.2) * 0.9 + 0.4 * (W.hk || 0); // 比良八荒の白波（09-wind.js）
   {
@@ -207,14 +209,21 @@ function updateSkyLight(dt, t, c, W) {
   updatePrecip(wxNow, W, dt, t);
   W_SENSE = wxNow.sense;
   // 河口の濁り
-  // （濁りのない天気では、水面のシェーダーも河口の計算を飛ばす：uMurk）
-  waterU.uMurk.value = wxNow.turb;
-  if (wxNow.turb > 0)
-    for (let i = 0, n = Math.min(16, LAKE.mouths.length); i < n; i++) {
-      const [x, y] = LAKE.mouths[i],
-        [fx_, fy_] = flow(x, y, c, W);
-      waterU.uMouth.value[i].set((x + fx_ * 900) * S, (y + fy_ * 900) * S, (300 + wxNow.turb * 1500) * S, wxNow.turb * 0.75);
+  // （近くに河口がないときは、水面のシェーダーも河口の計算を飛ばす：uMurk）
+  {
+    const turb = Math.max(wxNow.turb, SEASON.silt[c.month]), // 晴れた日も、川の水はわずかに土の色を運ぶ。代かきと田植えの春は少し濃い
+      far = (3000 + turb * 4000) * S,
+      V = waterU.uMouth.value;
+    let n = 0;
+    for (const [x, y] of MOUTHS) {
+      if (n >= V.length) break;
+      if (Math.hypot(x * S - camera.position.x, y * S - camera.position.z) > far + camera.position.y * 4) continue;
+      const [fx_, fy_] = flow(x, y, c, W);
+      V[n++].set((x + fx_ * 700) * S, (y + fy_ * 700) * S, (160 + turb * 800 + Math.max(0, turb - 0.5) * 1280) * S, turb < 0.5 ? turb * 0.9 : Math.max(0.45, turb * 0.75));
     }
+    if (n < V.length) V[n].w = 0;
+    waterU.uMurk.value = n ? turb : 0;
+  }
   // 水位（見えやすいよう誇張）
   const lvl = LEVEL[c.month] / 100;
   water.position.y = lvl * 1.2;
@@ -374,7 +383,7 @@ function updateSkyLight(dt, t, c, W) {
       G.grass.material.color.set(SEASON.grass[c.month]);
     (G.forest || []).forEach((I) => {
       const kind = I.userData.kind;
-      if (kind === "bamboo") I.material.color.setRGB(...FOREST_TINT[c.month]);
+      if (kind === "bamboo") I.material.color.setRGB(...SEASON.bambooTint[c.month]);
       if (kind !== "broad") return;
       const tint = I.userData.tint, // 竹生島の白く枯れた木は紅葉しない
         au = !tint && (c.month === 9 || c.month === 10),

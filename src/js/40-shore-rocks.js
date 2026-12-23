@@ -22,8 +22,8 @@ G.rocks = (() => {
   }
   thinQ(pts);
   const I = new THREE.InstancedMesh(
-    new THREE.DodecahedronGeometry(1, 0),
-    fitGround(new THREE.MeshLambertMaterial({ color: 0xffffff })),
+    stoneGeo(1),
+    fitGround(stoneMat()),
     Math.max(1, pts.length),
   );
   const M = new THREE.Matrix4(),
@@ -38,7 +38,7 @@ G.rocks = (() => {
       new THREE.Vector3(s * 1.3, s * 0.75, s),
     );
     I.setMatrixAt(i, M);
-    I.setColorAt(i, c.setRGB(0.4 + R() * 0.15, 0.39 + R() * 0.14, 0.37 + R() * 0.12));
+    I.setColorAt(i, stoneTone(c, (R() + R() + R()) % 1));
   });
   scene.add(I);
   return I;

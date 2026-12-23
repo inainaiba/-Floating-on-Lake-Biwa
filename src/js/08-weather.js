@@ -29,6 +29,7 @@ const WX = [
     storm: 0,
     sense: 1,
     white: 0.5,
+    low: 1, // 水面近くと遠くにたまる霧（13b-lite.js）。近くと山の上は、これまでの濃さのまま
   },
   {
     wind: 0.85,
@@ -78,7 +79,7 @@ function weather(c) {
     b = WX[wxPick(seg)],
     k = Math.min(1, into / 60); // 境目で約1分かけて移る
   const o = {};
-  for (const key of ["wind", "wave", "gray", "dark", "rain", "snow", "storm", "sense", "white"])
+  for (const key of ["wind", "wave", "gray", "dark", "rain", "snow", "storm", "sense", "white", "low"])
     o[key] = (a[key] || 0) * (1 - k) + (b[key] || 0) * k;
   o.fog = [a.fog[0] * (1 - k) + b.fog[0] * k, a.fog[1] * (1 - k) + b.fog[1] * k];
   o.id = k < 0.5 ? wxPick(seg - 1) : wxPick(seg);

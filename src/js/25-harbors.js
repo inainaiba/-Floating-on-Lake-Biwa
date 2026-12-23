@@ -48,27 +48,18 @@
       ]);
   }
   const M = new THREE.Matrix4(),
-    // 防波堤：打ち継ぎ目のあるコンクリート（長さに合わせて目地を繰り返す）。
+    // 防波堤：打ち継ぎ目と雨だれのあるコンクリート（23c-stone-skin.js）。裾が広がり、両の縁は少し高い。
     // 夜に真っ黒の帯にならないよう、わずかに自らの明るさを持たせる
-    wallTx = cvTex(64, 16, (g, w, h) => {
-      g.fillStyle = "#fff";
-      g.fillRect(0, 0, w, h);
-      for (let x = 0; x < w; x += 16) {
-        g.fillStyle = `rgba(0,0,0,${(0.03 + Math.random() * 0.08).toFixed(2)})`;
-        g.fillRect(x, 0, 15, h);
-        g.fillStyle = "rgba(0,0,0,.28)";
-        g.fillRect(x + 15, 0, 1, h);
-      }
-      g.fillStyle = "rgba(0,0,0,.18)";
-      g.fillRect(0, h - 4, w, 4); // 水ぎわの汚れ
+    wallM = solidSkin(new THREE.MeshLambertMaterial({ color: 0xb8b6ae, emissive: 0x1c1c1a }), { joint: 6 }),
+    wallG = noRnd(() => {
+      const g = new THREE.BoxGeometry(1, 1.6, 2.4),
+        p = g.attributes.position;
+      for (let i = 0; i < p.count; i++) p.setZ(i, p.getZ(i) * (p.getY(i) < 0 ? 1.3 : 0.92));
+      g.computeVertexNormals();
+      return uniteGeo([g, ...[-1, 1].map((k) => new THREE.BoxGeometry(1, 0.16, 0.22).translate(0, 0.86, k * 0.98))]);
     }),
-    wallM = new THREE.MeshLambertMaterial({ color: 0xb8b6ae, map: wallTx, emissive: 0x1c1c1a }),
-    WI = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1.6, 2.4), wallM, walls_.length);
-  wallTx.wrapS = THREE.RepeatWrapping;
-  wallM.onBeforeCompile = (sh) => {
-    sh.vertexShader = sh.vertexShader.replace("#include <uv_vertex>", "#include <uv_vertex>\nvMapUv=vec2(uv.x*length(instanceMatrix[0].xyz)/8.,uv.y);");
-  };
-  wallM.customProgramCacheKey = () => "harbor-wall";
+    WI = new THREE.InstancedMesh(wallG, wallM, walls_.length);
+  skipRnd(16);
   walls_.forEach(([x1, y1, x2, y2], i) => {
     const L = Math.hypot(x2 - x1, y2 - y1) * S;
     M.compose(

@@ -29,6 +29,11 @@ const airUp = (hor, haze) => {
 // 霧（three.js の fog）も同じ考えで：濃くなる途中は青く、いちばん遠くで地平の空の色に溶ける
 const FOG_AIR = `vec3 fogAir(vec3 c,float f){return c*mix(vec3(1.),vec3(${LOOK.fogBlue.map(glf)}),smoothstep(.12,.2,c.b-c.r)*(1.-smoothstep(.5,1.,f)));}
 `;
+// 霧の日：水面の近くと、離れた所ほど霧が濃い（岸の裾が白く沈み、山の頭がのぞく）。濃さは fogNear の小数の所で受け取る（0.5 で1。49-frame-sky-light.js）
+const FOG_LOW = `float fogLow(float d,float y,float n){float k=fract(n)*2.;return k<.01?d:d*(1.+k*1.8*smoothstep(50.,260.,d)*exp(-max(y,0.)/15.));}
+`;
+THREE.ShaderChunk.fog_pars_vertex = THREE.ShaderChunk.fog_pars_vertex.replace("#endif", "uniform float fogNear;\n" + FOG_LOW + "#endif");
+THREE.ShaderChunk.fog_vertex = THREE.ShaderChunk.fog_vertex.replace("#endif", "vFogDepth=fogLow(vFogDepth,cameraPosition.y+dot(viewMatrix[1].xyz,mvPosition.xyz),fogNear);\n#endif");
 THREE.ShaderChunk.fog_pars_fragment = THREE.ShaderChunk.fog_pars_fragment.replace("#endif", "#endif\n" + FOG_AIR);
 THREE.ShaderChunk.fog_fragment = THREE.ShaderChunk.fog_fragment.replace("fogColor, fogFactor", "fogAir( fogColor, fogFactor ), fogFactor");
 const LITE_GLSL =

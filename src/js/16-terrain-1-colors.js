@@ -91,6 +91,8 @@ wc*=1.+min(uSpr,0.)*.14;
 if(uAut>0.){float hq=clamp(vH/${(650 * S * VEX).toFixed(2)},0.,1.),au=smoothstep(0.,.25,uAut*1.3-1.05+hq+(sp-.5)*.5+(k1.w-.5)*.35)*(1.-ced*.94)*smoothstep(${(15 * S * VEX).toFixed(2)},${(70 * S * VEX).toFixed(2)},vH);
  vec3 ac=mix(vec3(.4,.2,.065),vec3(.44,.33,.1),smoothstep(.25,.75,k1.w*.6+k2.w*.4));ac=mix(ac,vec3(.4,.105,.05),step(.86,k1.w)*(1.-smoothstep(.6,2.,fwT)));
  wc=mix(wc,ac*(.75+.5*sp),au*min(1.,uAut*1.1)*.72);}
+// 冬：葉を落とした広葉樹の林は、枝の灰茶色。杉とヒノキは暗い緑のまま残る
+wc=mix(wc,mix(vec3(.17,.14,.112),vec3(.24,.198,.15),clamp(sp*.6+k1.w*.4,0.,1.)),min(1.,uWin*1.7)*(1.-ced*.93)*.82);
 wc*=(.42+.8*k1.z)*(.74+.52*k2.z)*1.18; // 樹冠の間は暗く
 diffuseColor.rgb=mix(diffuseColor.rgb,wc,wood*.96);
 vec2 bn=(k1.xy*2.-1.)*.9+(k2.xy*2.-1.)*.6;
@@ -112,7 +114,7 @@ float ldA=0.;if(uRf<.5){vec4 lp=landPic(vXZ);ldA=lp.a;if(lp.a>.01){vec3 lc=lp.rg
 wtr_=clamp((lc.b-max(lc.r,lc.g))*2.63,0.,1.);lc=mix((lc-wtr_*vec3(.1,.12,.5))/max(1.-wtr_,.12),vec3(.1,.085,.06),smoothstep(.6,.95,wtr_));lc=max(lc,0.);wtr_*=lp.a;
 diffuseColor.rgb=mix(diffuseColor.rgb,lc,lp.a);TN=normalize(mix(TN,vec3(0.,1.,0.),lp.a*.8*smoothstep(.9,.98,wn.y)));}}
 diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.9,.92,.94)*(.85+.15*mic),uSL*(1.-.26*ldA)*(1.-min(1.,wtr_*1.8))*(1.-smoothstep(.55,.9,slope))*smoothstep(.3,1.2,vH));
-float snw_=uSnow*smoothstep(${(600 * S * VEX).toFixed(2)},${(800 * S * VEX).toFixed(2)},vH+(k1.w*.4+k2.w*.3+nzN(vXZ*.03+2.)*.3-.5+rocc*.25)*${(220 * S * VEX).toFixed(2)});
+float snw_=min(1.,uSnow*1.15)*smoothstep(0.,${(260 * S * VEX).toFixed(2)},vH-mix(${(1000 * S * VEX).toFixed(2)},${(430 * S * VEX).toFixed(2)},uSnow)+(k1.w*.4+k2.w*.3+nzN(vXZ*.03+2.)*.3-.5+rocc*.25)*${(220 * S * VEX).toFixed(2)});
 diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.93,.94,.96)*(.8+.2*k1.z),snw_*(.72+.28*k1.z)); // 木の間から、木の影がのぞく
 `;
 // 遠くの霞・雲の影・朝夕の山の縁の光
