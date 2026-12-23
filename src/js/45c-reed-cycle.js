@@ -81,11 +81,12 @@ if (LOOK.show.reedCycle) {
     const uv = tg.attributes.uv;
     for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) * 2.5, uv.getY(i));
   }
-  const looseM = fitGround(new THREE.MeshLambertMaterial({ map: tx, color: 0xffffff, emissive: 0x15110a, side: THREE.DoubleSide, alphaTest: 0.5, transparent: false }));
+  const looseM = new THREE.MeshLambertMaterial({ map: tx, color: 0xffffff, emissive: 0x15110a, side: THREE.DoubleSide, alphaTest: 0.5, transparent: false });
   // 編んでいない所は、縦の筋のすき間を抜く
   looseM.onBeforeCompile = (sh) => {
     sh.fragmentShader = sh.fragmentShader.replace("#include <alphatest_fragment>", "if (fract(vMapUv.x * 14.) > .55) discard;\n#include <alphatest_fragment>");
   };
+  fitGround(looseM);
   const lean = new THREE.ConeGeometry(0.28, 2.5, 6, 1, true).translate(0, 1.25, 0);
   const n = Math.max(1, spots.length),
     fI = new THREE.InstancedMesh(fg, frameM, n),

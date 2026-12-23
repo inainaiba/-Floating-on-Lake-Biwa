@@ -285,6 +285,7 @@ function updateSkyLight(dt, t, c, W) {
     terrMat.userData.haze.value
       .copy(skyU.uHor.value)
       .lerp(KC(0x7f9cc8), 0.35)
+      .lerp(KC(0x8d82b8), 0.3 * Math.min(1, Math.max(0, (0.3 - AS.sun.y) / 0.2)) * Math.min(1, Math.max(0, (AS.sun.y + 0.1) / 0.1))) // 朝夕の山は、茶色く濁らず、うす紫の影に
       .multiplyScalar(day < 0.15 ? 0.55 : 1);
   if (terrMat.userData.haze) airUp(skyU.uHor.value, terrMat.userData.haze.value); // 山・木・家のかすみの色（13b-lite.js）
   if (terrMat.userData.low) terrMat.userData.low.value = 1 - Math.min(1, day * 4);

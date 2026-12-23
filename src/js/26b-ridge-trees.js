@@ -57,3 +57,4 @@ noRnd(() => {
     });
   G.ridgeTrees = pts.broad.length + pts.cedar.length; // 確認用
 });
+skipRnd(2440); // 前の作り（川の水面を1つずつ板で持っていた 26b-rivers.js）が使っていた乱数の分

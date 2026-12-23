@@ -79,12 +79,12 @@ c=mix(c,mix(vec3(1.),vec3(.86,.9,.95),dw_),ci*(1.-uDark));
 float cl=max(smoothstep(.5-uCloud*.3,1.,nzF5(cp)),smoothstep(.62-uCloud*.15,.95,nzF5(vec2(cp.x*.35,cp.y*1.6)+7.))*.9)*smoothstep(0.,.12,vD.y);
 if(cl>0.){float cb=nzF5(cp+vec2(.05,.03));
 float cb2=nzF5(cp-uSunD.xz*.06);
-vec3 cc=(1.-.42*smoothstep(.45,.9,cb)+.18*smoothstep(.0,.3,cb-cb2))*mix(mix(vec3(1.),uTop*1.6,smoothstep(.25,0.,uSunD.y+.1)),uHor*.9,.35)*mix(mix(vec3(1.,.52,.38),vec3(1.,.72,.55),smoothstep(-.05,.12,uSunD.y)),vec3(1.),smoothstep(.05,.35,uSunD.y))*(1.+.35*smoothstep(.3,.0,uSunD.y)*smoothstep(-.12,.0,uSunD.y))*(1.-uDark*.6)*mix(vec3(1.),vec3(.8,.83,.87),dw_*(1.-uDark))+uSunC2*pow(sd,4.)*mix(.4,.15,dw_);
+cl*=1.-.45*uCu*dw_;/* 積雲の出る昼は、空の青が見えるよう、薄雲を控える */vec3 cc=(1.-mix(.42,.2,dw_)*smoothstep(.45,.9,cb)+.18*smoothstep(.0,.3,cb-cb2))*mix(mix(vec3(1.),uTop*1.6,smoothstep(.25,0.,uSunD.y+.1)),uHor*.9,.35)*mix(mix(vec3(1.,.52,.38),vec3(1.,.72,.55),smoothstep(-.05,.12,uSunD.y)),vec3(1.),smoothstep(.05,.35,uSunD.y))*(1.+.35*smoothstep(.3,.0,uSunD.y)*smoothstep(-.12,.0,uSunD.y))*(1.-uDark*.6)*mix(vec3(1.),vec3(.8,.83,.87),dw_*(1.-uDark))+uSunC2*pow(sd,4.)*mix(.4,.15,dw_);
 c=mix(c,cc,cl*.85);}
 // 雲の銀の縁：太陽の近くの雲の輪郭が白く光る
 // 雲に映る街明かり：夜、街のある方角の雲の底が橙に照らされる
 {float ntc=smoothstep(.05,-.15,uSunD.y);float dir=pow(max(dot(normalize(vec3(vD.x,0.,vD.z)),uCity),0.),3.);c+=vec3(1.,.58,.3)*cl*dir*ntc*.16*smoothstep(.45,.0,y)*(.5+uCloud);}
-{float edge=smoothstep(.0,.25,cl)*smoothstep(.75,.2,cl);c+=uSunC2*edge*(pow(sd,10.)*1.4+pow(sd,60.)*1.2)*smoothstep(-.02,.1,uSunD.y)*(1.-uDark*.8);}
+{float edge=smoothstep(.0,.25,cl)*smoothstep(.75,.2,cl);c+=uSunC2*edge*(1.-.6*dw_)*(pow(sd,10.)*1.4+pow(sd,60.)*1.2)*smoothstep(-.02,.1,uSunD.y)*(1.-uDark*.8);}
 `;
 // 積雲（入道雲）
 const SKY_FS_CUMULUS_FLAT = `if(uCu>.01){
@@ -112,41 +112,43 @@ const int CSMAX=${CU_MAX};
 float H0=1.,H1=4.2,t0=H0/vD.y,t1=min(H1/vD.y,t0+20.);/* 雲の層を厚く：遠くの雲も高く立ち上がって見える */
 int CS=int(clamp(ceil((t1-t0)/${CU_HI ? "0.25" : "0.35"}),${CU_MIN}.,float(CSMAX)));
 float dtt=(t1-t0)/float(CS),T=1.;vec3 acc=vec3(0.),accS=vec3(0.);
-float cov=1.-uCu*.55;
-vec2 wnd=vec2(uT*.004,uT*.0015);vec3 wo=vec3(wnd.x,0.,wnd.y)/.18;/* 瘤の模様も雲と一緒に流れる */
+float cov=1.-uCu*.55,tall=.35+.65*smoothstep(.2,.85,uCu);/* 春と秋は低く平らな綿雲、夏は高く立つ入道雲 */
+vec2 wnd=vec2(uT*.004,uT*.0015);const float FQ=.27;/* 雲の大きさ（大きいほど小ぶり）。底の高さに対して横に広すぎると、平らな白い面に見える */vec2 ww_=wnd*RM/FQ;vec3 wo=vec3(ww_.x,0.,ww_.y);/* 瘤の模様も雲と一緒に流れる */
 vec3 sD=normalize(vec3(uSunD.x,max(uSunD.y,.03),uSunD.z));
-float jit=fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))));/* 画面の位置から決まる細かいずらし（縞を消し、ざらつきも目立たない） */
+vec2 jb_=mod(floor(gl_FragCoord.xy),2.);float jit=mix(jb_.x,2.+jb_.y,abs(jb_.x-jb_.y))*.25+.125;/* 歩き始めを、2×2の点で4通りにずらす。ドームで読むときに4か所をならすので、4通りがちょうど打ち消し合い、縞もざらつきも残らない */
 vec3 sunCol=mix(vec3(1.,.62,.42),vec3(1.,.97,.92),smoothstep(.0,.35,uSunD.y))*smoothstep(-.12,.02,uSunD.y)*(1.-uDark*.7);
 /* 低い日に向かって見る雲（逆光）：見えるのは日の当たらない側。日の光は視線とほぼ同じ道で雲を通ってくるので、
    その道の厚さ（下の al_）で加減する：厚い本体は少し沈み、薄い縁は光を透して明るむ。日が高いときは変えない */
 float bk_=smoothstep(.3,.92,dot(vD,sD))*smoothstep(.5,.12,uSunD.y),day_=smoothstep(.08,.32,uSunD.y);
 for(int i=0;i<CSMAX;i++){if(i>=CS)break;
  float tt=t0+dtt*(float(i)+jit);vec3 p=vD*tt;
- float hy=(p.y-H0)/(H1-H0);vec2 q=p.xz*.18+wnd;
+ float hy=(p.y-H0)/(H1-H0);vec2 q=RM*p.xz*FQ+wnd;
  vec2 wq=vec2(nzN(q*1.3+7.),nzN(q*1.3+1.7))*.35;q+=wq;
- float top=.15+.85*pow(nzN(q*.5+3.1),1.6);/* 塔の高さの差を大きく */
+ float F=cuF(q);
+ if(F<cov+hy*hy*.32-.15)continue;/* 雲から離れた所は、先へ */
+ float top=(.15+.85*pow(nzN(RM*q*.55+3.1)*.62+nzN(q*.93+8.4)*.38,1.6))*tall;/* 塔の高さの差を大きく */
  // 高いところほど雲が細り、頭が丸くなる。底は平ら
  float th=cov+hy*hy*.32+max(0.,hy-top)*1.5;
- float F=nzF4(q);
- if(F<th-.15)continue;/* 雲から離れた所は、瘤を求めずに先へ */
+ if(F<th-.15)continue;/* 瘤を求めずに先へ */
  // 瘤：雲の面に小さなふくらみを重ね、上ほど大きく（頭はカリフラワーのよう）。なめらかな半球に見えないように
- F+=cuLb(p+wo)*(.05+.1*smoothstep(.0,.6,hy));
+ if(F<th+.2)F+=cuLb(p+wo)*(.08+.1*smoothstep(.0,.6,hy));
  float d=smoothstep(th,th+.05,F)*smoothstep(.0,.04,hy);
  if(d<.01)continue;
  // 縁を細かい凹凸で削って、もくもくした輪郭に（濃い芯は残す）
  d=clamp(d-(1.-d)*nzN(p.xz*2.6+vec2(hy*6.,-hy*3.)+wnd*2.)*.85-nzN(p.xz*6.+hy*9.)*.12,0.,1.);
  // 日の光の届き方：日へ向けて3段。近い段は瘤ごとの陰、遠い段は雲の塊の陰。形は見ている所と同じ求め方で（陰と形がずれないように）
- float ld=0.;for(int k=1;k<=3;k++){vec3 lp=p+sD*(float(k*k)*.13);float hl=(lp.y-H0)/(H1-H0);vec2 lq=lp.xz*.18+wnd+wq;float thl=cov+hl*hl*.32+max(0.,hl-top)*1.5;
-  ld+=smoothstep(thl,thl+.05,nzF4(lq)+cuLb(lp+wo)*(.05+.1*smoothstep(.0,.6,hl)))*step(hl,1.)*float(2*k-1)*.13;}
+ float ld=0.;for(int k=1;k<=3;k++){vec3 lp=p+sD*(float(k*k)*.13);float hl=(lp.y-H0)/(H1-H0);if(hl>1.)break;vec2 lq=RM*lp.xz*FQ+wnd+wq;float thl=cov+hl*hl*.32+max(0.,hl-top)*1.5,Fl=cuF(lq);
+  if(k<3&&Fl>thl-.15&&Fl<thl+.2)Fl+=cuLb(lp+wo)*(.08+.1*smoothstep(.0,.6,hl));/* 瘤は、縁の近くでだけ求める（中や外では答えが変わらない。遠い段は塊の陰だけ） */
+  ld+=smoothstep(thl,thl+.05,Fl)*float(2*k-1)*.13;}
  // 日が沈むと、地球の影が雲の下から上へ上っていく（頭だけが最後まで染まる）。影の側も真っ暗にはしない（雲の中で散る光）
  float Ls=max(exp(-ld*2.6),.25*exp(-ld*.7))*smoothstep(-.012,.02,uSunD.y+.05*hy),pw=mix(1.-exp(-d*5.),1.,max(bk_,.7*day_));
- vec3 amb=mix(uHor*.62+uTop*.28,uTop*1.15+.06,hy)*(1.-uDark*.6);/* 影の側は、空の上の青みを受ける */
- float hiS=smoothstep(.15,.6,uSunD.y),gS=mix(mix(1.,.4+.6*smoothstep(.0,.4,hy),hiS)*(.85-.35*hiS),.34+.26*smoothstep(.0,.5,hy),day_);/* 昼の雲は白く飛びやすい（画面の仕上げで明るくなる）ので、日の光を控えて陰を残す */
+ vec3 amb=mix(mix(mix(uHor*.62+uTop*.28,uTop*1.15+.06,hy),vec3(.39,.36,.49),.66*smoothstep(-.1,.04,uSunD.y)),mix(vec3(dot(uHor,vec3(.12,.24,.04))+dot(uTop,vec3(.1,.18,.02)))*vec3(.9,1.,1.14)+uHor*.03,uHor*.4+uTop*.36+.05,smoothstep(.0,.45,hy))*(.88+.24*nzN(p.xz*1.3+4.)),day_)*(1.-uDark*.6);/* 影の側は、空の上の青みを受ける */
+ float hiS=smoothstep(.15,.6,uSunD.y),gS=mix(mix(1.,.4+.6*smoothstep(.0,.4,hy),hiS)*(.85-.35*hiS),.5+.24*smoothstep(.0,.5,hy),day_);/* 昼の雲は白く飛びやすい（画面の仕上げで明るくなる）ので、日の光を控えて陰を残す */
  vec3 col=amb*mix((.42+.58*smoothstep(.0,.5,hy))*(1.-.3*hiS),.86+.06*smoothstep(.0,.6,hy),day_);/* 底は暗く、日の当たる頭は明るく（底の縁が黒い線に見えない程度に） */
- float a=d*dtt*16.,aw=mix(a,1.-exp(-a),day_);acc+=T*col*aw;accS+=T*sunCol*Ls*pw*gS*aw;T*=exp(-a);/* aw：この段の分の重み。昼は、さえぎった分だけを足す（a のままだと濃い所ほど何倍にも明るくなり、陰が白く飛ぶ）。朝夕は、染まった雲の明るさを残す *//* 雲は光をよく遮る：見えるのは表面に近い明るい所（細かい歩幅でも灰色に沈まない）。日の光は、瘤の陰が白く飛ばない強さに。日が高いときは、雲の下ほど上の雲の陰になる（gS） */
+ float a=d*dtt*16.,aw=(1.-exp(-a))*mix(1.5,1.,day_);acc+=T*col*aw;accS+=T*sunCol*Ls*pw*gS*aw;T*=exp(-a);/* aw：この段の分の重み。昼は、さえぎった分だけを足す（a のままだと濃い所ほど何倍にも明るくなり、陰が白く飛ぶ）。朝夕は、染まった雲の明るさを残す *//* 雲は光をよく遮る：見えるのは表面に近い明るい所（細かい歩幅でも灰色に沈まない）。日の光は、瘤の陰が白く飛ばない強さに。日が高いときは、雲の下ほど上の雲の陰になる（gS） */
  if(T<.03)break;
 }
-{float al_=1.-T;acc=acc*mix(1.,.85,bk_)+accS*mix(1.,.35+2.*pow(1.-al_,1.5),bk_);}
+{float al_=1.-T;acc=acc*mix(1.,mix(.85,1.12,day_),bk_)+accS*mix(1.,mix(.55+3.4*pow(1.-al_,1.3),.35+2.*pow(1.-al_,1.5),day_),bk_);}
 float fade=smoothstep(.012,.07,vD.y)*smoothstep(70.,22.,t0);
 c=mix(c,acc/max(1.-T,1e-3),(1.-T)*fade*min(1.,uCu*1.6));
 }
@@ -177,11 +179,18 @@ c+=rb*.22*uRb*smoothstep(.0,.05,vD.y)*smoothstep(-.4,.6,band+1.6)*(1.-smoothstep
 }
 `;
 // 夕焼け・明け方の色の層・地平のにじみ
-const SKY_FS_TWILIGHT = ` {float lw=smoothstep(.3,.02,uSunD.y)*smoothstep(-.16,.0,uSunD.y)*(1.-uDark);
-vec3 ly=mix(vec3(1.,.6,.32),vec3(1.,.62,.66),smoothstep(.0,.08,y));
-ly=mix(ly,vec3(.72,.66,.9),smoothstep(.06,.22,y));
-c=mix(c,ly*mix(1.,.8,smoothstep(.0,.3,y)),lw*.45*smoothstep(.45,.0,y));
-}
+const SKY_FS_TWILIGHT = ` float lw_=smoothstep(.34,.08,uSunD.y)*smoothstep(-.16,.0,uSunD.y)*(1.-uDark);
+ /* 朝夕の色の層：太陽の側は地平の淡い金から桃、紫、青へ。反対の側は青みの影の上に、うすい桃の帯。
+    空の地の色（橙と青）をそのまま混ぜると灰桃色に濁るので、間の色を層として決めて重ねる。日が高いほど層は地平に寄る（2026年12月） */
+ if(lw_>.0){float s_=.5+.5*dot(normalize(vec3(vD.x,0.,vD.z)+1e-5),normalize(vec3(uSunD.x,0.,uSunD.z)+1e-5));s_=s_*s_*(3.-2.*s_);
+ float y_=y*(1.45+1.6*smoothstep(.03,.25,uSunD.y));
+ vec3 ly=mix(mix(vec3(.6,.52,.64),vec3(1.,.74,.44),s_),mix(vec3(.8,.56,.62),vec3(1.,.69,.52),s_),smoothstep(.0,.13,y_));
+ ly=mix(ly,mix(vec3(.58,.54,.72),vec3(.82,.68,.72),s_),smoothstep(.09,.26,y_));
+ ly=mix(ly,mix(vec3(.32,.44,.72),vec3(.44,.56,.78),s_),smoothstep(.2,.48,y_));
+ ly=mix(ly,vec3(.2,.31,.6),smoothstep(.45,1.,y_));
+ ly=mix(ly,vec3(.92,.76,.72),.3*uHzS*smoothstep(.5,.0,y_));/* 春の霞：淡く */
+ c=mix(c,ly*mix(.42,1.,smoothstep(-.12,.05,uSunD.y)),lw_*.82);
+ c+=vec3(1.,.8,.5)*(pow(sd,10.)*.2+pow(sd,60.)*.24)*lw_*smoothstep(-.06,.02,uSunD.y);}
  c+=uHor*.22*exp(-y*45.)*(1.-uDark)*smoothstep(-.1,.15,uSunD.y);
  // 明け方の色の層：地平の橙から桃、紫、藍へ細かく重なる
  {float dw=smoothstep(-.32,-.08,uSunD.y)*smoothstep(.06,-.02,uSunD.y)*(1.-uDark)*mix(.5,1.,smoothstep(-.3,.6,dot(normalize(vec3(vD.x,0.,vD.z)),normalize(vec3(uSunD.x,0.,uSunD.z)+1e-4))));
@@ -223,17 +232,18 @@ c+=mw*nt*vec3(.05,.055,.08)*(1.-uDark);
  }
 `;
 // 仕上げ：地平を地平色に溶かす
-const SKY_FS_FINISH = `c=mix(c,uHor,smoothstep(.2,0.,y)*.75);
+const SKY_HAZE = "smoothstep(.2,0.,y)*.75";
+const SKY_FS_FINISH = `c=mix(c,uHor,${SKY_HAZE}*(1.-.75*lw_));
 `;
 // 入道雲を重ねる順番：立体の入道雲は、光芒・夕焼けの色の層・星などを描いた「あと」に重ねる
 // （雲はそれらより手前にあるので、雲が隠す。先に描くと、光の筋が雲を透け、夕方の雲が空の色に溶けて板のように透けて見えた。2026年12月）。
 // 夜は、これまでと同じく雲を夜空に沈める（夜の色を9割かぶせていた分を、雲の濃さで。nt は SKY_FS_NIGHT で決まる）。
 // 月は夜空の色（SKY_FS_NIGHT）のあとに描く（先に描くと、夜の色が9割かぶさって、夜には月が見えなかった。2026年12月）。
-// 地平のにじみ（SKY_FS_FINISH）は、これまでどおり雲にもかける。これまでの平らな雲（低い画質）は、もとの順番のまま
+// 地平のにじみ（SKY_FS_FINISH）は雲の前に描き、雲には雲の絵の中でかける（昼は半分ほど。低い雲の底と陰が白く消えないように）。これまでの平らな雲（低い画質）は、もとの順番のまま
 const SKY_ORDER =
   QUALITY.cloudSteps > 0
-    ? [SKY_FS_RAYS, SKY_FS_TWILIGHT, SKY_FS_WEATHER, SKY_FS_OBJECTS, SKY_FS_NIGHT, SKY_FS_MOON, SKY_FS_CUMULUS, SKY_FS_RAINBOW].join("\n")
-    : [SKY_FS_CUMULUS, SKY_FS_RAYS, SKY_FS_RAINBOW, SKY_FS_TWILIGHT, SKY_FS_WEATHER, SKY_FS_OBJECTS, SKY_FS_NIGHT, SKY_FS_MOON].join("\n");
+    ? [SKY_FS_RAYS, SKY_FS_TWILIGHT, SKY_FS_WEATHER, SKY_FS_OBJECTS, SKY_FS_NIGHT, SKY_FS_MOON, SKY_FS_FINISH, SKY_FS_CUMULUS, SKY_FS_RAINBOW].join("\n")
+    : [SKY_FS_CUMULUS, SKY_FS_RAYS, SKY_FS_RAINBOW, SKY_FS_TWILIGHT, SKY_FS_WEATHER, SKY_FS_OBJECTS, SKY_FS_NIGHT, SKY_FS_MOON, SKY_FS_FINISH].join("\n");
 const skyDome = new THREE.Mesh(
   new THREE.SphereGeometry(9000, 32, 16),
   new THREE.ShaderMaterial({
@@ -247,7 +257,6 @@ ${SKY_FS_BASE}
 ${SKY_FS_SUN}
 ${SKY_FS_CLOUDS}
 ${SKY_ORDER}
-${SKY_FS_FINISH}
 gl_FragColor=vec4(c,1.);
 }`,
   }),
@@ -276,11 +285,13 @@ if (QUALITY.cloudSteps > 0) {
 float cuH(vec3 p){return fract(sin(dot(p,vec3(127.1,311.7,74.7)))*43758.5);}
 float cuN(vec3 p){vec3 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);
 return mix(mix(mix(cuH(i),cuH(i+vec3(1,0,0)),f.x),mix(cuH(i+vec3(0,1,0)),cuH(i+vec3(1,1,0)),f.x),f.y),mix(mix(cuH(i+vec3(0,0,1)),cuH(i+vec3(1,0,1)),f.x),mix(cuH(i+vec3(0,1,1)),cuH(i+1.),f.x),f.y),f.z);}
+const mat2 RM=mat2(.819,.574,-.574,.819);/* 雑音の升目を、東西南北からずらす */
+float cuF(vec2 q){return nzF4(q)+.38*(nzN(RM*q*1.17+5.7)-.5)-.24*(nzN(q)-.5);}/* 雲のある所：向きの違う雑音を2つ重ねる（1つだと、升目の形が出て、雲が四角ばる） */
 float cuLb(vec3 p){return (cuN(p*2.2)*.67+cuN(p*5.1+9.)*.33)-.5;}
 void main(){
 float az=(vUv.x-.5)*6.2831853,el=vUv.y*1.5707963;vD=vec3(cos(el)*cos(az),sin(el),cos(el)*sin(az));
 vec3 cuC=vec3(0.);float cuA=0.;
-${SKY_FS_CUMULUS_VOL.replace(fin, "cuC=mix(acc/max(1.-T,1e-3),uHor,smoothstep(12.,60.,t0)*.5);cuA=(1.-T)*fade*min(1.,uCu*1.6);cuC*=cuA;/* 遠い雲ほど地平の霞に溶ける。色には濃さを掛けておく（掛けないと、雲のない所の黒が、なめらかに読むときに縁へにじんで線になる） */")}
+${SKY_FS_CUMULUS_VOL.replace(fin, `{float y=vD.y;vec3 hz_=mix(uHor,vec3(1.12,.82,.56),.85*smoothstep(.34,.1,uSunD.y)*smoothstep(-.1,.03,uSunD.y)*(1.-uDark));/* 朝夕、低い雲がかすむ先は、地平の淡い金 */cuC=mix(mix(acc/max(1.-T,1e-3),hz_,smoothstep(12.,60.,t0)*.5),hz_,${SKY_HAZE}*mix(1.,.45,day_));}cuA=(1.-T)*fade*min(1.,uCu*1.6);cuC*=cuA;/* 遠い雲ほど地平の霞に溶ける。色には濃さを掛けておく（掛けないと、雲のない所の黒が、なめらかに読むときに縁へにじんで線になる） */`)}
 gl_FragColor=vec4(cuC,cuA);
 }`,
   });

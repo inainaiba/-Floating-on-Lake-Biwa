@@ -146,7 +146,7 @@ G.life = (() => {
     }
     for (let i = 0, a = gm.attributes.normal; i < a.count; i++) a.setXYZ(i, 0, 1, 0); // 光は空から受ける（板の向きで明暗が分かれないように）
     gm.setIndex([...geo.index.array, ...[...g2.index.array].map((i) => i + 4)]);
-    const mat = fitGround(new THREE.MeshLambertMaterial({ map: tex, alphaTest: 0.32, side: THREE.DoubleSide }));
+    const mat = new THREE.MeshLambertMaterial({ map: tex, alphaTest: 0.32, side: THREE.DoubleSide });
     mat.onBeforeCompile = (sh) => {
       sh.uniforms.uSw = susT;
       sh.vertexShader = sh.vertexShader
@@ -156,6 +156,7 @@ G.life = (() => {
           "#include <begin_vertex>\nvec4 sw=modelMatrix*instanceMatrix*vec4(0.,0.,0.,1.);float sd=length(cameraPosition.xz-sw.xz);float k=position.y*position.y*.05;transformed.x+=(sin(uSw*1.6+sw.x*.07+sw.z*.05)*.6+sin(uSw*3.3+sw.z*.11)*.25)*k;transformed.z+=sin(uSw*1.2+sw.x*.05)*.3*k;transformed*=1.-smoothstep(260.,380.,sd);",
         );
     };
+    leafCard(fitGround(mat)); // onBeforeCompile を書いた後に付ける（前に付けると消える）
     const pts = [];
     paddies.forEach((p, i) => {
       if (i % 3 !== 2) return;

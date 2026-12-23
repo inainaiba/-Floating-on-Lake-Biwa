@@ -87,8 +87,8 @@ vec3 tint=mix(mix(${v3(PALETTE.gradeDayTint)},${v3(PALETTE.gradeDuskTint)},uWarm
   c*=tint;
 // 月のない夜：青みを抜いて暗く。灯りの暖かさが引き立つ
 {float dk=ngt*(1.-uMoonL);float ll=dot(c,vec3(.299,.587,.114));c=mix(c,mix(vec3(ll),c,.75)*vec3(1.02,1.,.94),dk*.7);c*=1.-dk*.18;}
-c=mix(c,mix(${v3(PALETTE.gradeHorizonLow)},${v3(PALETTE.gradeHorizonHigh)},smoothstep(.35,1.,vU.y)),uWarm*.32);
-        // 朝夕は地平が桃・ラベンダー
+c=mix(c,mix(${v3(PALETTE.gradeHorizonLow)},${v3(PALETTE.gradeHorizonHigh)},smoothstep(.35,1.,vU.y)),uWarm*.16);
+        // 朝夕は地平が桃・ラベンダー（画面全体にかかるので、ごく薄く。強いと空も水も灰桃色に濁る）
   vec3 hi=vec3(1.,.98,.96);
 c=mix(c,hi,smoothstep(.7,1.1,l)*.35*lift);
    // ハイライトのにじみ

@@ -189,7 +189,7 @@ townNear(walls, walls2, roofs, roofs2, skirt);
                 : 0xa39a8c;
       const wc2 = h.modern ? MODERN_WALL[Math.floor(h.roof * 97) % MODERN_WALL.length] : wc;
       walls2.setColorAt(i, new THREE.Color(wc2));
-      h.fc = [wc2, 0, 0.42 * h.d * (h.modern ? 0.62 : 0.95)]; // 簡略形の壁の色・屋根の色・屋根の高さ（21c-town-far.js）
+      h.fc = [wc2, 0, ROOF_H.gab * h.d * (h.modern ? 0.62 : 0.95)]; // 簡略形の壁の色・屋根の色・屋根の高さ（21c-town-far.js）
       walls.setColorAt(i, c.set(wc2));
     }
     M.compose(new THREE.Vector3(h.x * S, gy + h.h, h.y * S), q, new THREE.Vector3(h.d, h.w * 0.75, h.w));
@@ -244,17 +244,28 @@ for (const o of [walls, walls2, roofs, roofs2, skirt]) {
   o.receiveShadow = true;
 }
 {
-  const gp = [];
-  for (const sx of [-1, 1]) {
-    const A = [sx * 0.5, 0, -0.5],
-      B = [sx * 0.5, 0, 0.5],
-      Rr = [sx * 0.5, ((0.97 * 0.42) / 0.95) * 0 + 0.42, 0];
-    if (sx > 0) gp.push(...A, ...Rr, ...B);
-    else gp.push(...A, ...B, ...Rr);
-  }
+  // 妻壁：切妻屋根の下側の線（軒の出と、わずかな反り）に沿う形。屋根から突き出ないよう、少し下げる
+  const gp = [],
+    gu = [],
+    N = 8,
+    top = Array.from({ length: N + 1 }, (_, i) => {
+      const z = i / N - 0.5,
+        u = 1 - Math.abs(z) / 0.7; // 0.7：軒の先（roofGeom の ez）
+      return [Math.max(0, ROOF_H.gab * u + roofSag(u) - 0.012), z];
+    });
+  for (const sx of [-1, 1])
+    for (let i = 0; i < N; i++) {
+      const [y0, z0] = top[i],
+        [y1, z1] = top[i + 1],
+        Q = [[0, z0], [y0, z0], [y1, z1], [0, z1]];
+      for (const k of sx > 0 ? [0, 1, 2, 0, 2, 3] : [0, 2, 1, 0, 3, 2]) {
+        gp.push(sx * 0.5, ...Q[k]);
+        gu.push(Q[k][1] + 0.5, Q[k][0] / ROOF_H.gab);
+      }
+    }
   const gg = new THREE.BufferGeometry();
   gg.setAttribute("position", new THREE.Float32BufferAttribute(gp, 3));
-  gg.setAttribute("uv", new THREE.Float32BufferAttribute([0, 0, 0.5, 1, 1, 0, 0, 0, 1, 0, 0.5, 1], 2));
+  gg.setAttribute("uv", new THREE.Float32BufferAttribute(gu, 2));
   gg.computeVertexNormals();
   const GW = new THREE.InstancedMesh(
       gg,
@@ -352,22 +363,19 @@ for (const o of [walls, walls2, roofs, roofs2, skirt]) {
 {
   const rg = new THREE.InstancedMesh(
       new THREE.BoxGeometry(1, 0.35, 0.45),
-      townCut(new THREE.MeshLambertMaterial({ color: 0x1f2124 })),
+      townCut(new THREE.MeshLambertMaterial({ color: 0xb4b4b4 })), // 棟瓦：屋根と同じ色を、少し暗く
       houses.length,
     ),
-    M = new THREE.Matrix4();
+    M = new THREE.Matrix4(),
+    c = new THREE.Color();
   townNear(rg);
   houses.forEach((h, i) => {
-    const q = new THREE.Quaternion().setFromEuler(new THREE.Euler(0, -h.rot + Math.PI / 2, 0));
-    M.compose(
-      new THREE.Vector3(h.x * S, 0.6 + h.ground * S * VEX + h.h + h.d * 0.9 * 0.42, h.y * S),
-      q,
-      new THREE.Vector3(h.w * 1.08, 1, 1),
-    );
     const hip = (h.roof * 7) % 1 < 0.5 && !h.modern;
+    roofs.getColorAt(i, c);
+    rg.setColorAt(i, c);
     if (!plainHouse(h)) return rg.setMatrixAt(i, ZERO_M);
     M.compose(
-      new THREE.Vector3(h.x * S, 0.6 + h.ground * S * VEX + h.h + h.d * (h.modern ? 0.62 : 0.95) * 0.42, h.y * S),
+      new THREE.Vector3(h.x * S, 0.6 + h.ground * S * VEX + h.h + h.d * (h.modern ? 0.62 : 0.95) * (hip ? ROOF_H.hip : ROOF_H.gab) + 0.04, h.y * S),
       new THREE.Quaternion().setFromEuler(new THREE.Euler(0, -h.rot, 0)),
       new THREE.Vector3(hip ? h.w * 0.52 : h.w * 1.16, 1, 1),
     );
@@ -429,14 +437,15 @@ for (const o of [walls, walls2, roofs, roofs2, skirt]) {
   );
   H.material.vertexColors = false;
   fitGround(H.material);
-  H.material.color.set(0x5a7a46);
+  H.material.color.set(0x8fae72);
   const M = new THREE.Matrix4();
   hd.forEach(([x, y, r], i) => {
-    if (inLake(x, y) || distShore(x, y, 25 + 10) < 25) {
+    // 生け垣は家のそばの平らな所だけ（森の斜面や浜にまで並び、半分埋まって黒い穴のように見えたため。2026年12月）
+    if (inLake(x, y) || distShore(x, y, 70) < 60 || !houseNear(x, y, 110) || inRiver(x, y) || luNearest(x, y, 90, [2, 3, 4]) || Math.abs(landY(x + 40, y) - landY(x - 40, y)) + Math.abs(landY(x, y + 40) - landY(x, y - 40)) > 4) {
       M.makeScale(0, 0, 0);
     } else
       M.compose(
-        new THREE.Vector3(x * S, landY(x, y), y * S),
+        new THREE.Vector3(x * S, landY(x, y) - 0.5, y * S),
         new THREE.Quaternion().setFromEuler(new THREE.Euler(0, -r, 0)),
         new THREE.Vector3(1, 1, 1),
       );
@@ -563,13 +572,14 @@ for (const o of [walls, walls2, roofs, roofs2, skirt]) {
     cc = new THREE.Color();
   gs.forEach(([x, y, r], i) => {
     M.compose(
-      new THREE.Vector3(x * S, landY(x, y), y * S),
+      new THREE.Vector3(x * S, landY(x, y) - 0.55, y * S),
       new THREE.Quaternion(),
       new THREE.Vector3(1 + r, 0.6 + r, 1 + r),
     );
     grassI.setMatrixAt(i, M);
-    grassI.setColorAt(i, cc.setHSL(0.22 + r * 0.06, 0.35, 0.32 + r * 0.12));
+    grassI.setColorAt(i, cc.setHSL(0.17 + r * 0.07, 0.24, 0.34 + r * 0.14));
   });
+  leafCard(grassI.material);
   scene.add(grassI);
 }
 {

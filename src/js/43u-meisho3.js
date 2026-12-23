@@ -136,7 +136,7 @@ if (LOOK.show.karahashi) {
       a = x0 - 18,
       b = x1 + 18,
       L = b - a,
-      wy = landY((x0 + x1) / 2, ky) + 0.8, // 川の水面（26b-rivers.js と同じ）
+      wy = riverY((x0 + x1) / 2, ky), // 川の水面（23a-rivers.js）
       // 桁の上の高さ：川の上は水面から約5m、中ほどがわずかに高い。両岸は地面へ
       deckY = (x) => {
         const u = (x - a) / L;

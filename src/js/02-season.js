@@ -80,7 +80,7 @@ const PALETTE = {
   gradeDuskTint: [1.06, 0.96, 1.0], // 仕上げ：朝夕の色味（わずかに桃色）
   gradeNightTint: [0.92, 0.97, 1.1], // 仕上げ：夜の色味
   gradeGolden: [1.08, 0.97, 0.86], // 仕上げ：夕方の金色
-  gradeHorizonLow: [0.95, 0.74, 0.72], // 仕上げ：朝夕の地平（下・桃）
+  gradeHorizonLow: [0.97, 0.8, 0.7], // 仕上げ：朝夕の地平（下・金がかった桃）
   gradeHorizonHigh: [0.66, 0.74, 0.92], // 仕上げ：朝夕の地平（上・ラベンダー）
 };
 // GLSL の vec3(...) 表記にする

@@ -19,6 +19,7 @@ const waterU = {
   uHor: skyU.uHor,
   uSunD: skyU.uSunD,
   uDark: skyU.uDark,
+  uHzS: skyU.uHzS,
   uDeep: { value: new THREE.Color(PALETTE.waterDeep) },
   uShal: { value: new THREE.Color(PALETTE.waterShallow) },
   uSun: { value: new THREE.Vector3() },
@@ -124,7 +125,7 @@ uniform vec2 uRfT;
 uniform vec4 uTr[40];
 uniform vec3 uTrB;
 uniform float uT;
-${GLSL_SWELL}uniform vec3 uTop,uHor,uSunD;uniform float uDark;
+${GLSL_SWELL}uniform vec3 uTop,uHor,uSunD;uniform float uDark,uHzS;
 varying vec3 vP;
 varying vec3 vP0;
 // 空の色：空のドーム（13-sky-dome.js）と同じ式

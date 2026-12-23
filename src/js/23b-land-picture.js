@@ -111,6 +111,28 @@ ${FIELD_GLSL}
 void main(){vec4 c=fields(vP,uPx);gl_FragColor=vec4(sqrt(max(c.rgb,0.))*c.a,c.a);}`,
     }),
   ));
+  // 川と池：水の印（青）を混ぜた暗い青緑と、縁の河原（23a-rivers.js）
+  const [river, bank] = noRnd(() =>
+    [
+      [
+        RIVER_PIC.water,
+        "varying vec2 vP;void main(){vP=position.xy;gl_Position=vec4((position.xy-uC.xy)*uC.zw,0.,1.);}",
+        `varying vec2 vP;${GLSL_NOISE}
+void main(){vec3 c=mix(vec3(.035,.085,.085)*(.8+.4*nzN(vP*.05)),vec3(.1,.12,.5),.58);gl_FragColor=vec4(sqrt(c),1.);}`,
+      ],
+      [
+        RIVER_PIC.bank,
+        "attribute float aSide;varying float vS;varying vec2 vP;void main(){vS=aSide;vP=position.xy;gl_Position=vec4((position.xy-uC.xy)*uC.zw,0.,1.);}",
+        `varying float vS;varying vec2 vP;${GLSL_NOISE}
+void main(){float n=nzN(vP*.16),a=smoothstep(1.,.25,abs(vS)+(n-.5)*.7)*.85;vec3 c=mix(vec3(.3,.29,.24),vec3(.12,.19,.07),smoothstep(.4,.6,nzN(vP*.06+7.)))*(.8+.4*n);gl_FragColor=vec4(sqrt(c)*a,a);}`,
+      ],
+    ].map(([geo, vs, fragmentShader], i) => {
+      const m = new THREE.Mesh(geo, mk({ vertexShader: "uniform vec4 uC;" + vs, fragmentShader }));
+      m.frustumCulled = false;
+      m.renderOrder = 0.6 + i * 0.1; // 田と庭の上、道の下
+      return m;
+    }),
+  );
   // 内陸の家並み（21d-inland.js）の足もと：庭や路地の、土と草の混じった色。家と同じ区画・同じ位置の値を使い、絵にかかる区画だけ描く
   const yardM = mk({
       vertexShader: "attribute vec3 aP;uniform vec4 uC;varying vec2 vU,vP;void main(){vU=position.xy;vP=aP.xz+position.xy*13.;gl_Position=vec4((vP-uC.xy)*uC.zw,0.,1.);}",
@@ -134,7 +156,7 @@ void main(){float n=nzN(vP*.09),a=smoothstep(1.,.45,length(vU)+(n-.5)*.35)*.7;ve
     cam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
   farm.frustumCulled = road.frustumCulled = false;
   road.renderOrder = 1; // 田の上に道
-  sc.add(farm, road, ...yards);
+  sc.add(farm, river, bank, road, ...yards);
   const N = { high: 1536, mid: 1024, low: 768 }[QUAL] || 1024,
     rt = (w, h, an) => new THREE.WebGLRenderTarget(w, h, { depthBuffer: false, generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter, anisotropy: an }),
     an = { high: 8, mid: 4, low: 2 }[QUAL] || 4,
