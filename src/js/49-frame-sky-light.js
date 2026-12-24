@@ -207,7 +207,7 @@ function updateSkyLight(dt, t, c, W) {
   }
   waterU.uRainR.value = Math.max(wxNow.rain, G.shigure * 0.6);
   waterU.uT2.value = t;
-  updatePrecip(wxNow, W, dt, t);
+  PRECIP.update(wxNow, W, dt, t);
   W_SENSE = wxNow.sense;
   // 河口の濁り
   // （近くに河口がないときは、水面のシェーダーも河口の計算を飛ばす：uMurk）
@@ -357,7 +357,8 @@ function updateSkyLight(dt, t, c, W) {
     g.emissive.set(LIGHT_COLORS[CUST.light]).multiplyScalar(CUST.bright * lit * flick * LOOK.lantern * g.userData.nk);
     if (g.userData.tone) g.emissive.multiply(g.userData.tone);
   }
-  thinU.value = (1.1 * Math.tan((camera.fov * Math.PI) / 360)) / VIEW.h; // 細い部材を、約1画素より細くしない
+  PX_U.value = VIEW.h / (2 * Math.tan((camera.fov * Math.PI) / 360));
+  thinU.value = 0.55 / PX_U.value; // 細い部材を、約1画素より細くしない
   portLamps.visible = night || day < 0.12;
   windows.material.size = 3.4 * VIEW.s * (1 + (wxNow.white || 0) * 1.6);
   if (G.street) G.street.material.size = 2.4 * VIEW.s * (1 + (wxNow.white || 0) * 1.8);

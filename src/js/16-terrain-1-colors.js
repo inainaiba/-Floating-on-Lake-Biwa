@@ -2,10 +2,11 @@
 // 平地の絵（道と田。23b-land-picture.js）：家のまわりの細かい絵・その外・湖全体の3枚を、縁でつないで読む。a は塗ってある濃さ
 const LAND_U = { tLd0: { value: null }, tLd1: { value: null }, tLd2: { value: null }, uLd0: { value: new THREE.Vector4() }, uLd1: { value: new THREE.Vector4() }, uLd2: { value: new THREE.Vector4() } };
 const LAND_GLSL = `uniform sampler2D tLd0,tLd1,tLd2;uniform vec4 uLd0,uLd1,uLd2;
+// 近く・中ほど・遠くの3枚。境目の帯でだけ2枚を読んで混ぜる
 vec4 landPic(vec2 p){vec2 a=(p-uLd0.xy)*uLd0.zw,b=(p-uLd1.xy)*uLd1.zw,c=(p-uLd2.xy)*uLd2.zw;
-vec4 v=texture2D(tLd2,c+.5);
-v=mix(v,texture2D(tLd1,b+.5),smoothstep(.49,.42,max(abs(b.x),abs(b.y))));
-return mix(v,texture2D(tLd0,a+.5),smoothstep(.49,.42,max(abs(a.x),abs(a.y))));}
+float wa=smoothstep(.49,.42,max(abs(a.x),abs(a.y))),wb=smoothstep(.49,.42,max(abs(b.x),abs(b.y)));vec4 v=vec4(0.);
+if(wa<1.){if(wb<1.)v=texture2D(tLd2,c+.5);if(wb>0.)v=mix(v,texture2D(tLd1,b+.5),wb);}
+return wa>0.?mix(v,texture2D(tLd0,a+.5),wa):v;}
 `;
 // 傾きによる明暗
 const TERR_FS_SLOPE = `// カメラのまわりの細かい網目（nearPatch）がある所では、粗い地形は下に沈めて描く（vNear：0 粗い地形・1 細かい網目・2 島）
@@ -44,7 +45,7 @@ diffuseColor.rgb+=vec3(.08,.04,.0)*uLow*smoothstep(20.,120.,vH);
 // 浜（砂・礫・岩）と水際の濡れた帯
 const TERR_FS_SHORE = `// 浜（砂・礫・岩）と水際の濡れた帯
 float beach=1.-smoothstep(.9,1.12+.3*nzN(vXZ*.05),vH+(nzN(vXZ*.6)-.5)*.12);
-{vec2 bq=vXZ*.0035,bi=floor(bq),bf=fract(bq);
+if(beach>0.){vec2 bq=vXZ*.0035,bi=floor(bq),bf=fract(bq); // 山の画素では計算しない
 bf=bf*bf*(3.-2.*bf);
 float b1=fract(sin(dot(bi,vec2(12.9,7.7)))*437.),b2=fract(sin(dot(bi+vec2(1,0),vec2(12.9,7.7)))*437.),b3=fract(sin(dot(bi+vec2(0,1),vec2(12.9,7.7)))*437.),b4=fract(sin(dot(bi+1.,vec2(12.9,7.7)))*437.);
 float sk=mix(mix(b1,b2,bf.x),mix(b3,b4,bf.x),bf.y);
@@ -80,12 +81,13 @@ wood*=1.-flt;
 float nrW=smoothstep(700.,120.,length(cameraPosition.xz-vXZ)); // 近い山ほど1：近くに立つ木の色に、山肌の明るさをそろえる
 // 樹冠の絵（CROWN：xy ふくらみの向き・z 高さ・w 木ごとの番号）を大きさを変えて2枚重ねる。遠くでは絵が自然にならされて、ちらつかない
 // 真上から貼るだけだと、急な斜面で縦に引き伸びて「緑の布」に見える。斜面の急な所ほど、横（東西・南北）から貼った絵に替える
-vec4 k1=texture2D(tCrown,vXZ*.0125),k2=uRf>.5?vec4(.5):texture2D(tCrown,mat2(.8,.6,-.6,.8)*vXZ*.0039+.31);
+vec4 k1=vec4(.5),k2=vec4(.5);bool wd_=wood>0.||uSnow>0.;if(wd_){k1=texture2D(tCrown,vXZ*.0125);if(uRf<.5)k2=texture2D(tCrown,mat2(.8,.6,-.6,.8)*vXZ*.0039+.31);}
 vec3 kn_=vec3((k1.xy*2.-1.)*.9+(k2.xy*2.-1.)*.6,0.).xzy; // ふくらみの向き（世界の向きで）
-if(uRf<.5){vec3 tp_=wn*wn;tp_*=tp_;tp_/=tp_.x+tp_.y+tp_.z;float hs_=vH+vXZ.x*.23+vXZ.y*.17;
-vec4 a1=texture2D(tCrown,vec2(vXZ.y,hs_)*.0125+.37),b1=texture2D(tCrown,vec2(vXZ.x,hs_)*.0125+.71),a2=texture2D(tCrown,vec2(vXZ.y,hs_)*.0039+.13),b2=texture2D(tCrown,vec2(vXZ.x,hs_)*.0039+.57);
-vec2 an_=(a1.xy*2.-1.)*.9+(a2.xy*2.-1.)*.6,bn_=(b1.xy*2.-1.)*.9+(b2.xy*2.-1.)*.6;
-k1=k1*tp_.y+a1*tp_.x+b1*tp_.z;k2=k2*tp_.y+a2*tp_.x+b2*tp_.z;kn_=kn_*tp_.y+vec3(0.,an_.y,an_.x)*tp_.x+vec3(bn_.x,bn_.y,0.)*tp_.z;}
+if(wd_&&uRf<.5){vec3 tp_=wn*wn;tp_*=tp_;tp_=max(tp_-vec3(.02,0.,.02)*tp_.y,0.);tp_/=tp_.x+tp_.y+tp_.z; // ゆるい斜面では横の絵を読まない（.02：傾き約20度から効き始める）
+float hs_=vH+vXZ.x*.23+vXZ.y*.17;vec2 ua_=vec2(vXZ.y,hs_),ub_=vec2(vXZ.x,hs_);vec4 s1=k1*tp_.y,s2=k2*tp_.y;kn_*=tp_.y;
+if(tp_.x>0.){vec4 a1=texture2D(tCrown,ua_*.0125+.37),a2=texture2D(tCrown,ua_*.0039+.13);vec2 an_=(a1.xy*2.-1.)*.9+(a2.xy*2.-1.)*.6;s1+=a1*tp_.x;s2+=a2*tp_.x;kn_+=vec3(0.,an_.y,an_.x)*tp_.x;}
+if(tp_.z>0.){vec4 b1=texture2D(tCrown,ub_*.0125+.71),b2=texture2D(tCrown,ub_*.0039+.57);vec2 bn_=(b1.xy*2.-1.)*.9+(b2.xy*2.-1.)*.6;s1+=b1*tp_.z;s2+=b2*tp_.z;kn_+=vec3(bn_.x,bn_.y,0.)*tp_.z;}
+k1=s1;k2=s2;}
 float cg_=1.+1.6*smoothstep(.25,1.1,fwT)*(1.-smoothstep(3.,7.,fwT));k1=clamp((k1-vec4(.5,.5,.52,.5))*cg_+vec4(.5,.5,.52,.5),0.,1.);
 {// 林の種類：杉・ヒノキの植林は中腹から下にまとまって、尾根は広葉樹
 float sp=nzN(vXZ*.011)*.55+nzN(vXZ*.045+4.)*.45,ced=smoothstep(.53,.57,nzN(vXZ*.016+9.)*.6+nzN(vXZ*.055)*.25+nzN(vXZ*.21+3.)*.15-ridg*.2+.05+(k1.w-.5)*.03)*smoothstep(4.,20.,vH);

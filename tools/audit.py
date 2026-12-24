@@ -93,6 +93,13 @@ def ground_check(pg, q):
     return n
 
 
+# シェーダーの文字を書き換える所（材質の onBeforeCompile など）で、書き換え先が見つからなかったものを記録する。
+# replace は見つからなくても誤りにならないので、組み立てで空白が詰められたり three.js の版が変わったりすると、黙って効かなくなる
+MISS = r"""{const r0=String.prototype.replace;window.__miss=new Map();
+String.prototype.replace=function(a,b){
+  if(typeof a==='string'&&this.length>40&&!this.includes(a)){const s=String(this);if(/gl_Position|gl_FragColor|#include|varying |uniform /.test(s)){const k=a.slice(0,90);window.__miss.set(k,(window.__miss.get(k)||0)+1)}}
+  return r0.call(this,a,b)}}"""
+
 def main():
     import subprocess
     if '--nobuild' not in sys.argv:
@@ -107,6 +114,7 @@ def main():
         pg = b.new_page(viewport={'width': 640, 'height': 400})
         pg.on('pageerror', lambda e: errs.append(str(e)))
         pg.on('console', lambda m: check.gl_error(m, errs))
+        pg.add_init_script(MISS)
         pg.goto(f'http://127.0.0.1:{port}/docs/index.html?debug&q=mid')  # 重さの上限は中画質で測る（スマートフォンの既定）
         ready(pg)
         pg.evaluate("()=>{try{localStorage.setItem('floating.hint2','1')}catch(e){}}")
@@ -132,6 +140,10 @@ def main():
                   f"　描画回数 {pr['calls']}　三角形 {pr['triangles']/1e6:.2f}M" + ('　★上限を超えています' if over else ''))
             if over:
                 heavy.append(name)
+        miss = pg.evaluate('()=>[...window.__miss]')
+        bad_total += len(miss)
+        print('■ 書き換え先が見つからないシェーダー：' + (f'{len(miss)} 種類' if miss else 'なし'))
+        for k, n in miss: print(f'  {n} 回　{k!r}')
         print('■ 近くの細かい地形の縁に立つ木立（全数／浮き・埋まり／例）')
         for v in RIM_AT:
             pg.evaluate('a=>{__scene(a[0]);__set(...a[1])}', [SCENES[0][1], v])

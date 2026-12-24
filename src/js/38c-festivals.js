@@ -339,7 +339,7 @@ G.fest = (() => {
     geo.setAttribute("position", new THREE.BufferAttribute(new Float32Array(N * 3), 3));
     geo.setAttribute("aF", new THREE.BufferAttribute(aF, 1));
     geo.setAttribute("aR", new THREE.BufferAttribute(aR, 3));
-    const fu = { uT: { value: 0 }, uDay: { value: 1 }, uP: { value: Array.from({ length: Math.max(1, NF) }, () => new THREE.Vector4()) }, uPx: { value: 600 } };
+    const fu = { uT: { value: 0 }, uDay: { value: 1 }, uP: { value: Array.from({ length: Math.max(1, NF) }, () => new THREE.Vector4()) }, uPx: PX_U };
     const fireM = new THREE.ShaderMaterial({
       transparent: true,
       depthWrite: false,
@@ -444,7 +444,6 @@ void main(){
       fire.visible = smoke.visible = any;
       fu.uT.value = t;
       fu.uDay.value = 1 - night;
-      fu.uPx.value = VIEW.h / (2 * Math.tan((camera.fov * Math.PI) / 360));
       refl.count = nr;
       if (nr) {
         refl.instanceMatrix.needsUpdate = true;

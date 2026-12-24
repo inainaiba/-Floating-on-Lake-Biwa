@@ -91,7 +91,7 @@
   - 10-start.js：`st`
 
 ## 12-renderer.js
-- 作る：`HQ`、`MOBILE`、`MOBILE_`、`QQ`、`QUAL`、`QUALITY`、`QUALITY_TABLE`、`VIEW`、`camera`、`renderer`、`resScale`、`scene`、`thinQ`
+- 作る：`HQ`、`MOBILE`、`MOBILE_`、`PX_U`、`QQ`、`QUAL`、`QUALITY`、`QUALITY_TABLE`、`VIEW`、`camera`、`renderer`、`resScale`、`scene`、`thinQ`
 - 使う：
   - 01-settings.js：`CFG`、`Q`
 
@@ -103,7 +103,7 @@
   - 31-ui.js（後ろの部品・要注意）：`$`
 
 ## 13b-lite.js
-- 作る：`FOG_AIR`、`FOG_LOW`、`LITE`、`LITE_GLSL`、`airUp`、`liteUp`
+- 作る：`FOG_AIR`、`FOG_LOW`、`LITE`、`LITE_GLSL`、`airUp`、`liteUp`、`patchChunk`
 - 使う：
   - 00-head.js：`G`
   - 02-season.js：`LOOK`
@@ -304,7 +304,7 @@
   - 18-buildings-0-common.js：`BOAT_TX`、`BUILDINGS`、`HOUSE_SEASON`、`glassMats`、`thinMat`
 
 ## 19-boats.js
-- 作る：`ASTAR_D`、`BOAT_LIGHTS`、`FISH`、`MinHeap`、`P`、`PN`、`PORT`、`PORT_LL`、`PORT_SITES`、`ROUTES`、`ROUTE_OFF`、`UMI_BRIDGE`、`UMI_LEGS`、`WAKE_M`、`WAKE_N`、`WP`、`W_SENSE`、`astar`、`boatFree`、`boatLights`、`boatMeshes`、`boatState`、`clearLine`、`fishPorts`、`flash`、`initBoatLights`、`makeBoat`、`nearestIn`、`nextFlash`、`pPos`、`portLamps`、`precipGeo`、`rainMesh`、`routePos`、`sPos`、`snowGeo`、`snowMesh`、`turnAt`、`uminokoPos`、`updateBoats`、`updatePrecip`、`wake`、`wakeBob`、`wakeI`、`wakeP`
+- 作る：`ASTAR_D`、`BOAT_LIGHTS`、`FISH`、`MinHeap`、`P`、`PORT`、`PORT_LL`、`PORT_SITES`、`ROUTES`、`ROUTE_OFF`、`UMI_BRIDGE`、`UMI_LEGS`、`WAKE_M`、`WAKE_N`、`WP`、`W_SENSE`、`astar`、`boatFree`、`boatLights`、`boatMeshes`、`boatState`、`clearLine`、`fishPorts`、`flash`、`initBoatLights`、`makeBoat`、`nearestIn`、`nextFlash`、`portLamps`、`routePos`、`turnAt`、`uminokoPos`、`updateBoats`、`wake`、`wakeBob`、`wakeI`、`wakeP`
 - 使う：
   - 00-head.js：`LATE`、`noRnd`、`placeLog`、`uploadTo`
   - 01-settings.js：`LAKE`、`S`
@@ -348,6 +348,12 @@
 - 使う：
   - 18-buildings-0-common.js：`box`
   - 19a-ship-kit.js：`shipAtlas`、`shipBuoy`、`shipFlagJ`、`shipFlat`、`shipKit`、`shipRects`、`shipShade`
+
+## 19e-precip.js
+- 作る：`PRECIP`
+- 使う：
+  - 00-head.js：`G`
+  - 12-renderer.js：`PX_U`、`scene`
 
 ## 20-ground.js
 - 作る：`LANDUSE`、`LU_CELL`、`LU_L`、`LU_P`、`LU_S`、`groundH`、`groundM`、`houseM`、`isLand`、`landY`、`luH`、`luNearest`、`luPts`、`luU0`、`luV0`、`luW`、`terrainAt`
@@ -725,7 +731,7 @@
   - 04-clock.js：`DAY`、`PH`
   - 07-depth.js：`depth`
   - 10-start.js：`rnd`
-  - 12-renderer.js：`QUALITY`、`VIEW`、`camera`、`scene`
+  - 12-renderer.js：`PX_U`、`QUALITY`、`camera`、`scene`
   - 14-water-1-look.js：`waterU`
   - 29-controls.js：`isFar`、`yaw`
   - 30-audio.js：`SND`、`nburst`
@@ -750,7 +756,7 @@
   - 06-inner-lakes.js：`inLake`
   - 07-depth.js：`shoreSnap`
   - 10-start.js：`rnd`
-  - 12-renderer.js：`QUALITY`、`VIEW`、`camera`、`scene`
+  - 12-renderer.js：`PX_U`、`QUALITY`、`camera`、`scene`
   - 14-water-3-mesh.js：`water`
   - 19-boats.js：`PORT_SITES`、`ROUTES`
   - 20b-house-shapes.js：`cvTex`
@@ -793,7 +799,7 @@
   - 06-inner-lakes.js：`inLake`、`inRiver`
   - 07-depth.js：`depth`、`shoreSnap`
   - 10-start.js：`rnd`
-  - 12-renderer.js：`VIEW`、`camera`、`scene`
+  - 12-renderer.js：`PX_U`、`camera`、`scene`
   - 14-water-0-waves.js：`waveH`
   - 14-water-3-mesh.js：`water`
   - 20-ground.js：`landY`
@@ -1562,7 +1568,7 @@
   - 08-weather.js：`LEVEL`、`WXQ`
   - 09-wind.js：`flow`
   - 11-state.js：`B`
-  - 12-renderer.js：`VIEW`、`camera`、`renderer`、`scene`
+  - 12-renderer.js：`PX_U`、`VIEW`、`camera`、`renderer`、`scene`
   - 13-sky-dome.js：`hemi`、`skyDome`、`skyU`、`sun`
   - 13b-lite.js：`LITE`、`airUp`、`liteUp`
   - 14-water-0-waves.js：`WV`、`setWaves`、`waves`
@@ -1574,7 +1580,8 @@
   - 17-trees-1-cards.js：`treeHue`
   - 18-buildings-0-common.js：`glassMats`、`thinU`
   - 18-buildings-3-build.js：`CUST`、`LIGHT_COLORS`、`house`、`wetU`
-  - 19-boats.js：`W_SENSE`、`flash`、`nextFlash`、`portLamps`、`updatePrecip`
+  - 19-boats.js：`W_SENSE`、`flash`、`nextFlash`、`portLamps`
+  - 19e-precip.js：`PRECIP`
   - 20b-house-shapes.js：`roofSnowU`
   - 22-village-lights-roads.js：`winU`、`windows`
   - 23-paddies.js：`paddySeason`

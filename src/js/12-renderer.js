@@ -49,6 +49,8 @@ let resScale = QUALITY.resStart;
 // 景色を描く大きさ（点の数）。画面（canvas）と途中の描く先は W×H で一度だけ作り、重いときは、その左下の w×h だけに描いて、
 // 仕上げで画面いっぱいに広げる（s＝w÷W）。解像度を変えても何も作り直さないので、引っかからない（33-resize.js の setRes、52a-post.js の fitRT）
 const VIEW = { w: 1, h: 1, W: 1, H: 1, s: 1 };
+// 距離 1 の所にある、大きさ 1 の物が、画面で何画素になるか（点の大きさを決める材質が共通に使う。49-frame-sky-light.js が毎コマ決める）
+const PX_U = { value: 1 };
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
 renderer.toneMappingExposure = 1.08;
 renderer.shadowMap.enabled = !MOBILE_;
