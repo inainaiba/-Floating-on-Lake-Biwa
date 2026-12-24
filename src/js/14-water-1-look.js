@@ -254,7 +254,8 @@ float mb_=.25+.75*(1.-abs(uMp2-.5)*2.); // 月の明るさ（満ち欠け）
 // 太陽の道・月の道：波の傾きから出す（glint）。その中で、向きの合った波がきらめく（spk）。
 // 曇りの日（uLead）は、雲の向こうの日が広くにじむので、道もぼけて広がり、きらめきの粒は出ない
 // 太陽のきらめきは、日が沈んだら消す（uSun は影のために高さを 0.05 より下げない）
-float sp=0.;if(uMnt<1.)sp=glint(uSun,V,sl,vr+.0012+uLead*.05)*mix(.32,.12,smoothstep(.3,.02,uSun.y))*(1.-uMnt);
+// 高い所から見下ろすとき、1つの波の面ごとに光らせると、白い染みが散ったように見える。ならして広い照りにし、粒のきらめき（spk）を残す
+float hi_=smoothstep(.22,.5,V.y)*smoothstep(50.,200.,dc),sp=0.;if(uMnt<1.)sp=glint(uSun,V,sl*(1.-.45*hi_),vr+.0012+uLead*.05+.008*hi_)*mix(.32,.12,smoothstep(.3,.02,uSun.y))*(1.-uMnt);
 if(uMnt>0.&&uMoonD.y>0.)sp+=glint(uMoonD,V,sl,vr*.7+.0009)*.05*mb_*uMnt*smoothstep(0.,.1,uMoonD.y);
 sp*=${glf(LOOK.waterGlitter)}*(1.-.35*V.y)*sunSeen(vP.xz); // 太陽が山に隠れていれば、光の道も無い
 {float dn=1.-exp(-sp*1.3),gk=dn>.02&&uLead<.95?spk(rp,dn*.8)*(1.-uLead):0.,cr_=clamp(.5+dot(sl,-normalize((uMnt<.5?uSun:uMoonD).xz+1e-4))*mix(3.,5.,uMnt),0.,1.);

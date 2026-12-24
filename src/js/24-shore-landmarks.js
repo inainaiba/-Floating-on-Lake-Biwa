@@ -178,13 +178,19 @@ function railLine(line, tunnels, stations, opt) {
     });
   }
   if (portals.length) {
-    const face = new THREE.InstancedMesh(new THREE.BoxGeometry(1.6, 8.5, 9), new THREE.MeshLambertMaterial({ color: 0x9c9d98 }), portals.length),
-      hole = new THREE.InstancedMesh(new THREE.BoxGeometry(1.8, 5.6, 5.4), new THREE.MeshBasicMaterial({ color: 0x0b0c0d }), portals.length);
+    // 門：裾の広がった壁に、馬蹄形の口をくり抜く。口の奥は、すぐ暗がりになる（x が線路の向き、奥が +）
+    const sh = new THREE.Shape([[-6.6, -3], [6.6, -3], [6.6, 1.2], [5, 6.6], [-5, 6.6], [-6.6, 1.2]].map(([a, b]) => new THREE.Vector2(a, b))),
+      arch = [[-2.7, -1.2], ...Array.from({ length: 13 }, (_, k) => [-2.7 * Math.cos((k * Math.PI) / 12), 2.5 + 2.7 * Math.sin((k * Math.PI) / 12)]), [2.7, -1.2]];
+    sh.holes.push(new THREE.Path(arch.map(([a, b]) => new THREE.Vector2(a, b))));
+    const faceG = new THREE.ExtrudeGeometry(sh, { depth: 2.6, bevelSize: 0.14, bevelThickness: 0.14, bevelSegments: 1 }).rotateY(Math.PI / 2).translate(-2.2, 0, 0),
+      holeG = new THREE.ShapeGeometry(new THREE.Shape(arch.map(([a, b]) => new THREE.Vector2(a * 1.06, b * 1.04)))).rotateY(-Math.PI / 2),
+      face = new THREE.InstancedMesh(faceG, solidSkin(new THREE.MeshLambertMaterial({ color: 0x8f918a }), { joint: 3.3 }), portals.length),
+      hole = new THREE.InstancedMesh(holeG, new THREE.MeshBasicMaterial({ color: 0x0b0c0d, side: THREE.DoubleSide }), portals.length);
+    face.userData.keep = true;
     portals.forEach((q, i) => {
       Q.setFromAxisAngle(new THREE.Vector3(0, 1, 0), -q.a);
-      M.compose(new THREE.Vector3(q.x * S, q.h + 3.2, q.y * S), Q, new THREE.Vector3(1, 1, 1));
+      M.compose(new THREE.Vector3(q.x * S, q.h, q.y * S), Q, new THREE.Vector3(1, 1, 1));
       face.setMatrixAt(i, M);
-      M.compose(new THREE.Vector3(q.x * S, q.h + 2.4, q.y * S), Q, new THREE.Vector3(1, 1, 1));
       hole.setMatrixAt(i, M);
     });
     scene.add(face, hole);
