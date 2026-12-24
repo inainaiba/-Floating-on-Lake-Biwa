@@ -447,6 +447,11 @@ if (!ok) await import(U("c-{hc}.js").href);
         if not (r / 'docs' / k).exists() or (r / 'docs' / k).read_bytes() != v:
             (r / 'docs' / k).write_bytes(v)
     (r / 'docs/index.html').write_text(html)
+    # どの src から組み立てたかの印。撮影の道具が、組み立ての失敗や忘れに気づけるように（tools/check.py の serve）
+    sys.path.insert(0, str(r / 'tools'))
+    from stamp import stamp
+    (r / 'check/now').mkdir(parents=True, exist_ok=True)
+    (r / 'check/now/build.stamp').write_text(stamp(r))
     print(f'built docs/index.html（{len(html.encode()) // 1024}KB）＋ c-{hc}.lz（{len(z) // 1024}KB）・d-{hd}.json（{len(data_json) // 1024}KB）・{relf}（{len(rel) // 1024}KB）  部品 {len(parts)} 個 / ブイ {len(B)} 個')
 
 
