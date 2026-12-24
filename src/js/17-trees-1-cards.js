@@ -48,7 +48,7 @@ function treeDepthMat(kind) {
   };
   return m;
 }
-// grove：山の森（木立）だけ。{ n 木立の本数, size 1本の大きさ, r 広がり, far どこまで描くか, keep 残す割合, grow 大きくする割合, chunk 区画の大きさ, noRefl 水に映さない }。
+// grove：山の森（木立）だけ。{ n 木立の本数, size 1本の大きさ, r 広がり, far どこまで描くか, keep 残す割合, grow 大きくする割合, chunk 区画の大きさ, noRefl 水に映さない, at 地面の高さの式（島など、陸でない所） }。
 // far から先は、木の一部だけを残し、その分ひとまわり大きくして森を保つ。まばらな所の木（aSp が小さい）は早めに消して、山肌の樹冠の絵に任せる
 function cardTreeMat(kind, near, far, grove) {
   const K = TREE_KIND[kind],
@@ -65,7 +65,7 @@ function cardTreeMat(kind, near, far, grove) {
     uTk: { value: grove ? new THREE.Vector4(near, far * 0.86, grove.far * 0.7, grove.far * 0.86) : new THREE.Vector4(near, far * 0.86, 0, 0) },
     uTg: { value: grove ? new THREE.Vector4(grove.keep, grove.grow, grove.size, grove.r / Math.sqrt(grove.n)) : new THREE.Vector4() }, // 残す割合・大きくする割合・1本の大きさ・広がり
   };
-  if (grove) own.uThin = { value: grove.thin || 0 }; // 遠くで薄くする割合（稜線の木立：空との境をけば立たせるだけで、黒い粒に見えないように）
+  if (grove) own.uThin = grove.thin || { value: 0 }; // 遠くで薄くする割合（稜線の木立：空との境をけば立たせるだけで、黒い粒に見えないように）
   m.customProgramCacheKey = () => "card|" + !!grove;
   m.onBeforeCompile = (sh) => {
     sh.uniforms.uT = reedU.uT;
@@ -179,7 +179,7 @@ function cardForest(kind, list, hgt, wid, near, far, shadow, tint, grove, rule =
       // 木立の中の木を斜面に沿って立てるための、地面の傾きと丸み（作品の単位）。尾根では、離れた木ほど低く
       const q = 6,
         d = q / S;
-      for (const [name, at] of [["aGr", landY], ["aGc", meshY]]) {
+      for (const [name, at] of [["aGr", grove.at || landY], ["aGc", grove.at || meshY]]) {
         const gr = new Float32Array(sel.length * 3);
         sel.forEach(([x, y], i) => {
           const h = at(x, y),

@@ -29,7 +29,8 @@ G.isl = (() => {
     let area = 0;
     for (let i = 0; i < poly.length - 1; i++) area += poly[i][0] * poly[i + 1][1] - poly[i + 1][0] * poly[i][1];
     // 島は岸から山の上まで木に覆われている（沖島・竹生島の写真のように、地肌がほとんど見えない）
-    const NT = Math.min(MOBILE ? 2500 : 8000, Math.max(400, Math.abs(area) / 2 / 110));
+    // 1か所に3本の木立で植える（1本ずつ並べると、丸い木がブロッコリーのように粒立って見える）
+    const NT = Math.min(MOBILE ? 1100 : 2600, Math.max(170, Math.abs(area) / 2 / 330));
     // 島の外接長方形の中から一様に選び、輪郭の内側だけ使う（輪郭の頂点の多い側に偏らないように）
     let bx0 = 1e9,
       by0 = 1e9,
@@ -77,27 +78,16 @@ G.isl = (() => {
   });
   scene.add(I);
   // 島の木は遠くからも見えるように、消える距離を岸の木の2倍に（島の山肌が裸に見えないように）
+  const NEAR = QUALITY.nearTrees[0] * 2,
+    FAR = QUALITY.nearTrees[1] * 2,
+    grove = { n: 3, size: 0.92, r: 6, far: FAR * 1.17, keep: 1, grow: 0, at: (x, y) => isleH(x, y) ?? 0 },
+    // 松は、まとまって生える（広葉樹と1本おきに混ぜると、明暗の市松に見える）
+    pineAt = ([x, y, , , r]) => Math.sin(x / 95 + 1.3) * Math.cos(y / 80) + 0.6 * Math.sin((x + y) / 52) + (r - 0.5) * 1.1 > 0.55;
   if (tr.length) {
-    cardForest(
-      "pine",
-      tr.filter((_, i) => i % 2),
-      12,
-      7.5,
-      QUALITY.nearTrees[0] * 2,
-      QUALITY.nearTrees[1] * 2,
-      false,
-    );
-    cardForest(
-      "broad",
-      tr.filter((_, i) => !(i % 2)),
-      11,
-      9,
-      QUALITY.nearTrees[0] * 2,
-      QUALITY.nearTrees[1] * 2,
-      false,
-    );
+    cardForest("pine", tr.filter(pineAt), 12, 7.5, NEAR, FAR, false, undefined, grove);
+    cardForest("broad", tr.filter((p) => !pineAt(p)), 11, 9.5, NEAR, FAR, false, undefined, grove);
   }
-  if (dead.length) cardForest("broad", dead, 10, 8, QUALITY.nearTrees[0] * 2, QUALITY.nearTrees[1] * 2, false, [2.5, 1.7, 4.2]);
+  if (dead.length) cardForest("broad", dead, 10, 8, NEAR, FAR, false, [2.5, 1.7, 4.2], grove);
   return I;
 })();
 
@@ -283,7 +273,6 @@ G.okishima = (() => {
     const bx = s.x1 * S + s.nx * 22 + tx * 20,
       bz = s.y1 * S + s.ny * 22 + ty * 20;
     add(new THREE.Mesh(new THREE.BoxGeometry(60, 2.2, 3), noRnd(() => solidSkin(new THREE.MeshLambertMaterial({ color: 0x9c988d }), { joint: 6, axis: [tx, ty] }))), bx, 0.1, bz, -Math.atan2(ty, tx)).userData.keep = true; // 肌の模様が向きを使うので、束ねない
-    skipRnd(4);
   }
   // 浜の赤い鳥居：村の東の外れ、石の浜に湖を向いて立つ。脇に細い木の桟橋と、ひと群れのヨシ
   {

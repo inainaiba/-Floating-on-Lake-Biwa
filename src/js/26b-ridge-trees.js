@@ -2,6 +2,8 @@
    遠い山は、木を描かずに山肌の絵だけで見せる。そのままだと、空との境がなめらかな1本の線になって、粘土の山のように見える。
    湖のまわりの山の尾根すじにだけ、木立を並べて、稜線をこまかくけば立たせる（木の描き方は山の森と同じ。17-trees-1-cards.js）。
    湖から見えて、しかも木の大きさがまだ見分けられる距離（約13km）まで。水には映さない */
+const RIDGE_THIN = { value: 0.45 }; // 遠くで薄くする割合。夜は山肌の闇に溶け込ませる（黒い粒に見えないように）
+onFrame(134, (f) => (RIDGE_THIN.value = 0.45 + 0.5 * (1 - f.day)));
 noRnd(() => {
   const R = rndFor("ridge-trees"),
     pts = { broad: [], cedar: [] },
@@ -52,10 +54,9 @@ noRnd(() => {
       far: 3300,
       keep: 1,
       grow: 0,
-      thin: 0.45,
+      thin: RIDGE_THIN,
       chunk: 12000,
       noRefl: true,
     });
   G.ridgeTrees = pts.broad.length + pts.cedar.length; // 確認用
 });
-skipRnd(2440); // 前の作り（川の水面を1つずつ板で持っていた 26b-rivers.js）が使っていた乱数の分

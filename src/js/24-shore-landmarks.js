@@ -424,7 +424,6 @@ G.biwako = railLine(RAIL.biwako, RAIL.biwakoTunnels, RAIL.biwakoStations, { lift
   // 桟橋：板を横に並べた床（長さに合わせて板の模様を繰り返す）と、両側の杭、先の灯り。
   // 夜も真っ黒の帯にならないよう、少しだけ自らの明るさを持たせる
   // 薄い板の床を、下の2本の桁が受ける
-  skipRnd(20);
   const pierG = noRnd(() => uniteGeo([new THREE.BoxGeometry(1, 0.13, 2.2).translate(0.5, 0.11, 0), new THREE.BoxGeometry(1, 0.24, 0.2).translate(0.5, -0.075, 0.78), new THREE.BoxGeometry(1, 0.24, 0.2).translate(0.5, -0.075, -0.78)])),
     J = new THREE.InstancedMesh(pierG, solidSkin(new THREE.MeshLambertMaterial({ color: 0xa2927a, emissive: 0x16130f }), { joint: 0.32, wood: true }), js.length);
   // 杭：両側に4mおき。水の中へ下ろす
@@ -531,4 +530,3 @@ noRnd(() => {
   cardForest("broad", at(true), 7.4, 6.5, QUALITY.nearTrees[0], QUALITY.nearTrees[1], false);
   cardForest("broad", at(false), 6, 8.5, QUALITY.nearTrees[0], QUALITY.nearTrees[1], false);
 });
-skipRnd(68);

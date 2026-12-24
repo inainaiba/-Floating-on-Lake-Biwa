@@ -287,7 +287,6 @@ if (LOOK.show.zeze) {
   const sakT = noRnd(() =>
     ownColorTrees(cardForest("broad", sak.map(([x, y]) => [x, y, landY(x, y) - 0.2, 0.62 + R() * 0.22, R()]), 10, 14, QUALITY.nearTrees[0], QUALITY.nearTrees[1], QUALITY.treeShadow), "sakura"),
   );
-  skipRnd(24);
   mergeStatic(grp);
   grp.traverse((o) => o.isMesh && ((o.castShadow = QUALITY.treeShadow), (o.receiveShadow = true)));
   scene.add(grp);

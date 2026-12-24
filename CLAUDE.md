@@ -25,7 +25,7 @@
 - コードとデータは `docs/` に分けて出力する（`c-<hash>.js`・`d-<hash>.json`・山ひだの絵 `r-<hash>.webp`）。ページ本体 `docs/index.html` は読み込み役だけ
 - 確認用の窓口は `?debug`（`G` が `window.__floating` に見える）、遅れたコマの記録は `?debug&perf`
 - 部品 `src/js/NN-*.js` は名前の順につながって1つのモジュールになる。部品をまたぐ値は `G`（00-head.js）に。`G.xxx` を2つの部品で書き換えるとビルドが止まる
-- 読み込みの間の乱数は決まった種から出る（00-head.js）。部品の順番や乱数を使う順番を変えると、配置が変わる。作り替えで乱数の数が変わるときは、新しい所を `noRnd(…)` で包み、減った分を `skipRnd(数)` で進めて、あとの配置を保つ
+- 読み込みの間の乱数は決まった種から出る。種は部品ごと（build.py が部品の始まりに `seedPart(名前)` を入れる → 00-head.js）なので、1つの部品を直しても、ほかの部品の配置は変わらない。同じ部品の中であとの配置を保ちたいときだけ、新しい所を `noRnd(…)` で包む（three.js は物を作るたびに名札に乱数を使う）。部品の名前を変えると、その部品の配置が変わる
 - 物の位置の計算は `updTree`（00-head.js）が、動いた物だけ行う。遠くて見えない物を描かない決まりは `50b-frame-far.js`
 - 描く細かさは `VIEW`（12-renderer.js）。解像度は `setRes`（33-resize.js）で変え、画面を作り直さない。点の大きさなど画素で決める値には `VIEW.h`・`VIEW.s` を使う（canvas の大きさではなく）
 - 開く前に用意する描き方（シェーダー）は、最初の景色に見えている物だけ。隠れている物は開いた後に `LATE` で用意する（53-frame.js）。岸までの距離 `distShore` と最寄りの地図記号 `luNearest` は、tools/test.mjs が全部を調べた答えと比べる
@@ -36,7 +36,7 @@
 - 建物の灯りは、水にも岸にも筋や縁を作らず、なめらかに薄れる光だけにする（14-water-2-blend.js の `lg_`）
 - 水面のきらめきは `spk`、浅瀬の光の網目は `netL`（14-water-1-look.js）。`floor` の升ごとに濃さを変えると、近くで四角く見えるので使わない（粒を丸く描くか、雑音 `nzN`・`nzF4` で）。シェーダーの中で `gl_` で始まる名前は使えない
 - 見た目の調整値・要素の入切は、まず `src/js/02-season.js` の `LOOK`・`PALETTE` で
-- 地形は `16-terrain-0-ground`（高さ）・`-1-colors`（山肌の色）・`-1b-relief`（山ひだと樹冠の絵）・`-2-mesh`（網目）・`-2b-fit`（地面との高さ合わせ。陸に物を置くときは `landY` の高さに置き、材質に `fitGround` を付ける）・`-3-isles`（島）・`-4-reeds`（ヨシ）
+- 地形は `16-terrain-0-ground`（高さ）・`-1-colors`（山肌の色）・`-1b-relief`（山ひだと樹冠の絵）・`-2-mesh`（網目）・`-2b-fit`（地面との高さ合わせ。陸に物を置くときは `landY`（20-ground.js）の高さに置き、材質に `fitGround` を付ける）・`-3-isles`（島）・`-4-reeds`（ヨシ）
 - 森の樹冠の絵 `tCrown` は、真上からと横（東西・南北）からの3方向で貼る（`tp_`。真上からだけだと、急な斜面で縦に引き伸びて布に見える）。沖島の集落の平地は `okiFlat` で山へなだらかにつなぐ（境目で切り替えると垂直の壁が立つ）。山が湖に迫る岸の森を足すときは 26-forests.js の shore-hill-forest の一覧の終わりに（途中に入れると、あとの場所の木の並びが変わる）
 - 置き場所の判定（`inLake`・`inRiver`・`distShore`・`luNearest`・`nearAt`）は、開くときに何十万回も呼ばれる。外接する四角（`polyBoxes`）で先に外し、値はひと続きの配列に並べてある
 - 道と田は `23b-land-picture.js` が真上から見た絵に描き、山肌の色と同じ所（`landPic`）で読む。立体の道や田の板は無い
@@ -45,12 +45,13 @@
 - かすみは `airUp`（13b-lite.js）が決める `uAirN`（近く）・`uAirF`（遠く）を、山・木・内陸の家で共通に使う。three.js の霧にも `fogAir` を足してある（晴れた昼だけ青い）。色は `LOOK.airNear`・`airFar`・`fogBlue`
 - 大津の街は `47-city.js`。窓の絵 `paint` は昼と夜（`LIT`）で同じ升の位置を使う。屋上の色と足もとの暗さはシェーダーで
 - 葉の板（木・ヨシ・草花・松の房・ヨシ垣）の縁は `13c-soft-edge.js` の `softEdge(材質)` でなめらかにする（`onBeforeCompile` を書いた後、`fitGround`・`leafCard` の外側に付ける。`leafCard` は中で付けている）。three.js 0.160 は透けない材質の濃さを最後に 1 へ書き換えるので、`alphaToCoverage` を指定するだけでは効かない
-- 木は `17-trees-0-bake`（立体の木を組み、8方向の姿絵を1枚に焼く。葉はひと続きの描画で焼く。葉の色の基準 `TREE_KIND`。種類は broad・pine・cedar・bamboo・willow）と `-1-cards`（こちらを向く板・影・`cardForest`。板の奥行きは幹の1点にそろえる：板どうしが切り合って線が出ない。種類や距離は uniform で渡し、描き方は1つを使い回す）と `-2-tufts`（名所の松の葉の房 `tuftPad`）。桜や柳など自分で色を決める木は `ownColorTrees`。稜線の木立は 26b-ridge-trees.js。季節の色は 49-frame-sky-light.js
+- 木は `17-trees-0-bake`（立体の木を組み、8方向の姿絵を1枚に焼く。葉はひと続きの描画で焼く。葉の色の基準 `TREE_KIND`。種類は broad・pine・cedar・bamboo・willow）と `-1-cards`（こちらを向く板・影・`cardForest`。板の奥行きは幹の1点にそろえる：板どうしが切り合って線が出ない。種類や距離は uniform で渡し、描き方は1つを使い回す）と `-2-tufts`（名所の松の葉の房 `tuftPad`）。桜や柳など自分で色を決める木は `ownColorTrees`。稜線の木立は 26b-ridge-trees.js（`thin` で遠くほど薄く。遠い木立のかすみは、山肌と同じ式 `hz_`：斜面の向きの光で。別の式にすると、朝夕に黒い粒に見える）。季節の色は 49-frame-sky-light.js
 - 山の森は「木立」（`cardForest` の grove。1つの置き場所に4〜7本。数・大きさ・見える距離は `QUALITY.grove`）。木の雲の影とかすみは山肌と同じ決まり（17-trees-1-cards.js）。森の裾の低い木は 26-forests.js の foot-thicket
+- ヨシの色は、板の絵 `reedTex`（16-terrain-4-reeds.js）と近くの株（43e-reed-near.js）の2か所を同じ割合で変える。群落の端の株は、細くするが低くしすぎない（低いと丸い茂みに見える）
 - ヨシは見下ろすとき（`vTp`）穂先を寝かせ、足もとの暗がり `reedBed` で群落をつなぐ。水への映り込みから外す小さな物は、置いた大きさ（`instScale`）で決める（52-frame-render.js）
 - 自分が乗る建物は `18-buildings-0-common`（材質・形の道具）・`-1-list-a`・`-2-list-b`（10種類の形）・`-3-build`（組み立て・色と灯り）。形を変えたら `tools/float.mjs`（tools/test.py から動く）が、浮いて安定するか（喫水・傾き・風）を確かめる。灯りの強さは `LOOK.lantern*`、まわりを照らす灯りは `uLP`・`uLPc`（13b-lite.js の `lamp()`）
 - 大きな船は `19a-ship-kit.js` の道具（`shipAtlas` 1枚の絵・`shipKit` 板や筒や船体）で組む。長さは m、+x が舳先、y=0 が水面。1隻は1つの形・1つの材質（ミシガンの外輪としぶきだけ別）。竹生島めぐりの観光船は `19d-ship-cruise.js`（`benten` は長浜の便）。うみのこの道 `UMI_LEGS` は竹生島めぐりの船の道を使い回す（`ROUTES` に足すと、琵琶湖大橋の橋脚と花噴水の位置が変わる）
-- 屋根の形の高さは `ROOF_H`・`roofSag`（20-villages-layout.js）。棟・妻壁もこれに合わせる。草や花の十字の板には `leafCard`（26-forests.js。裏から見ても黒くならない）を、`onBeforeCompile` を書いた後に付ける（`fitGround` も同じ）
+- 屋根の形の高さは `ROOF_H`・`roofSag`（20b-house-shapes.js）。棟・妻壁もこれに合わせる。草や花の十字の板には `leafCard`（26-forests.js。裏から見ても黒くならない）を、`onBeforeCompile` を書いた後に付ける（`fitGround` も同じ）
 - 空は 13-sky-dome.js：立体の雲は大きさ `FQ`・高さ `tall`・底の色 `amb`。朝夕の色の層は `SKY_FS_TWILIGHT`（水に映る空も同じ式を使うので、使う値は水の uniform にも要る）。画面全体の朝夕の色味（52a-post.js の `uWarm`）は薄く（強いと灰桃色に濁る）
 - 内陸の家は `data/inland.json`（60m の升に1ビット）と `21d-inland.js`。山腹の家は梢の形に下を抜いて、木立に半分隠す（`hill`）。窓口は `inlandAt`・`inlandX`・`inlandY`（20-villages-layout.js）。画質ごとの距離は `QUALITY.inland`
 - 夜の町明かり（22b-town-glow.js）のにじみと粒は、升目や「何軒に1つ」で置かない（遠くで列がそろい、等間隔の帯や格子に見える）。升ごとの一覧 `list` は、雲の明かりの方角と浜選びだけに使う。月の大きさは `LOOK.moonSize`

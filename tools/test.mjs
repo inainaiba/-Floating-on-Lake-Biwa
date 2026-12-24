@@ -1,6 +1,6 @@
 // 速いテスト（node）：計算だけの部分を、画面を描かずに確かめる。tools/test.py から呼ぶ
 //  ・点が多角形の中かの判定（05-lake.js の inPoly）：速い索引を使った答えが、全部の辺を調べた答えと同じか
-//  ・岸までの距離（07-depth.js の distShore）と、いちばん近い地図記号（20-villages-layout.js の luNearest）：全部を調べた答えと同じか
+//  ・岸までの距離（07-depth.js の distShore）と、いちばん近い地図記号（20-ground.js の luNearest）：全部を調べた答えと同じか
 import fs from "fs";
 const src = fs.readFileSync(new URL("../src/js/05-lake.js", import.meta.url), "utf8");
 const a = src.indexOf("const POLY_IDX"),
@@ -83,7 +83,7 @@ console.log(`多角形の判定：${n} 点とも同じ`);
 // いちばん近い地図記号
 {
   const LU = JSON.parse(fs.readFileSync(new URL("../data/landuse.json", import.meta.url))),
-    src20 = fs.readFileSync(new URL("../src/js/20-villages-layout.js", import.meta.url), "utf8"),
+    src20 = fs.readFileSync(new URL("../src/js/20-ground.js", import.meta.url), "utf8"),
     a20 = src20.indexOf("const luPts = []"),
     b20 = src20.indexOf("\n}\n", src20.indexOf("function luNearest")) + 3,
     [luNearest, pts] = new Function("LANDUSE", src20.slice(a20, b20) + "return [luNearest, luPts];")(LU);

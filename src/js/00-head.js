@@ -1,17 +1,20 @@
 import * as THREE from "three";
 
 // 読み込みの間（景物の配置・手描きの模様など）の乱数は、決まった種から出す。見る人みな同じ湖になり、確認の撮影も揺れない。
+// 種は部品ごと（build.py が部品の始まりに seedPart(部品の名前) を入れる）。1つの部品を直しても、ほかの部品の配置は変わらない。
 // 本当の乱数は TRUE_RANDOM（始まりの場所を選ぶときだけ）。組み立てが終わると Math.random を元に戻す（53-frame.js。舟の現れ方などは見る人ごと）
 const TRUE_RANDOM = Math.random;
-Math.random = (() => {
-  let a = 0x2f6b3a91;
-  return () => {
-    a = (a + 0x6d2b79f5) | 0;
-    let t = Math.imul(a ^ (a >>> 15), 1 | a);
-    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
-    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-  };
-})();
+let partRnd = 0x2f6b3a91;
+const seedPart = (name) => {
+  partRnd = 0x2f6b3a91;
+  for (let i = 0; i < name.length; i++) partRnd = Math.imul(partRnd ^ name.charCodeAt(i), 0x01000193);
+};
+Math.random = () => {
+  partRnd = (partRnd + 0x6d2b79f5) | 0;
+  let t = Math.imul(partRnd ^ (partRnd >>> 15), 1 | partRnd);
+  t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+  return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+};
 // 毎フレームの更新：景物の部品は onFrame(順番, 関数) で登録し、53-frame.js が順番の小さい順に呼ぶ。
 // 関数は f = { dt, t, c, day, W, wxNow }（経った秒・動きの時刻・時計・昼の明るさ・風・今の天気）を受け取る。
 // 部品を足し引きしても 53-frame.js を書き換えずに済む。順番は、ほかの部品の動きを使う部品を後にするためのもの
@@ -36,12 +39,8 @@ if (window.__floating) {
     return orig.call(this, a, b);
   };
 }
-// three.js は物を作るたびに名札（uuid）に Math.random を使う。読み込みの間の乱数（00-head.js）をずらして
-// 後の部品の配置（木など）が変わらないよう、後から足した物は noRnd の中で（本当の乱数で）作る
-// 前の作りが使っていた乱数の回数だけ空回しする（作りを変えても、あとの部品の配置が変わらない）
-const skipRnd = (n) => {
-  while (n-- > 0) Math.random();
-};
+// three.js は物を作るたびに名札（uuid）に Math.random を使う。同じ部品の中の、あとの配置（木など）が変わらないよう、
+// 後から足した物は noRnd の中で（本当の乱数で）作る
 const noRnd = (fn) => {
   const r = Math.random;
   Math.random = TRUE_RANDOM;

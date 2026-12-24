@@ -345,6 +345,8 @@ def build():
             js.append(f'globalThis.__mod = {p.stem!r};')
             if i == 1:
                 js.append('{const a=THREE.Object3D.prototype.add;THREE.Object3D.prototype.add=function(...o){for(const c of o)if(c&&c.userData&&!c.userData.__mod)c.userData.__mod=globalThis.__mod;return a.apply(this,o)}}')
+        if i:  # 乱数の種は部品ごと（00-head.js の seedPart）。1つの部品を直しても、ほかの部品の配置は変わらない
+            js.append(f'seedPart({p.stem!r});')
         js.append(glsl_comments(p.read_text()))
         if os.environ.get('PROFILE'):  # 計測用（PROFILE=1 python3 build.py）：部品ごとの終わりに印。tools/.profile.html へ書き、公開ファイルは変えない
             js.append(f'performance.mark({p.name!r});')

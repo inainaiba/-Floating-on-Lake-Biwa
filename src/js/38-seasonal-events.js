@@ -248,7 +248,6 @@ G.EV = (() => {
   const sakI = noRnd(() =>
     ownColorTrees(cardForest("broad", sak.map(([x, y], i) => [x, y, landY(x, y) - 0.2, 0.58 + ((i * 7) % 11) * 0.022, i * 0.61]), 10, 14, QUALITY.nearTrees[0] * 2, QUALITY.nearTrees[1] * 2.5, QUALITY.treeShadow), "sakura"),
   );
-  skipRnd(24 + 26 * sak.length);
   sakI.forEach((I) => I.material.color.setRGB(...SAKURA));
   const up0 = update;
   function update2(dt, c, day, t, W) {

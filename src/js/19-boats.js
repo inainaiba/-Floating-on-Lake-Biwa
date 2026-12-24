@@ -454,7 +454,6 @@ const WAKE_N = 3000,
     }),
     WAKE_N,
   );
-skipRnd(360); // 前の泡の絵が使っていた乱数の分（あとの配置を変えないため）
 wake.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
 G.wake = wake;
 const wakeP = [];

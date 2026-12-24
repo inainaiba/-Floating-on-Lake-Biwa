@@ -134,7 +134,6 @@ G.life = (() => {
         }
       }
     });
-    skipRnd(62);
     const geo = new THREE.PlaneGeometry(2.4, 3.2).translate(0, 1.6, 0),
       g2 = geo.clone().rotateY(Math.PI / 2),
       gm = new THREE.BufferGeometry();
@@ -228,7 +227,6 @@ G.life = (() => {
     const own = G.forest.slice(k0).filter((I) => I.userData.kind === "willow");
     return own;
   });
-  skipRnd(24);
   // 湖岸の松並木：近江舞子・北小松・萩の浜・宮ヶ浜の白砂青松
   if (LOOK.show.pines) {
     const SITES = [

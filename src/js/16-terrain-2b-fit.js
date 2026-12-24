@@ -8,7 +8,7 @@
                                 aGdy は、読み込みの終わりに fitAll()（53-frame.js）がまとめて入れるので、置く側は何もしなくてよい
      fitShader(材質)          … 自前のシェーダー（ShaderMaterial）の物に。頂点の計算に ${FIT_GLSL} を入れ、高さに fitY(世界の xz) を足しておく
      geo.setAttribute("aGdy") … 自分で入れておけば、その値を使う（家の窓の灯りのように、家と同じ量だけ動かしたいとき）
-   低画質では細かい地形を描かないので、landY がはじめから粗い網目の高さを返す（20-villages-layout.js の groundM）。差は0になる */
+   低画質では細かい地形を描かないので、landY がはじめから粗い網目の高さを返す（20-ground.js の groundM）。差は0になる */
 const FIT_MATS = new Set();
 const FIT_GLSL = `uniform vec4 uNear;attribute float aGdy;
 float fitY(vec2 p){return aGdy*(1.-uNear.w*step(max(abs(p.x-uNear.x),abs(p.y-uNear.y)),uNear.z));}
