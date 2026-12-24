@@ -29,6 +29,8 @@ function leafCard(m) {
 // 山すその森（スギ・ヒノキの植林と広葉樹）
 {
   const R = rnd(4242),
+    // 内湖の中か、輪郭の点から250m以内か（四角で先に外す）
+    nearInner = (x, y) => innerPolys.some((p, i) => x > INNER_BOX[i * 4] - 250 && y > INNER_BOX[i * 4 + 1] - 250 && x < INNER_BOX[i * 4 + 2] + 250 && y < INNER_BOX[i * 4 + 3] + 250 && (inPoly(x, y, p) || p.some((v) => Math.hypot(v[0] - x, v[1] - y) < 250))),
     pts = [];
   for (let n = 0; n < (MOBILE ? 80000 : 200000) && pts.length < (MOBILE ? 16000 : 40000); n++) {
     const sg = Math.floor(R() * (outer.length - 1)),
@@ -46,16 +48,7 @@ function leafCard(m) {
     if (h > 1100) continue;
     if (distShore(x, y, 260) < 250) continue; // 上限を付けて、遠い所で全部の岸線を調べないように（読み込みを速く）
     if (h < 40 && R() < 0.75) continue;
-    if (
-      innerPolys.some((p) => {
-        const q = p[0];
-        return (
-          Math.hypot(q[0] - x, q[1] - y) < 2500 &&
-          (inPoly(x, y, p) || p.some((v) => Math.hypot(v[0] - x, v[1] - y) < 250))
-        );
-      })
-    )
-      continue;
+    if (h < 60 && nearInner(x, y)) continue; // 内湖のまわりは低い（どの内湖も湖面とほぼ同じ高さ）
     if (houseNear(x, y, 90, true)) continue;
     // 地図記号：近く（250m以内）が田や畑なら木を立てない。木の種類は、いちばん近い森の記号（1.5km以内）で決める
     let kind = null;
@@ -92,14 +85,15 @@ function leafCard(m) {
       got++;
     }
   }
-  // 山が湖に迫るほかの岸（白鬚の山・長命寺と奥島山・山本山）：上の森だけでは木がまばらで、裸の斜面に木が点々と立って見える。
+  // 山が湖に迫るほかの岸（白鬚の山・長命寺と奥島山・山本山・近江舞子の裏の比良の山すそ）：上の森だけでは木がまばらで、裸の斜面に木が点々と立って見える。
   // 山の高さと木の種類の決め方は奥琵琶湖と同じ。乱数は別の種から
   {
     const R3 = rndFor("shore-hill-forest");
-    for (const [lo0, la0, lo1, la1, cap] of [
+    for (const [lo0, la0, lo1, la1, cap, off = 1500, near = 70] of [
       [135.985, 35.31, 136.035, 35.245, 3200],
       [136.04, 35.2, 136.125, 35.145, 4200],
       [136.18, 35.475, 136.215, 35.435, 900],
+      [135.9, 35.285, 135.985, 35.165, 7000, 2700, 36], // 山腹に別荘が点々とある：家のすぐそばまで木立
     ]) {
       const [x0, y0] = ll(lo0, la0),
         [x1, y1] = ll(lo1, la1),
@@ -109,7 +103,7 @@ function leafCard(m) {
           y = y0 + (y1 - y0) * R3(),
           h = terrainAt(x, y);
         if (h < 14 || h > 500 || inLake(x, y) || inRiver(x, y) || inInner(x, y)) continue;
-        if (distShore(x, y, 1500) >= 1500 || houseNear(x, y, 70, true)) continue;
+        if (distShore(x, y, off) >= off || houseNear(x, y, h > 50 ? near : 70, true)) continue;
         let kind = R3() < 0.35 ? "cedar" : "broad";
         if (luPts.length) {
           if (h < 60 && luNearest(x, y, 200, [0, 1])) continue;

@@ -13,6 +13,12 @@ const okiZone = (x, y) => {
   const [a, b, c, d] = OKI_BOX;
   return x > a - 300 && x < a + (c - a) * 0.58 && y > (b + d) / 2 - (d - b) * 0.05 && y < d + 300;
 };
+// 集落の平地にならす強さ：集落の中は 1、外へ240mかけて 0（境目で切り替えると、山腹に垂直の壁が立つ）
+const okiFlat = (x, y) => {
+  const [a, b, c, d] = OKI_BOX,
+    t = Math.min(1, Math.hypot(Math.max(0, x - (a + (c - a) * 0.58)), Math.max(0, (b + d) / 2 - (d - b) * 0.05 - y)) / 240);
+  return 1 - t * t * (3 - 2 * t);
+};
 // 島の標高の格子（tools/isles.py → data/isles.json）：20m間隔、湖面からの高さ。小さすぎて標高データに出ない島（多景島）は作り話の丘のまま
 const ISLE_DEM = DATA.isles;
 function isleGrid(I, x, y) {
@@ -30,9 +36,13 @@ function isleShape(I, x, y, dd) {
   let h = I.g ? 0.6 + isleGrid(I, x, y) * S * VEX * Math.min(1, 0.25 + dd / 40) : 0.6 + I.top * S * VEX * Math.pow(dd / I.md, 0.6);
   const [a, b, c, d] = I.box;
   if (Math.hypot((a + c) / 2 - OKI[0], (b + d) / 2 - OKI[1]) < 2500) OKI_BOX = I.box;
-  if (OKI_BOX === I.box && okiZone(x, y)) {
-    const flat = 1.3 + Math.max(0, dd - 30) * 0.004;
-    h = Math.min(h, flat + Math.max(0, h - flat) * Math.min(1, Math.max(0, (dd - 110) / 120)) ** 1.5);
+  if (OKI_BOX === I.box) {
+    const w = okiFlat(x, y);
+    if (w > 0) {
+      const flat = 1.3 + Math.max(0, dd - 30) * 0.004,
+        low = Math.min(h, flat + Math.max(0, h - flat) * Math.min(1, Math.max(0, (dd - 110) / 120)) ** 1.5);
+      h += (low - h) * w;
+    }
   }
   return h;
 }

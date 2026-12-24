@@ -79,7 +79,13 @@ float wood=smoothstep(1.2,3.,vH)*(1.-smoothstep(.75,.95,slope));
 wood*=1.-flt;
 float nrW=smoothstep(700.,120.,length(cameraPosition.xz-vXZ)); // 近い山ほど1：近くに立つ木の色に、山肌の明るさをそろえる
 // 樹冠の絵（CROWN：xy ふくらみの向き・z 高さ・w 木ごとの番号）を大きさを変えて2枚重ねる。遠くでは絵が自然にならされて、ちらつかない
+// 真上から貼るだけだと、急な斜面で縦に引き伸びて「緑の布」に見える。斜面の急な所ほど、横（東西・南北）から貼った絵に替える
 vec4 k1=texture2D(tCrown,vXZ*.0125),k2=uRf>.5?vec4(.5):texture2D(tCrown,mat2(.8,.6,-.6,.8)*vXZ*.0039+.31);
+vec3 kn_=vec3((k1.xy*2.-1.)*.9+(k2.xy*2.-1.)*.6,0.).xzy; // ふくらみの向き（世界の向きで）
+if(uRf<.5){vec3 tp_=wn*wn;tp_*=tp_;tp_/=tp_.x+tp_.y+tp_.z;float hs_=vH+vXZ.x*.23+vXZ.y*.17;
+vec4 a1=texture2D(tCrown,vec2(vXZ.y,hs_)*.0125+.37),b1=texture2D(tCrown,vec2(vXZ.x,hs_)*.0125+.71),a2=texture2D(tCrown,vec2(vXZ.y,hs_)*.0039+.13),b2=texture2D(tCrown,vec2(vXZ.x,hs_)*.0039+.57);
+vec2 an_=(a1.xy*2.-1.)*.9+(a2.xy*2.-1.)*.6,bn_=(b1.xy*2.-1.)*.9+(b2.xy*2.-1.)*.6;
+k1=k1*tp_.y+a1*tp_.x+b1*tp_.z;k2=k2*tp_.y+a2*tp_.x+b2*tp_.z;kn_=kn_*tp_.y+vec3(0.,an_.y,an_.x)*tp_.x+vec3(bn_.x,bn_.y,0.)*tp_.z;}
 float cg_=1.+1.6*smoothstep(.25,1.1,fwT)*(1.-smoothstep(3.,7.,fwT));k1=clamp((k1-vec4(.5,.5,.52,.5))*cg_+vec4(.5,.5,.52,.5),0.,1.);
 {// 林の種類：杉・ヒノキの植林は中腹から下にまとまって、尾根は広葉樹
 float sp=nzN(vXZ*.011)*.55+nzN(vXZ*.045+4.)*.45,ced=smoothstep(.53,.57,nzN(vXZ*.016+9.)*.6+nzN(vXZ*.055)*.25+nzN(vXZ*.21+3.)*.15-ridg*.2+.05+(k1.w-.5)*.03)*smoothstep(4.,20.,vH);
@@ -95,8 +101,7 @@ if(uAut>0.){float hq=clamp(vH/${(650 * S * VEX).toFixed(2)},0.,1.),au=smoothstep
 wc=mix(wc,mix(vec3(.17,.14,.112),vec3(.24,.198,.15),clamp(sp*.6+k1.w*.4,0.,1.)),min(1.,uWin*1.7)*(1.-ced*.93)*.82);
 wc*=(.42+.8*k1.z)*(.74+.52*k2.z)*1.18; // 樹冠の間は暗く
 diffuseColor.rgb=mix(diffuseColor.rgb,wc,wood*.96);
-vec2 bn=(k1.xy*2.-1.)*.9+(k2.xy*2.-1.)*.6;
-TN=normalize(vec3(wn.x+bn.x*wood,wn.y,wn.z+bn.y*wood));}
+TN=normalize(wn+kn_*wood);}
 // 山ひだの細部の陰影：森の色で塗り替えたあとに、沢の底を暗く、その間の尾根をわずかに明るく（上の rocc）
 diffuseColor.rgb*=1.-.5*rocc+.14*ridg;
 // 尾根は明るく乾いた色、谷は暗く湿った色（山ひだ）

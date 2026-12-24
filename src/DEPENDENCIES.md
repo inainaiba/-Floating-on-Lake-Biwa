@@ -40,17 +40,17 @@
   - 01-settings.js：`Q`
 
 ## 05-lake.js
-- 作る：`POLY_IDX`、`inPoly`、`islands`、`outer`、`polyIndex`
+- 作る：`POLY_IDX`、`inBox`、`inPoly`、`islands`、`outer`、`polyBoxes`、`polyIndex`
 - 使う：
   - 01-settings.js：`LAKE`
 
 ## 06-inner-lakes.js
-- 作る：`INNER`、`LAKE_MASK`、`RECLAIMED`、`RIVERS`、`RIV_CELL`、`blob`、`bridgeY`、`channel`、`inInner`、`inLake`、`inMain`、`inMainPoly`、`inRiver`、`innerChan`、`innerPolys`、`maxX`、`maxY`、`minX`、`minY`、`rivIdx`
+- 作る：`INNER`、`INNER_ALL`、`INNER_BOX`、`LAKE_MASK`、`RECLAIMED`、`RIVERS`、`RIV_BOX`、`RIV_CELL`、`blob`、`bridgeY`、`channel`、`inInner`、`inLake`、`inMain`、`inMainPoly`、`inRiver`、`innerChan`、`innerPolys`、`maxX`、`maxY`、`minX`、`minY`、`rivIdx`、`rivKey`
 - 使う：
   - 00a-data.js：`DATA`
   - 01-settings.js：`LAKE`
   - 03-coords.js：`ll`
-  - 05-lake.js：`inPoly`、`islands`、`outer`
+  - 05-lake.js：`inBox`、`inPoly`、`islands`、`outer`、`polyBoxes`
   - 10-start.js（後ろの部品・関数なので可）：`rnd`、`rndFor`
 
 ## 07-depth.js
@@ -152,7 +152,7 @@
   - 12-renderer.js：`scene`
 
 ## 16-terrain-0-ground.js
-- 作る：`DEM`、`DEM_D`、`NEAR`、`PEAKS`、`PK`、`TH`、`TM`、`TW`、`VEX`、`landH`、`nearAt`、`nearBlk`、`nearRes`、`tdx`、`tdy`、`terrB`、`terrColor`、`terrGeo`、`terrGrid`、`terrH`、`terrHD`、`terrShape`、`terrShapeB`、`tx0`、`ty0`、`vnoise`
+- 作る：`DEM`、`DEM_D`、`NEAR`、`PEAKS`、`PK`、`TH`、`TM`、`TW`、`VEX`、`landH`、`nearAt`、`nearBlk`、`nearCell`、`nearRes`、`tdx`、`tdy`、`terrB`、`terrColor`、`terrGeo`、`terrGrid`、`terrH`、`terrHD`、`terrShape`、`terrShapeB`、`tx0`、`ty0`、`vnoise`
 - 使う：
   - 00a-data.js：`DATA`
   - 01-settings.js：`S`
@@ -199,7 +199,7 @@
   - 20-villages-layout.js（後ろの部品・関数なので可）：`landY`
 
 ## 16-terrain-3-isles.js
-- 作る：`ISLES`、`ISLE_DEM`、`ISLE_H`、`OKI`、`OKI_BOX`、`isleGrid`、`isleH`、`isleShape`、`okiZone`
+- 作る：`ISLES`、`ISLE_DEM`、`ISLE_H`、`OKI`、`OKI_BOX`、`isleGrid`、`isleH`、`isleShape`、`okiFlat`、`okiZone`
 - 使う：
   - 00a-data.js：`DATA`
   - 01-settings.js：`S`
@@ -338,7 +338,7 @@
   - 19a-ship-kit.js：`shipAtlas`、`shipBuoy`、`shipFlagJ`、`shipFlat`、`shipKit`、`shipRects`、`shipShade`
 
 ## 20-villages-layout.js
-- 作る：`INLAND`、`INL_B`、`LANDUSE`、`LU_CELL`、`LU_L`、`LU_S`、`ROOF_COLS`、`ROOF_H`、`TOWNS`、`VILLAGES`、`addHouse`、`bHash`、`breaks`、`cvTex`、`groundH`、`groundM`、`houseGrid`、`houseM`、`houseNear`、`houseOk`、`houses`、`inlandAt`、`inlandR`、`isLand`、`landY`、`luH`、`luNearest`、`luPts`、`luU0`、`luV0`、`luW`、`paddies`、`roads`、`roofG`、`roofGab`、`roofGeom`、`roofHip`、`roofM`、`roofSag`、`roofShape`、`roofSnowU`、`roofTex`、`streets`、`terrainAt`、`townRest`、`wallG`、`wallM`、`wallTex`
+- 作る：`INLAND`、`INL_B`、`LANDUSE`、`LU_CELL`、`LU_L`、`LU_P`、`LU_S`、`ROOF_COLS`、`ROOF_H`、`TOWNS`、`VILLAGES`、`addHouse`、`bHash`、`breaks`、`cvTex`、`groundH`、`groundM`、`houseGrid`、`houseM`、`houseNear`、`houseOk`、`houses`、`inlandAt`、`inlandR`、`isLand`、`landY`、`luH`、`luNearest`、`luPts`、`luU0`、`luV0`、`luW`、`paddies`、`roads`、`roofG`、`roofGab`、`roofGeom`、`roofHip`、`roofM`、`roofSag`、`roofShape`、`roofSnowU`、`roofTex`、`streets`、`terrainAt`、`townRest`、`wallG`、`wallM`、`wallTex`
 - 使う：
   - 00-head.js：`G`、`placeLog`、`skipRnd`
   - 00a-data.js：`DATA`
@@ -541,7 +541,7 @@
   - 01-settings.js：`RAIL`
   - 03-coords.js：`ll`
   - 05-lake.js：`inPoly`、`outer`
-  - 06-inner-lakes.js：`inInner`、`inLake`、`inRiver`、`innerPolys`
+  - 06-inner-lakes.js：`INNER_BOX`、`inInner`、`inLake`、`inRiver`、`innerPolys`
   - 07-depth.js：`distShore`
   - 10-start.js：`rnd`、`rndFor`
   - 12-renderer.js：`MOBILE`、`QUALITY`

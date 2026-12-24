@@ -79,7 +79,8 @@ let luU0 = 0,
   luW = 0,
   luH = 0,
   LU_S = null,
-  LU_L = null;
+  LU_L = null,
+  LU_P = null; // 並び順のとおりに、記号の [種類, x, y] をひと続きに
 if (LANDUSE && LANDUSE.n) {
   const B = Uint8Array.from(atob(LANDUSE.d), (ch) => ch.charCodeAt(0)),
     dv = new DataView(B.buffer);
@@ -102,6 +103,8 @@ if (LANDUSE && LANDUSE.n) {
   const at = LU_S.slice();
   LU_L = new Int32Array(luPts.length);
   luPts.forEach((p, i) => (LU_L[at[cell(p)]++] = i));
+  LU_P = new Float64Array(luPts.length * 3);
+  LU_L.forEach((i, k) => LU_P.set(luPts[i], k * 3));
 }
 // (x, y) からいちばん近い記号（kinds の種類だけ）。r より遠ければ null。近い升から輪のように広げて、それより近いものがなくなったら終える
 function luNearest(x, y, r, kinds) {
@@ -125,9 +128,12 @@ function luNearest(x, y, r, kinds) {
         if (u < 0) continue;
         const c = v * luW + u;
         for (let i = LU_S[c]; i < LU_S[c + 1]; i++) {
+          if (!((mask >> LU_P[i * 3]) & 1)) continue;
+          const dx = LU_P[i * 3 + 1] - x,
+            dy = LU_P[i * 3 + 2] - y,
+            d = dx * dx + dy * dy;
+          if (d > bd) continue;
           const p = luPts[LU_L[i]];
-          if (!((mask >> p[0]) & 1)) continue;
-          const d = (p[1] - x) ** 2 + (p[2] - y) ** 2;
           // 同じ距離なら、種類・x・y の小さいほう（記号の並び順によらず同じものを選ぶ）
           if (d < bd || (d === bd && best && (p[0] - best[0] || p[1] - best[1] || p[2] - best[2]) < 0)) (bd = d), (best = p);
         }
