@@ -56,10 +56,10 @@ function reedTex(kind) {
   const g = c.getContext("2d"),
     R = rnd(kind.length * 31 + 7),
     P = {
-      summer: { stem: [108, 130, 78], leaf: [122, 150, 84], h: 1 },
+      summer: { stem: [96, 112, 76], leaf: [107, 126, 83], h: 1 },
       spring: { stem: [134, 160, 92], leaf: [146, 174, 98], h: 0.55 },
-      autumn: { stem: [176, 158, 108], leaf: [166, 157, 100], plume: [172, 148, 126], h: 1 },
-      winter: { stem: [194, 172, 128], leaf: [200, 180, 136], few: 1, plume: [212, 199, 170], h: 1 }, // 枯れたヨシは、金色でなく、白っぽいわら色
+      autumn: { stem: [164, 142, 96], leaf: [152, 140, 86], plume: [156, 130, 108], h: 1 },
+      winter: { stem: [182, 160, 119], leaf: [186, 166, 125], few: 1, plume: [198, 180, 146], h: 1 }, // 枯れたヨシは、金色でなく、白っぽいわら色
       cut: { stem: [156, 138, 102], h: 0.2 },
       burnt: { stem: [106, 90, 72], h: 0.14 },
     }[kind],
@@ -72,7 +72,7 @@ function reedTex(kind) {
       const z = i / NS,
         u = (R() + R() + R()) / 1.5 - 1,
         x = Q * (f + 0.5) + u * 84,
-        top = H - (205 + 285 * Math.sqrt(R())) * P.h * (1 - 0.34 * u * u),
+        top = H - (230 + 260 * Math.sqrt(R())) * P.h * (1 - 0.2 * u * u),
         bend = (u * 26 + (R() - 0.4) * 58) * P.h, // 先ほど、思い思いにしなる
         k = (0.76 + 0.28 * z) * (0.86 + R() * 0.28),
         at = (y) => x + bend * ((H - y) / (H - top)) ** 1.8;
@@ -244,7 +244,7 @@ vec2 mu_=dFdx(vMapUv)*vec2(1024.,512.),mv_=dFdy(vMapUv)*vec2(1024.,512.);float m
 // 絵がならされると、透明な所の黒が縁に混じって、株のまわりが黒くふちどられる。その分を割り戻す。茎がやせて消えないよう、濃さも補う
 diffuseColor.rgb/=max(diffuseColor.a,.12);diffuseColor.a*=1.+.22*ml_;
 diffuseColor.rgb*=1.+fs_*.45; // 震える茎に光がちらつく
-{vec3 lv_=normalize(vec3(cameraPosition.x-vRW.x,0.,cameraPosition.z-vRW.y));diffuseColor.rgb*=lite(normalize(lv_*.6+vec3(0.,.25+.75*vRH,0.)),.45)*1.26+lamp(vec3(vRW.x,vRY,vRW.y))*(.35+.65*vRH);} // 立った茎は横からの光も受け、穂先ほど空の光を受ける
+{vec3 lv_=normalize(vec3(cameraPosition.x-vRW.x,0.,cameraPosition.z-vRW.y));diffuseColor.rgb*=lite(normalize(lv_*.6+vec3(0.,.25+.75*vRH,0.)),.45)*(1.18-.2*uGold)+lamp(vec3(vRW.x,vRY,vRW.y))*(.35+.65*vRH);} // 立った茎は横からの光も受け、穂先ほど空の光を受ける
 float pn=rn_(vRW*.03)*.65+rn_(vRW*.11)*.35,bm=0.,emb=0.;
 if(uBurnOn>0.)for(int i=0;i<8;i++){vec4 b=uBurn[i];if(b.z<=0.)continue;float d=length(vRW-b.xy)+(pn-.5)*7.;bm=max(bm,smoothstep(b.z+1.5,b.z-1.5,d));emb=max(emb,exp(-pow((d-b.z)/2.2,2.))*b.w);}
 float keep=uBurnOn>0.?1.-bm:(uCutT>0.?smoothstep(uCutT-.04,uCutT+.04,pn):1.);
@@ -255,8 +255,8 @@ if(!alt||keep>.5){float rs_=rh_(vec2(floor(vMapUv.x*220.),floor(dot(vRW,vec2(.7,
  // 穂が光をとらえる：朝日・夕日を背にしたヨシ原の上の方（穂）が、金色に透けて光る。風の帯の所は少し明るい
  vec3 vd=normalize(vec3(vRW.x,vRY,vRW.y)-cameraPosition);vec3 sd_=normalize(uSunD);
  float bl=pow(max(dot(vd,sd_),0.),4.)*smoothstep(.5,.02,sd_.y)*smoothstep(-.06,.04,sd_.y),top=smoothstep(.5,.95,vRH);
- diffuseColor.rgb+=vec3(1.,.72,.36)*bl*top*uGold*.85+vec3(1.,.92,.75)*top*uGold*.07*smoothstep(0.,.3,sd_.y);
- diffuseColor.rgb*=(1.+vGust*.18*top)*(.7+.56*pn)*mix(mix(vec3(.6,.64,.66),vec3(.86,.86,.83),vTp*.8),vec3(1.05,1.03,.98),smoothstep(.02,.75,vRH)); // 群落の中の、株の古さや密さによる淡い濃淡
+ diffuseColor.rgb+=vec3(1.,.72,.36)*bl*top*uGold*.85+vec3(1.,.9,.7)*top*uGold*.04*smoothstep(0.,.3,sd_.y);
+ diffuseColor.rgb*=(1.+vGust*.18*top)*(.7+.56*pn)*mix(vec3(1.09,.98,.84),vec3(.93,1.02,1.03),smoothstep(.3,.7,rn_(vRW*.021+7.)+(rh_(floor(vRW*.6))-.5)*.35))*mix(mix(vec3(.66,.69,.7),vec3(.86,.86,.83),vTp*.8),vec3(1.05,1.03,.98),smoothstep(.02,.75,vRH)); // 群落の中の、株の古さや密さによる淡い濃淡と、黄みがかった所・青みの残る所
  // 茎ごとの明るさの違い：上から見ても、ひと塊の布ではなく、細い茎と穂の集まりに見えるように
  float st_=rh_(vec2(floor(vMapUv.x*150.),floor(dot(vRW,vec2(.53,-.37)))));diffuseColor.rgb*=1.+(st_-.5)*(.22+.5*vTp);diffuseColor.rgb*=mix(vec3(1.),(.5+.36*smoothstep(.1,.85,vRH))*mix(vec3(1.),vec3(.96,.9,.86),uGold),vTp);
  if(uRS>0.){float sg_=dot(diffuseColor.rgb,vec3(.34,.5,.16));diffuseColor.rgb=mix(diffuseColor.rgb,sg_*vec3(1.08,.96,.8),uRS*.5);
@@ -285,7 +285,8 @@ const reeds = new THREE.InstancedMesh(reedGeo, reedMat(true), reedPts.length * Q
 {
   const m = new THREE.Matrix4(),
     R = rnd(9);
-  // ヨシ原の縁：まわりの株が少ない所（群落の端・沖側）ほど低く細くして、四角い塊の縁を崩す
+  // ヨシ原の縁：まわりの株が少ない所（群落の端・沖側）ほど、まとまりを細く、少しだけ低くして、四角い塊の縁を崩す
+  //（低くしすぎると、丸い茂みが水に浮いているように見える）
   const cell = (x, y) => Math.floor(x / 60) + "," + Math.floor(y / 60),
     cnt = new Map();
   for (const [x, y] of reedPts) cnt.set(cell(x, y), (cnt.get(cell(x, y)) || 0) + 1);
@@ -301,8 +302,8 @@ const reeds = new THREE.InstancedMesh(reedGeo, reedMat(true), reedPts.length * Q
   reedPts.forEach(([x, y], j) => {
     const e = Math.min(1, Math.max(0, (ns[j] / med - 0.2) / 0.7));
     for (let k = 0; k < QUALITY.reedPer; k++) {
-      const s = (0.88 + R() * 0.3) * (0.85 + 0.3 * vnoise(x / 700, y / 700)) * (0.7 + 0.3 * e); // 背丈をそろえて、群落の帯に
-      m.makeRotationY(R() * 3.14).premultiply(new THREE.Matrix4().makeScale(s, s * (0.92 + R() * 0.16) * (0.55 + 0.45 * e), s));
+      const s = (0.88 + R() * 0.3) * (0.85 + 0.3 * vnoise(x / 700, y / 700)) * (0.56 + 0.44 * e); // 背丈をそろえて、群落の帯に
+      m.makeRotationY(R() * 3.14).premultiply(new THREE.Matrix4().makeScale(s, (s * (0.92 + R() * 0.16) * (0.74 + 0.26 * e)) / (0.56 + 0.44 * e), s));
       m.setPosition(x * S + (R() - 0.5) * 16, 0, y * S + (R() - 0.5) * 16);
       const q = m.elements,
         ck = Math.floor(q[12] / 32) * 65536 + Math.floor(q[14] / 32);

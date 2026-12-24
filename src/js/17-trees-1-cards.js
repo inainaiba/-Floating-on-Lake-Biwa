@@ -65,6 +65,7 @@ function cardTreeMat(kind, near, far, grove) {
     uTk: { value: grove ? new THREE.Vector4(near, far * 0.86, grove.far * 0.7, grove.far * 0.86) : new THREE.Vector4(near, far * 0.86, 0, 0) },
     uTg: { value: grove ? new THREE.Vector4(grove.keep, grove.grow, grove.size, grove.r / Math.sqrt(grove.n)) : new THREE.Vector4() }, // 残す割合・大きくする割合・1本の大きさ・広がり
   };
+  if (grove) own.uThin = { value: grove.thin || 0 }; // 遠くで薄くする割合（稜線の木立：空との境をけば立たせるだけで、黒い粒に見えないように）
   m.customProgramCacheKey = () => "card|" + !!grove;
   m.onBeforeCompile = (sh) => {
     sh.uniforms.uT = reedU.uT;
@@ -79,7 +80,7 @@ function cardTreeMat(kind, near, far, grove) {
       .replace(
         "#include <common>",
         "#include <common>\nuniform float uT,uMist;uniform vec2 uW,uCS;varying float vHz;varying vec3 vLm;" +
-          (grove ? "varying float vGs;varying vec3 vGn;" : "") +
+          (grove ? "varying float vGs;varying vec3 vGn;varying vec2 vFr;" : "") +
           LITE_GLSL +
           TREE_VARY +
           "uniform float uRow;uniform vec4 uTk,uTg;" +
@@ -104,10 +105,10 @@ vec3 transformed=inverse(im_)*of_;
 float cs_=smoothstep(.35,.8,.5+.5*sin((tw.x+uCS.x*2.6)*.0045+sin(tw.z*.0031)*2.)*sin((tw.z+uCS.x*1.3)*.0038+sin(tw.x*.0027)*1.7));
 vColor*=(1.-cs_*${glf(LOOK.cloudShadowLand)}*uCS.y)*(1.+(1.-cs_)*${glf(LOOK.sunlitBoost)}*uCS.y);
 vLm=lamp(tw.xyz+vec3(0.,of_.y,0.))*.5;
-${grove ? "vGs=.85*smoothstep(60.,200.,td);vColor*=1.-.2*smoothstep(200.,800.,td);vGn=normalize(vec3(-gs_.x,1.,-gs_.y))*1.6*smoothstep(150.,900.,td);" : ""}vHz=(1.-exp(-td/${glf(LOOK.hazeDist)}))*(.55+.45*smoothstep(5.,160.,tw.y))*${glf(LOOK.hazeAmount)};vHz=1.-(1.-vHz)*(1.-(1.-smoothstep(8.,90.,tw.y))*smoothstep(40.,350.,td)*(.06+.16*uMist));`,
+${grove ? `vGs=.85*smoothstep(60.,200.,td);vFr=vec2(smoothstep(200.,900.,td),smoothstep(${glf(LOOK.farDarkFrom)},${glf(LOOK.farDarkTo)},td));vColor*=1.-.2*smoothstep(200.,800.,td);vGn=normalize(vec3(-gs_.x,1.,-gs_.y))*1.6*smoothstep(150.,900.,td);` : ""}vHz=(1.-exp(-td/${glf(LOOK.hazeDist)}))*(.55+.45*smoothstep(5.,160.,tw.y))*${glf(LOOK.hazeAmount)};vHz=1.-(1.-vHz)*(1.-(1.-smoothstep(8.,90.,tw.y))*smoothstep(40.,350.,td)*(.06+.16*uMist));`,
       );
     sh.fragmentShader = sh.fragmentShader
-      .replace("#include <common>", "#include <common>\n" + SOFT_EDGE_GLSL + "uniform sampler2D tTree;uniform float uSn,uAu;uniform vec3 uHaze,uWood,uBase;varying float vHz;varying vec3 vLm;" + (grove ? "varying float vGs;varying vec3 vGn;" : "") + TREE_VARY + LITE_GLSL)
+      .replace("#include <common>", "#include <common>\n" + SOFT_EDGE_GLSL + "uniform sampler2D tTree;uniform float uSn,uAu;uniform vec3 uHaze,uWood,uBase;varying float vHz;varying vec3 vLm;" + (grove ? "uniform float uLT,uThin;uniform vec3 uAirN,uAirF;varying float vGs;varying vec3 vGn;varying vec2 vFr;" : "") + TREE_VARY + LITE_GLSL)
       .replace(
         "#include <alphatest_fragment>",
         `{${TREE_FRAG}if(ts.a<.1)discard;vec3 tv=ts.rgb/ts.a;
@@ -123,7 +124,7 @@ diffuseColor.a=edgeDither(mix(diffuseColor.a,clamp(ts.a*(1.2+.26*min(ml_,5.))-.0
           grove
             ? `
 // 森の中では、木の裾を後ろの木に溶け込ませる（1本ずつの輪郭が、うろこのように並んで見えないよう）
-diffuseColor.a*=mix(1.,smoothstep(.2,.62,vTu.y+(ts.g-.5)*.25),vGs);`
+diffuseColor.a*=mix(1.,smoothstep(.2,.62,vTu.y+(ts.g-.5)*.25),vGs)*(1.-uThin*vFr.x);`
             : ""
         }
 vec3 n_=vec3(tv.xy*2.-1.,0.);n_.x*=vMi;n_.z=sqrt(max(0.,1.-dot(n_.xy,n_.xy)));vec3 fw_=cross(vRg,vUp),wn_=normalize(vRg*n_.x+vUp*n_.y+fw_*(n_.z+.12));
@@ -134,7 +135,7 @@ al_*=mix(1.,mix(.86,1.1,sh_),lf_)*mix(vec3(.97,.99,1.05),vec3(1.05,1.02,.92),sh_
 al_=mix(al_,vec3(.78,.81,.86),uSn*smoothstep(-.35,.7,wn_.y)*(.55+.45*sh_)); // 雪の日は、枝の上に雪
 vec3 vd_=normalize(-fw_);
 diffuseColor.rgb=al_*(lite(wn_,mix(.15,.4,lf_))*mix(1.,.3+.92*sh_,lf_)*1.42+vLm+uLS*pow(max(dot(vd_,uLD),0.),3.)*.12*lf_*sh_);
-diffuseColor.rgb=mix(diffuseColor.rgb,uHaze,vHz*${grove ? ".8" : ".45"});}
+${grove ? "vec3 hz_=mix(uHaze,mix(uAirN,uAirF,vFr.y)*(lite(normalize(vGn+vec3(0.,1e-3,0.)),0.)+uLT),vFr.x);diffuseColor.rgb=mix(diffuseColor.rgb,hz_,vHz*mix(.8,1.,vFr.x));" : "diffuseColor.rgb=mix(diffuseColor.rgb,uHaze,vHz*.45);"}} // 遠い木立のかすみは、山肌と同じ式（斜面の向きの光）で
 #include <alphatest_fragment>`,
       )
       .replace("#include <opaque_fragment>", QUALITY.msaa ? SOFT_EDGE_END : "#include <opaque_fragment>");

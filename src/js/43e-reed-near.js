@@ -164,10 +164,10 @@ if(aRd.x>.5)vRC+=b_*uLS*pow(max(dot(normalize(tc_),uLD),0.),3.)*.32*hh;`,
     c = new THREE.Color(),
     // 茎・葉・穂の色と、葉・穂を残す割合（株の絵 reedTex と同じ調子に）
     LOOKS = {
-      summer: [0x7c9258, 0x86a35c, 0x7a6a50, 1, 0],
+      summer: [0x6e7e53, 0x788f5c, 0x7a6a50, 1, 0],
       spring: [0x869f5c, 0x92ae62, 0, 1, 0],
-      autumn: [0xb09e6c, 0xa69d64, 0xac947e, 1, 0.8],
-      winter: [0xc6b086, 0xccb88c, 0xd8ccb0, 0.35, 0.8],
+      autumn: [0xa48e60, 0x988c56, 0x9c826c, 1, 0.8],
+      winter: [0xb6a078, 0xbca880, 0xc8b898, 0.35, 0.8],
     };
   // ヨシの先から落ちたしずくの輪（43f-fragments.js から）
   G.dropRing = (x, z) => {

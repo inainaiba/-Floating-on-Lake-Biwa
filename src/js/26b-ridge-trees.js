@@ -40,7 +40,7 @@ noRnd(() => {
         const r = R(),
           c = Math.sin(px * 0.0011 + 1.7) + Math.sin(py * 0.0014) + (R() - 0.5) * 0.8; // 杉はまとまって生える
         if (inLake(px, py)) continue;
-        pts[c > 0.75 ? "cedar" : "broad"].push([px, py, landY(px, py) - 0.5, 1 + r * 0.9, r * 20]);
+        pts[c > 0.75 ? "cedar" : "broad"].push([px, py, landY(px, py) - 1.6, 0.8 + r * 0.9, r * 20]);
       }
     }
   }
@@ -52,6 +52,7 @@ noRnd(() => {
       far: 3300,
       keep: 1,
       grow: 0,
+      thin: 0.45,
       chunk: 12000,
       noRefl: true,
     });

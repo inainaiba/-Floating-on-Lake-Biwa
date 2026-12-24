@@ -248,6 +248,7 @@
 - 使う：
   - 00-head.js：`G`、`chunkOf`、`placeLog`
   - 01-settings.js：`S`
+  - 02-season.js：`LOOK`、`glf`
   - 03b-meisho-sites.js：`meishoClear`
   - 06-inner-lakes.js：`inRiver`
   - 12-renderer.js：`QUALITY`、`scene`
