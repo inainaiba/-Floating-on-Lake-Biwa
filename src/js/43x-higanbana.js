@@ -116,7 +116,7 @@ if (LOOK.show.higanbana)
         .replace("#include <map_fragment>", "#include <map_fragment>\n{vec2 d_=fwidth(vMapUv)*vec2(256.,128.);diffuseColor.a*=1.+.2*log2(max(dot(d_,d_)*.4,1.));}"); // 遠くで絵が縮んでも、細い花が消えない
     };
     mat.customProgramCacheKey = () => "higanbana";
-    const mesh = new THREE.InstancedMesh(geo, fitGround(mat), pts.length),
+    const mesh = new THREE.InstancedMesh(geo, softEdge(fitGround(mat)), pts.length),
       M = new THREE.Matrix4(),
       Q = new THREE.Quaternion(),
       E = new THREE.Euler(),

@@ -24,7 +24,7 @@ function leafCard(m) {
       .replace("#include <normal_fragment_begin>", "#include <normal_fragment_begin>\nnormal=normalize((viewMatrix*vec4(0.,1.,0.,0.)).xyz);");
   };
   m.customProgramCacheKey = () => key + "|leaf";
-  return m;
+  return softEdge(m);
 }
 // 山すその森（スギ・ヒノキの植林と広葉樹）
 {

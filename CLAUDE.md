@@ -42,7 +42,8 @@
 - 田の区画は `23-paddies.js` の `FIELD`：「どこが田か」（120m の升）と「田の向き」（約1.8km ごと）だけを持ち、畦・農道・作物は絵を描くときに計算する（`fields`）。色は `SEASON.paddy`（稲）・`barley`（麦と大豆）・`bank`（畦）・`fieldLight`。水を張った田は青い印 `vec3(.1,.12,.5)` で塗り、地形の材質が `wtr_` に読み替えて空を映す（印の色を変えるときは両方）。`paddies` は、はさ掛けや鳥の置き場所に使う点（数と順番を変えない）
 - かすみは `airUp`（13b-lite.js）が決める `uAirN`（近く）・`uAirF`（遠く）を、山・木・内陸の家で共通に使う。three.js の霧にも `fogAir` を足してある（晴れた昼だけ青い）。色は `LOOK.airNear`・`airFar`・`fogBlue`
 - 大津の街は `47-city.js`。窓の絵 `paint` は昼と夜（`LIT`）で同じ升の位置を使う。屋上の色と足もとの暗さはシェーダーで
-- 木は `17-trees-0-bake`（立体の木を組み、8方向の姿絵を1枚に焼く。葉の色の基準 `TREE_KIND`。種類は broad・pine・cedar・bamboo・willow）と `-1-cards`（こちらを向く板・影・`cardForest`。種類や距離は uniform で渡し、描き方は1つを使い回す）と `-2-tufts`（名所の松の葉の房 `tuftPad`）。桜や柳など自分で色を決める木は `ownColorTrees`。稜線の木立は 26b-ridge-trees.js。季節の色は 49-frame-sky-light.js
+- 葉の板（木・ヨシ・草花・松の房・ヨシ垣）の縁は `13c-soft-edge.js` の `softEdge(材質)` でなめらかにする（`onBeforeCompile` を書いた後、`fitGround`・`leafCard` の外側に付ける。`leafCard` は中で付けている）。three.js 0.160 は透けない材質の濃さを最後に 1 へ書き換えるので、`alphaToCoverage` を指定するだけでは効かない
+- 木は `17-trees-0-bake`（立体の木を組み、8方向の姿絵を1枚に焼く。葉はひと続きの描画で焼く。葉の色の基準 `TREE_KIND`。種類は broad・pine・cedar・bamboo・willow）と `-1-cards`（こちらを向く板・影・`cardForest`。板の奥行きは幹の1点にそろえる：板どうしが切り合って線が出ない。種類や距離は uniform で渡し、描き方は1つを使い回す）と `-2-tufts`（名所の松の葉の房 `tuftPad`）。桜や柳など自分で色を決める木は `ownColorTrees`。稜線の木立は 26b-ridge-trees.js。季節の色は 49-frame-sky-light.js
 - 山の森は「木立」（`cardForest` の grove。1つの置き場所に4〜7本。数・大きさ・見える距離は `QUALITY.grove`）。木の雲の影とかすみは山肌と同じ決まり（17-trees-1-cards.js）。森の裾の低い木は 26-forests.js の foot-thicket
 - ヨシは見下ろすとき（`vTp`）穂先を寝かせ、足もとの暗がり `reedBed` で群落をつなぐ。水への映り込みから外す小さな物は、置いた大きさ（`instScale`）で決める（52-frame-render.js）
 - 自分が乗る建物は `18-buildings-0-common`（材質・形の道具）・`-1-list-a`・`-2-list-b`（10種類の形）・`-3-build`（組み立て・色と灯り）。形を変えたら `tools/float.mjs`（tools/test.py から動く）が、浮いて安定するか（喫水・傾き・風）を確かめる。灯りの強さは `LOOK.lantern*`、まわりを照らす灯りは `uLP`・`uLPc`（13b-lite.js の `lamp()`）

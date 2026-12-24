@@ -30,7 +30,7 @@ if (LOOK.show.karasaki) {
       return m;
     };
   const bark = lanLit(new THREE.MeshLambertMaterial({ color: 0x4a3c30 })),
-    leaf = lanLit(new THREE.MeshLambertMaterial({ color: 0x5a7a4c, ...TUFT_MAT })),
+    leaf = softEdge(lanLit(new THREE.MeshLambertMaterial({ color: 0x5a7a4c, ...TUFT_MAT }))),
     prop = lanLit(new THREE.MeshLambertMaterial({ color: 0x847a6c })), // 支柱（雨風にさらされた木）
     stone = lanLit(new THREE.MeshLambertMaterial({ color: 0x8a857b }));
   const V = (x, y, z) => new THREE.Vector3(x, y, z),

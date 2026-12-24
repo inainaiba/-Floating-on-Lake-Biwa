@@ -10,7 +10,9 @@ G.life = (() => {
     for (let k = 0; k < 4; k++) {
       const x = h.x + Math.cos(h.rot + 1.57) * (60 + R() * 60) + (R() - 0.5) * 40,
         y = h.y + Math.sin(h.rot + 1.57) * (60 + R() * 60) + (R() - 0.5) * 40;
-      if (!inLake(x, y)) bam.push([x, y, landY(x, y), 0.9 + R() * 0.4, R()]);
+      if (inLake(x, y)) continue;
+      const p = [x, y, landY(x, y), 0.9 + R() * 0.4, R()];
+      if (distShore(x, y) > 80) bam.push(p); // 砂浜には生えない
     }
   });
   if (bam.length) cardForest("bamboo", bam, 14, 8, QUALITY.nearTrees[0], QUALITY.nearTrees[1], false);

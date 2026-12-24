@@ -85,9 +85,11 @@ function cardTreeMat(kind, near, far, grove) {
           "uniform float uRow;uniform vec4 uTk,uTg;" +
           (grove ? "attribute float aQ,aSp;attribute vec3 aGr,aGc;" : ""),
       )
+      // 板の奥行きは、幹の立つ所の1点にそろえる。並んだ板どうしが斜めに切り合って、葉の中にまっすぐな線が出るのを防ぐ
+      .replace("#include <fog_vertex>", "#include <fog_vertex>\n{vec4 cz_=projectionMatrix*(viewMatrix*vec4(tw.xyz+tc*min(1.2/max(length(tc),1e-3),.5),1.)+vec4((viewMatrix*vec4(0.,fitY(gb_),0.,0.)).xyz,0.));if(cz_.w>1.)gl_Position.z=cz_.z/cz_.w*gl_Position.w;}")
       .replace(
         "#include <begin_vertex>",
-        `vec3 tc=cameraPosition-(modelMatrix*instanceMatrix*vec4(0.,0.,0.,1.)).xyz;
+        `vec2 gb_=(modelMatrix*instanceMatrix*vec4(0.,0.,0.,1.)).xz;vec3 tc=cameraPosition-(modelMatrix*instanceMatrix*vec4(0.,0.,0.,1.)).xyz;
 ${grove ? GROVE_VERT + TREE_VERT.replace("vec4(0.,0.,0.,1.);", "vec4(0.,0.,0.,1.);tw.xyz+=gv_;") + `of_*=uTg.z*(.8+.45*fract(h1*5.7));vA=fract(vA/${TREE_VIEWS}.+h1)*${TREE_VIEWS}.;vColor*=mix(vec3(.86,.93,.92),vec3(1.13,1.05,.98),fract(h1*9.3));` : TREE_VERT}
 float vFd,fd_=mix(uTk.x,uTk.y,fract(h1*7.31));${
           grove
@@ -105,13 +107,19 @@ vLm=lamp(tw.xyz+vec3(0.,of_.y,0.))*.5;
 ${grove ? "vGs=.85*smoothstep(60.,200.,td);vColor*=1.-.2*smoothstep(200.,800.,td);vGn=normalize(vec3(-gs_.x,1.,-gs_.y))*1.6*smoothstep(150.,900.,td);" : ""}vHz=(1.-exp(-td/${glf(LOOK.hazeDist)}))*(.55+.45*smoothstep(5.,160.,tw.y))*${glf(LOOK.hazeAmount)};vHz=1.-(1.-vHz)*(1.-(1.-smoothstep(8.,90.,tw.y))*smoothstep(40.,350.,td)*(.06+.16*uMist));`,
       );
     sh.fragmentShader = sh.fragmentShader
-      .replace("#include <common>", "#include <common>\nuniform sampler2D tTree;uniform float uSn,uAu;uniform vec3 uHaze,uWood,uBase;varying float vHz;varying vec3 vLm;" + (grove ? "varying float vGs;varying vec3 vGn;" : "") + TREE_VARY + LITE_GLSL)
+      .replace("#include <common>", "#include <common>\n" + SOFT_EDGE_GLSL + "uniform sampler2D tTree;uniform float uSn,uAu;uniform vec3 uHaze,uWood,uBase;varying float vHz;varying vec3 vLm;" + (grove ? "varying float vGs;varying vec3 vGn;" : "") + TREE_VARY + LITE_GLSL)
       .replace(
         "#include <alphatest_fragment>",
         `{${TREE_FRAG}if(ts.a<.1)discard;vec3 tv=ts.rgb/ts.a;
-// 葉のすき間を保ちながら縁をなめらかに：遠くで絵がならされるほど、しきい値をゆるめる
+// 近くは葉のすき間を保ちながら縁をなめらかに。絵が縮むほど（木が小さく見えるほど）、しきい値で切らずに、覆っている割合のまま薄める。
+// 切り抜くと、遠い木が角ばった板に見える（→ 13c-soft-edge.js）
 vec2 mu_=dFdx(vTu)*${glf(TREE_PX)},mv_=dFdy(vTu)*${glf(TREE_PX)};float ml_=max(0.,.5*log2(max(max(dot(mu_,mu_),dot(mv_,mv_)),1e-4)));
 diffuseColor.a=clamp((ts.a*(1.+.12*ml_)-.42)/clamp(fwidth(ts.a),.08,.8)+.5,0.,1.);${
+          QUALITY.msaa
+            ? `
+diffuseColor.a=edgeDither(mix(diffuseColor.a,clamp(ts.a*(1.2+.26*min(ml_,5.))-.05-.03*min(ml_,5.),0.,1.),smoothstep(.2,1.6,ml_)));`
+            : ""
+        }${
           grove
             ? `
 // 森の中では、木の裾を後ろの木に溶け込ませる（1本ずつの輪郭が、うろこのように並んで見えないよう）
@@ -128,14 +136,16 @@ vec3 vd_=normalize(-fw_);
 diffuseColor.rgb=al_*(lite(wn_,mix(.15,.4,lf_))*mix(1.,.3+.92*sh_,lf_)*1.42+vLm+uLS*pow(max(dot(vd_,uLD),0.),3.)*.12*lf_*sh_);
 diffuseColor.rgb=mix(diffuseColor.rgb,uHaze,vHz*${grove ? ".8" : ".45"});}
 #include <alphatest_fragment>`,
-      );
+      )
+      .replace("#include <opaque_fragment>", QUALITY.msaa ? SOFT_EDGE_END : "#include <opaque_fragment>");
+    sh.uniforms.uRefl = TERR_RF;
   };
   return fitGround(m); // 粗い地形の所では、描かれる地面の高さに合わせる（16-terrain-2b-fit.js）
 }
 // 木ごとの色のむら（黄緑寄り〜青緑寄り）。季節の塗り直し（49-frame-sky-light.js）と共通
 const treeHue = (c, i) => {
   const hv = ((i * 29) % 11) / 10 - 0.5;
-  return c.setRGB(1.01 + hv * 0.14, 1 + hv * 0.03, 0.97 - hv * 0.08).multiplyScalar(0.86 + ((i * 13) % 7) * 0.05);
+  return c.setRGB(1.01 + hv * 0.11, 1 + hv * 0.03, 0.97 - hv * 0.07).multiplyScalar(0.92 + ((i * 13) % 7) * 0.028); // 差が大きいと、隣どうしが市松に見える
 };
 // 映り込み（refl）では、木立を3本だけにする。波でにじんで見分けられず、描く量だけが増えるので（52-frame-render.js）
 G.groveLod = (refl) => {

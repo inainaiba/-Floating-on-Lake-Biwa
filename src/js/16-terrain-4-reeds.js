@@ -201,7 +201,6 @@ function reedMat(near) {
   const m = new THREE.MeshBasicMaterial({
     map: REED_TEX.summer,
     alphaTest: 0.34,
-    alphaToCoverage: true, // 葉先をなめらかに（画面の多重サンプリングを使う）
     side: THREE.DoubleSide,
     fog: true,
   });
@@ -241,9 +240,9 @@ function reedMat(near) {
 vec2 fu_=vMapUv;float fs_=0.;if(uFish.z>0.){fs_=fishShake(vRW,uT).x*vRH;fu_.x+=fs_*.04;}
 #define vMapUv fu_
 #include <map_fragment>
-{vec2 mu_=dFdx(vMapUv)*vec2(1024.,512.),mv_=dFdy(vMapUv)*vec2(1024.,512.);float ml_=max(0.,.5*log2(max(max(dot(mu_,mu_),dot(mv_,mv_)),1e-4)));
+vec2 mu_=dFdx(vMapUv)*vec2(1024.,512.),mv_=dFdy(vMapUv)*vec2(1024.,512.);float ml_=max(0.,.5*log2(max(max(dot(mu_,mu_),dot(mv_,mv_)),1e-4)));
 // 遠くで絵がならされると、透明な所の黒が縁に混じって暗くなる。その分を割り戻す。茎がやせて消えないよう、濃さも補う
-diffuseColor.rgb/=mix(1.,max(diffuseColor.a,.34),min(ml_,1.)*.82);diffuseColor.a*=1.+.22*ml_;}
+diffuseColor.rgb/=mix(1.,max(diffuseColor.a,.34),min(ml_,1.)*.82);diffuseColor.a*=1.+.22*ml_;
 diffuseColor.rgb*=1.+fs_*.45; // 震える茎に光がちらつく
 {vec3 lv_=normalize(vec3(cameraPosition.x-vRW.x,0.,cameraPosition.z-vRW.y));diffuseColor.rgb*=lite(normalize(lv_*.6+vec3(0.,.25+.75*vRH,0.)),.45)*1.26+lamp(vec3(vRW.x,vRY,vRW.y))*(.35+.65*vRH);} // 立った茎は横からの光も受け、穂先ほど空の光を受ける
 float pn=rn_(vRW*.03)*.65+rn_(vRW*.11)*.35,bm=0.,emb=0.;
@@ -279,7 +278,7 @@ if(alt)diffuseColor.a*=step(rh_(vec2(floor(vMapUv.x*192.),floor(vRW.x*.2+vRW.y*.
         "#include <fog_fragment>\nif(uNt>0.){float dn_=length(cameraPosition.xz-vRW);float ns_=(.28+.72*smoothstep(.12,.95,vRH))*(.62+.76*rn_(vRW*.045))*(.72+.56*rh_(vec2(floor(vMapUv.x*110.),floor(dot(vRW,vec2(.31,.23))))));gl_FragColor.rgb=mix(gl_FragColor.rgb,linearToOutputTexel(vec4(uHaze*mix(ns_,.62,.45*smoothstep(500.,2500.,dn_)),1.)).rgb,uNt*(.3+.52*smoothstep(30.,700.,dn_)));}",
       );
   };
-  return m;
+  return softEdge(m, 1.3, "ml_");
 }
 const reedGeo = reedGeom();
 const reeds = new THREE.InstancedMesh(reedGeo, reedMat(true), reedPts.length * QUALITY.reedPer);

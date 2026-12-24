@@ -109,6 +109,13 @@
   - 02-season.js：`LOOK`
   - 13-sky-dome.js：`hemi`、`sun`
 
+## 13c-soft-edge.js
+- 作る：`SOFT_EDGE_END`、`SOFT_EDGE_GLSL`、`mipLevel`、`softEdge`
+- 使う：
+  - 02-season.js：`glf`
+  - 12-renderer.js：`QUALITY`
+  - 16-terrain-2-mesh.js（後ろの部品・要注意）：`TERR_RF`
+
 ## 14-water-0-waves.js
 - 作る：`GLSL_SWELL`、`NW`、`WV`、`WVF`、`setWaves`、`swellA`、`swellF`、`waveH`、`waveTop`、`waves`
 - 使う：
@@ -214,6 +221,7 @@
   - 10-start.js：`rnd`、`rndFor`
   - 12-renderer.js：`QUALITY`、`camera`、`scene`
   - 13b-lite.js：`LITE`、`LITE_GLSL`
+  - 13c-soft-edge.js：`softEdge`
   - 14-water-3-mesh.js：`water`
   - 16-terrain-0-ground.js：`vnoise`
   - 16-terrain-2-mesh.js：`NEAR_U`
@@ -244,7 +252,8 @@
   - 06-inner-lakes.js：`inRiver`
   - 12-renderer.js：`QUALITY`、`scene`
   - 13b-lite.js：`LITE`、`LITE_GLSL`
-  - 16-terrain-2-mesh.js：`MIST_U`
+  - 13c-soft-edge.js：`SOFT_EDGE_GLSL`
+  - 16-terrain-2-mesh.js：`MIST_U`、`TERR_RF`
   - 16-terrain-2b-fit.js：`fitGround`、`gdy`、`meshY`
   - 16-terrain-4-reeds.js：`reedU`
   - 17-trees-0-bake.js：`TREE_KIND`、`TREE_U`、`TREE_VIEWS`
@@ -536,6 +545,7 @@
   - 07-depth.js：`distShore`
   - 10-start.js：`rnd`、`rndFor`
   - 12-renderer.js：`MOBILE`、`QUALITY`
+  - 13c-soft-edge.js：`softEdge`
   - 17-trees-1-cards.js：`cardForest`
   - 20-villages-layout.js：`houseNear`、`landY`、`luNearest`、`luPts`、`streets`、`terrainAt`
 
@@ -933,6 +943,7 @@
   - 07-depth.js：`distShore`
   - 10-start.js：`rndFor`
   - 12-renderer.js：`QUALITY`、`scene`
+  - 13c-soft-edge.js：`softEdge`
   - 16-terrain-0-ground.js：`VEX`
   - 16-terrain-2b-fit.js：`fitGround`
   - 16-terrain-4-reeds.js：`REED_SITES`
@@ -1060,6 +1071,7 @@
   - 06-inner-lakes.js：`inLake`
   - 10-start.js：`rndFor`
   - 12-renderer.js：`camera`、`scene`
+  - 13c-soft-edge.js：`softEdge`
   - 17-trees-2-tufts.js：`tuftPad`
   - 20-villages-layout.js：`landY`
   - 29-controls.js：`isFar`
@@ -1144,6 +1156,7 @@
   - 02-season.js：`LOOK`
   - 03b-meisho-sites.js：`OWASHI`
   - 12-renderer.js：`scene`
+  - 13c-soft-edge.js：`softEdge`
   - 17-trees-2-tufts.js：`tuftPad`
   - 20-villages-layout.js：`landY`
   - 29-controls.js：`isFar`
@@ -1234,6 +1247,7 @@
   - 10-start.js：`rndFor`
   - 11-state.js：`B`
   - 12-renderer.js：`QUALITY`、`scene`
+  - 13c-soft-edge.js：`softEdge`
   - 16-terrain-2b-fit.js：`fitGround`
   - 16-terrain-4-reeds.js：`reedU`
   - 17-trees-1-cards.js：`cardForest`
@@ -1248,7 +1262,7 @@
   - 02-season.js：`LOOK`
   - 05-lake.js：`outer`
   - 06-inner-lakes.js：`inInner`、`inLake`、`inRiver`
-  - 07-depth.js：`depth`
+  - 07-depth.js：`depth`、`distShore`
   - 10-start.js：`rnd`、`rndFor`
   - 12-renderer.js：`MOBILE`、`QUALITY`、`camera`、`scene`
   - 16-terrain-0-ground.js：`VEX`
