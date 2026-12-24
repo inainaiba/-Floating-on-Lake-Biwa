@@ -66,6 +66,8 @@ const TERR_CELL = Math.max(tdx, tdy) * S * 1.05;
 terrGeo.setAttribute("aCell", new THREE.BufferAttribute(new Float32Array(terrGeo.attributes.position.count).fill(TERR_CELL), 1));
 // 地形の網目：湖とそのまわり（湖から約8km）は細かい網目のまま、その外の遠い山は3つおきの粗い網目で描く（三角形がおよそ半分に）。
 // 粗い網目は細かい網目の所では下へ沈めて隠し（aSink）、細かい網目の縁の点は、粗い網目の辺の上にそろえて、すき間を作らない
+// 描く順：木や家（0）→ 地形（30）→ 水（40）→ 空（50）。計算の重い物ほど後にして、手前の物に隠れる画素の計算を省く
+const TERR_ORDER = 30;
 const terr = new THREE.Mesh(terrGeo, terrMat);
 terr.receiveShadow = true;
 terr.position.set((tx0 + ((TW - 1) * tdx) / 2) * S, 0, (ty0 + ((TH - 1) * tdy) / 2) * S);
@@ -190,6 +192,7 @@ terr.position.set((tx0 + ((TW - 1) * tdx) / 2) * S, 0, (ty0 + ((TH - 1) * tdy) /
       g.boundingBox = bb;
       g.boundingSphere = bb.getBoundingSphere(new THREE.Sphere());
       const m = new THREE.Mesh(g, terrMat);
+      m.renderOrder = TERR_ORDER;
       m.receiveShadow = true;
       terr.add(m);
     }
@@ -221,6 +224,7 @@ G.nearPatch = (() => {
   geo.setAttribute("aNear", new THREE.BufferAttribute(new Float32Array(pos.count).fill(1), 1));
   geo.setAttribute("aCell", new THREE.BufferAttribute(new Float32Array(pos.count), 1));
   const m = new THREE.Mesh(geo, terrMat);
+  m.renderOrder = TERR_ORDER;
   m.receiveShadow = true;
   m.frustumCulled = false;
   m.visible = false;

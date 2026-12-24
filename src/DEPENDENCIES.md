@@ -194,7 +194,7 @@
   - 16-terrain-0-ground.js：`DEM`、`DEM_D`
 
 ## 16-terrain-2-mesh.js
-- 作る：`FOREST_TINT`、`MIST_U`、`NEAR_BL`、`NEAR_K`、`NEAR_U`、`SNOW`、`TERR_CELL`、`TERR_RF`、`TERR_UNI`、`terr`、`terrMat`、`terrShader`
+- 作る：`FOREST_TINT`、`MIST_U`、`NEAR_BL`、`NEAR_K`、`NEAR_U`、`SNOW`、`TERR_CELL`、`TERR_ORDER`、`TERR_RF`、`TERR_UNI`、`terr`、`terrMat`、`terrShader`
 - 使う：
   - 00-head.js：`G`、`GLSL_NOISE`
   - 01-settings.js：`S`
@@ -228,7 +228,7 @@
   - 05-lake.js：`inPoly`、`islands`
   - 12-renderer.js：`scene`
   - 16-terrain-0-ground.js：`VEX`
-  - 16-terrain-2-mesh.js：`terrMat`
+  - 16-terrain-2-mesh.js：`TERR_ORDER`、`terrMat`
 
 ## 16-terrain-4-reeds-0-look.js
 - 作る：`FISH_SHAKE`、`REED_CARDS`、`REED_CUT`、`REED_MONTH`、`REED_SKY`、`REED_SWAP`、`REED_TEX`、`reedGeom`、`reedMat`、`reedTex`、`reedU`
@@ -1639,6 +1639,12 @@
   - 18-buildings-3-build.js：`house`
   - 21-villages-walls-roofs.js：`TOWN_SW`、`townU`
 
+## 50c-near-first.js
+- 作る：`NEAR_FIRST`、`NEAR_FIRST_R`、`sortNear`、`updateNearFirst`
+- 使う：
+  - 00-head.js：`G`、`chunkCenter`
+  - 12-renderer.js：`camera`
+
 ## 51-frame-camera.js
 - 作る：`updateCamera`
 - 使う：
@@ -1714,6 +1720,7 @@
   - 49-frame-sky-light.js：`updateSkyLight`
   - 50-frame-float.js：`floatHouse`
   - 50b-frame-far.js：`updateFar`
+  - 50c-near-first.js：`updateNearFirst`
   - 51-frame-camera.js：`updateCamera`
   - 52-frame-render.js：`hideEmpty`、`renderFrame`
   - 52a-post.js：`initPost`

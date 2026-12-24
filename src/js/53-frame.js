@@ -135,6 +135,7 @@ function frameStep(now) {
   if (G.nearPatch) G.nearPatch.update(camera.position.x / S, camera.position.z / S); // カメラのまわりの細かい地形（16-terrain-2-mesh.js）
   const pN = performance.now();
   updateFar(now);
+  updateNearFirst(); // ヨシや木の板を、近い順に（50c-near-first.js）
   const pC = performance.now();
   const hid = hideEmpty(); // 数が0の部品は描かない（52-frame-render.js）
   if (G.dbg) G.dbg.draw = () => renderFrame(c, W, wxNow, day, sunAngle); // いまの場面をもう一度描く（tools/cost.py が、1コマの重さの内訳を測る）

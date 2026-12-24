@@ -116,6 +116,7 @@ for (const h of islands) {
     geo.deleteAttribute("uv");
   }
   const m = new THREE.Mesh(geo, terrMat);
+  m.renderOrder = TERR_ORDER;
   m.receiveShadow = true;
   m.position.set(cx * S, 0, cy * S);
   scene.add(m);
