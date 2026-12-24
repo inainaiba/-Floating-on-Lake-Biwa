@@ -115,9 +115,7 @@ for (const h of islands) {
     geo.setAttribute("aNear", new THREE.BufferAttribute(new Float32Array(pos.count).fill(2), 1));
     geo.deleteAttribute("uv");
   }
-  const m = new THREE.Mesh(geo, terrMat);
-  m.renderOrder = TERR_ORDER;
-  m.receiveShadow = true;
+  const m = terrPart(geo, [...geo.index.array]);
   m.position.set(cx * S, 0, cy * S);
   scene.add(m);
 }

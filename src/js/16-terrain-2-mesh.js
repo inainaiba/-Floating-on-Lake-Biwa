@@ -68,6 +68,42 @@ terrGeo.setAttribute("aCell", new THREE.BufferAttribute(new Float32Array(terrGeo
 // 粗い網目は細かい網目の所では下へ沈めて隠し（aSink）、細かい網目の縁の点は、粗い網目の辺の上にそろえて、すき間を作らない
 // 描く順：木や家（0）→ 地形（30）→ 水（40）→ 空（50）。計算の重い物ほど後にして、手前の物に隠れる画素の計算を省く
 const TERR_ORDER = 30;
+// 湖底の網目は描かない（いつも水の下に隠れるのに、重い地形の計算をしていた）。三角形の3点とも、この高さ（作品の単位）より低いもの。
+// 水面は、水位の低い月で -0.5、嵐の波の谷でも -2 ほど。水際の深さの絵（16-terrain-5-shore.js）は水面から 4 までの深さを使うので、
+// カメラのまわりの細かい網目では、それより深い所だけを省く
+const BED_Y = -2.5,
+  BED_Y_NEAR = -5;
+// 形 geo の点を共有して、三角形 ix だけを持つ形。範囲は、その三角形の点だけから（高さは、細かい網目の下へ沈めた分も含める）
+function partGeo(geo, ix) {
+  const g = new THREE.BufferGeometry(),
+    P = geo.attributes.position,
+    bb = new THREE.Box3(),
+    v3 = new THREE.Vector3();
+  for (const [k, a] of Object.entries(geo.attributes)) g.setAttribute(k, a);
+  g.setIndex(ix);
+  for (const v of ix) bb.expandByPoint(v3.fromBufferAttribute(P, v));
+  bb.min.y -= 80;
+  g.boundingBox = bb;
+  g.boundingSphere = bb.getBoundingSphere(new THREE.Sphere());
+  return g;
+}
+// 地形の網目を1枚作る（湖底を除く。すべて湖底なら null）。湖底も含む形は userData.bed に残す（水際の深さの絵が使う）
+function terrPart(geo, all) {
+  const P = geo.attributes.position,
+    ix = [];
+  for (let k = 0; k < all.length; k += 3) {
+    const a = all[k],
+      b = all[k + 1],
+      c = all[k + 2];
+    if (P.getY(a) > BED_Y || P.getY(b) > BED_Y || P.getY(c) > BED_Y) ix.push(a, b, c);
+  }
+  if (!ix.length) return null;
+  const m = new THREE.Mesh(partGeo(geo, ix), terrMat);
+  if (ix.length < all.length) m.userData.bed = partGeo(geo, all);
+  m.renderOrder = TERR_ORDER;
+  m.receiveShadow = true;
+  return m;
+}
 const terr = new THREE.Mesh(terrGeo, terrMat);
 terr.receiveShadow = true;
 terr.position.set((tx0 + ((TW - 1) * tdx) / 2) * S, 0, (ty0 + ((TH - 1) * tdy) / 2) * S);
@@ -180,21 +216,9 @@ terr.position.set((tx0 + ((TW - 1) * tdx) / 2) * S, 0, (ty0 + ((TH - 1) * tdy) /
       if (!by.has(k)) by.set(k, []);
       by.get(k).push(index[t], index[t + 1], index[t + 2]);
     }
-    for (const ix of by.values()) {
-      const g = new THREE.BufferGeometry();
-      for (const [k, a] of Object.entries(geo.attributes)) g.setAttribute(k, a);
-      g.setIndex(ix);
-      // 区画の範囲（その区画の三角形の頂点だけから。高さは沈めた分も含める）
-      const bb = new THREE.Box3(),
-        v3 = new THREE.Vector3();
-      for (const v of ix) bb.expandByPoint(v3.fromBufferAttribute(P, v));
-      bb.min.y -= 80;
-      g.boundingBox = bb;
-      g.boundingSphere = bb.getBoundingSphere(new THREE.Sphere());
-      const m = new THREE.Mesh(g, terrMat);
-      m.renderOrder = TERR_ORDER;
-      m.receiveShadow = true;
-      terr.add(m);
+    for (const all of by.values()) {
+      const m = terrPart(geo, all);
+      if (m) terr.add(m);
     }
   };
   tiles(terrGeo, sub, 18000); // 湖のまわりの細かい網目
@@ -223,8 +247,9 @@ G.nearPatch = (() => {
   geo.deleteAttribute("uv");
   geo.setAttribute("aNear", new THREE.BufferAttribute(new Float32Array(pos.count).fill(1), 1));
   geo.setAttribute("aCell", new THREE.BufferAttribute(new Float32Array(pos.count), 1));
-  const m = new THREE.Mesh(geo, terrMat);
-  m.renderOrder = TERR_ORDER;
+  const m = new THREE.Mesh(geo, terrMat),
+    full = geo.index.array.slice(); // 湖底も含む、すべての三角形
+  m.renderOrder = TERR_ORDER - 1; // この下へ沈めた粗い網目より先に
   m.receiveShadow = true;
   m.frustumCulled = false;
   m.visible = false;
@@ -276,7 +301,18 @@ G.nearPatch = (() => {
     pos.array.set(pos2);
     col.set(col2);
     pos.needsUpdate = geo.attributes.color.needsUpdate = geo.attributes.aCv.needsUpdate = true;
-    geo.computeVertexNormals();
+    const ix = geo.index.array;
+    ix.set(full);
+    geo.computeVertexNormals(); // 向きは、湖底も含めて求める
+    let n = 0;
+    for (let k = 0; k < full.length; k += 3) {
+      const a = full[k],
+        b = full[k + 1],
+        c = full[k + 2];
+      if (Math.max(pos2[a * 3 + 1], pos2[b * 3 + 1], pos2[c * 3 + 1]) > BED_Y_NEAR) (ix[n++] = a), (ix[n++] = b), (ix[n++] = c);
+    }
+    geo.index.needsUpdate = true;
+    geo.setDrawRange(0, n);
     m.position.set(x0 * S, 0, y0 * S);
     m.visible = any;
     NEAR_U.value.set(x0 * S, y0 * S, (N / 2 - 1) * st * S, any ? 1 : 0);

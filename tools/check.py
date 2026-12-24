@@ -98,11 +98,11 @@ def snap(pg, path):
         pg.evaluate('()=>__pause(false)')
 
 
-def serve(root=R):
+def serve(root=None):
     class Q(http.server.SimpleHTTPRequestHandler):
         def log_message(self, *a):
             pass
-    h = functools.partial(Q, directory=str(root))
+    h = functools.partial(Q, directory=str(root or R))
     s = http.server.ThreadingHTTPServer(('127.0.0.1', 0), h)
     threading.Thread(target=s.serve_forever, daemon=True).start()
     return s

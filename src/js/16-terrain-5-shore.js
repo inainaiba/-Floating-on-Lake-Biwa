@@ -32,7 +32,7 @@ vD=uC.w-p.y;gl_Position=vec4((p.xz-uC.xy)*uC.z,0.,1.);}`,
     last = { nx: NaN, nz: NaN, on: -1 };
   scene.traverse((o) => {
     if (!o.isMesh || o.material !== terrMat) return;
-    const m = new THREE.Mesh(o.geometry, mat);
+    const m = new THREE.Mesh(o.userData.bed || o.geometry, mat);
     m.frustumCulled = m.matrixAutoUpdate = false;
     sc.add(m);
     list.push([o, m]);
@@ -56,7 +56,7 @@ vD=uC.w-p.y;gl_Position=vec4((p.xz-uC.xy)*uC.z,0.,1.);}`,
       for (const [o, m] of list) {
         m.matrix.copy(o.matrixWorld);
         m.matrixWorldNeedsUpdate = true;
-        const s = o.geometry.boundingSphere;
+        const s = m.geometry.boundingSphere;
         m.visible = !o.frustumCulled ? o.visible : !s || (Math.abs(s.center.x + o.matrixWorld.elements[12] - box.x) < HALF + s.radius && Math.abs(s.center.z + o.matrixWorld.elements[14] - box.y) < HALF + s.radius);
       }
       const t = renderer.getRenderTarget(),

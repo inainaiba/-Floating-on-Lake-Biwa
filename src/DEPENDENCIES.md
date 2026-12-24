@@ -194,7 +194,7 @@
   - 16-terrain-0-ground.js：`DEM`、`DEM_D`
 
 ## 16-terrain-2-mesh.js
-- 作る：`FOREST_TINT`、`MIST_U`、`NEAR_BL`、`NEAR_K`、`NEAR_U`、`SNOW`、`TERR_CELL`、`TERR_ORDER`、`TERR_RF`、`TERR_UNI`、`terr`、`terrMat`、`terrShader`
+- 作る：`BED_Y`、`BED_Y_NEAR`、`FOREST_TINT`、`MIST_U`、`NEAR_BL`、`NEAR_K`、`NEAR_U`、`SNOW`、`TERR_CELL`、`TERR_ORDER`、`TERR_RF`、`TERR_UNI`、`partGeo`、`terr`、`terrMat`、`terrPart`、`terrShader`
 - 使う：
   - 00-head.js：`G`、`GLSL_NOISE`
   - 01-settings.js：`S`
@@ -228,7 +228,7 @@
   - 05-lake.js：`inPoly`、`islands`
   - 12-renderer.js：`scene`
   - 16-terrain-0-ground.js：`VEX`
-  - 16-terrain-2-mesh.js：`TERR_ORDER`、`terrMat`
+  - 16-terrain-2-mesh.js：`terrPart`
 
 ## 16-terrain-4-reeds-0-look.js
 - 作る：`FISH_SHAKE`、`REED_CARDS`、`REED_CUT`、`REED_MONTH`、`REED_SKY`、`REED_SWAP`、`REED_TEX`、`reedGeom`、`reedMat`、`reedTex`、`reedU`
