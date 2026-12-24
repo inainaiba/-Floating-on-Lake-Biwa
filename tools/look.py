@@ -11,7 +11,7 @@
 
 出力：check/now/look.png
 """
-import argparse, io, os, pathlib, shutil, subprocess, sys, tempfile
+import argparse, io, pathlib, shutil, subprocess, sys, tempfile
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / 'tools'))
@@ -44,8 +44,7 @@ def scene(s):
 
 
 def page(p, root, errs):
-    os.chdir(root)
-    srv = check.serve()
+    srv = check.serve(root)
     b = p.chromium.launch(args=['--use-gl=swiftshader'])
     pg = b.new_page(viewport={'width': W, 'height': H})
     pg.on('pageerror', lambda e: errs.append(str(e)[:300]))
@@ -133,7 +132,6 @@ with sync_playwright() as p:
             for k, s in enumerate(A.args):
                 rows[k].append(crop(view(pg, s)))
             end()
-        os.chdir(ROOT)
         if A.old:
             shutil.rmtree(old)
         sheet(rows)

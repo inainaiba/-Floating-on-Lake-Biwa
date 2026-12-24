@@ -4,7 +4,7 @@ const SKY_FS_RAYS = ` // 反薄明光線：夕方、太陽の反対側の空へ�
  {float lw2=smoothstep(.18,.0,abs(uSunD.y+.02))*(1.-uDark)*clamp(uCu*1.5+uCloud*.6,0.,1.);if(lw2>.01){vec3 an_=-uSunD;vec3 sp2=normalize(vD-an_*dot(vD,an_));float a2=atan(dot(sp2,normalize(cross(an_,vec3(0.,1.,0.)))),sp2.y);float st2=smoothstep(.45,.75,nzF5(vec2(a2*7.,uT*.008)));c=mix(c,c*vec3(.8,.78,.88),st2*lw2*.35*smoothstep(.0,.08,vD.y)*smoothstep(.7,.1,vD.y));}}
  if(uRay>.01){vec3 sp=normalize(vD-uSunD*dot(vD,uSunD));
 float an=atan(dot(sp,normalize(cross(uSunD,vec3(0.,1.,0.)))),sp.y);
-float rays=smoothstep(.55,.9,nzF5(vec2(an*8.,uT*.01)))*pow(max(dot(vD,uSunD),0.),3.)*smoothstep(-.02,.15,vD.y);
+float rays=smoothstep(.42,.98,nzF5(vec2(an*5.,uT*.01)))*smoothstep(.2,.75,nzF4(vec2(an*2.3+4.,dot(vD,uSunD)*2.+uT*.006)))*1.5*pow(max(dot(vD,uSunD),0.),3.)*smoothstep(-.02,.15,vD.y)*(1.-.6*smoothstep(.55,.9,uSunD.y)); // 日が高いときは、下へまっすぐ伸びる柱に見えるので弱く
 c+=vec3(1.,.86,.62)*rays*uRay*.5*(1.+1.4*smoothstep(.0,-.15,vD.y-uSunD.y)*smoothstep(.15,.4,uSunD.y));
 }if(uLt>.01){float lg=pow(max(dot(vD,normalize(uLd)),0.),18.)*smoothstep(.0,.04,vD.y)*smoothstep(.3,.06,vD.y);
 c+=vec3(.85,.85,1.)*lg*uLt*1.4;

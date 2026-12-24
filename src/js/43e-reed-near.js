@@ -106,11 +106,11 @@
       const m = new THREE.MeshBasicMaterial({ color: 0xffffff, side: THREE.DoubleSide });
       m.onBeforeCompile = (sh) => {
         Object.assign(sh.uniforms, LITE, clumpU, { uRS: roofSnowU });
-        for (const k of ["uT", "uFish", "uW", "uReedN"]) sh.uniforms[k] = reedU[k];
+        for (const k of ["uT", "uFish", "uW", "uReedN", "uBack"]) sh.uniforms[k] = reedU[k];
         sh.vertexShader = sh.vertexShader
           .replace(
             "#include <common>",
-            "#include <common>\n" + FISH_SHAKE + REED_SWAP + LITE_GLSL + "uniform float uT,uRS;uniform vec2 uW,uShow;uniform vec3 uCS,uCL,uCP;attribute vec4 aRd;varying vec3 vRC;",
+            "#include <common>\n" + FISH_SHAKE + REED_SWAP + LITE_GLSL + "uniform float uT,uRS,uBack;uniform vec2 uW,uShow;uniform vec3 uCS,uCL,uCP;attribute vec4 aRd;varying vec3 vRC;",
           )
           .replace(
             "#include <project_vertex>",
@@ -132,7 +132,7 @@ vec3 n_=normalize(mat3(mi_)*vec3(normal.x,normal.y*4.,normal.z)+1e-5),tv_=normal
 if(aRd.x<.5||aRd.x>1.5)n_=normalize(tv_*.75+vec3(0.,.35+.3*hh,0.));else n_*=dot(n_,-tc_)<0.?-1.:1.;
 vec3 b_=aRd.x<.5?uCS:aRd.x<1.5?uCL:uCP;
 if(uRS>0.)b_=mix(mix(b_,dot(b_,vec3(.34,.5,.16))*vec3(1.08,.96,.8),uRS*.5),vec3(.84,.86,.89),uRS*(aRd.x<.5?.04:.26)*smoothstep(.2,.8,aRd.w));
-vRC=b_*aRd.z*(lite(n_,.4)+lamp(wp.xyz))*(.45+.6*smoothstep(0.,.75,hh));
+vRC=b_*aRd.z*(lite(n_,.4)*(1.45-.45*uBack)+lamp(wp.xyz))*(.45+.6*smoothstep(0.,.75,hh));
 // 葉と穂は、日を背にすると透けて明るい
 if(aRd.x>.5)vRC+=b_*uLS*pow(max(dot(normalize(tc_),uLD),0.),3.)*.32*hh;`,
           );

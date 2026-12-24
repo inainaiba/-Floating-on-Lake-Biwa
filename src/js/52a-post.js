@@ -76,10 +76,9 @@ c=mix(c,mix(${v3(PALETTE.gradeHorizonLow)},${v3(PALETTE.gradeHorizonHigh)},smoot
 c=mix(c,hi,smoothstep(.7,1.1,l)*.35*lift);
    // ハイライトのにじみ
   {float l2=dot(c,vec3(.299,.587,.114));
-vec3 mint=mix(vec3(.62,.72,.70),vec3(.86,.91,.90),smoothstep(.0,1.,l2));
-vec3 cm=mix(vec3(.36,.5,.5),vec3(.84,.89,.88),smoothstep(.15,.95,l2));
-c=mix(c,cm,uMorn*.6);
-c=mix(c,vec3(.86,.9,.88),uMorn*.45*smoothstep(.55,.95,vU.y));
+vec3 cm=mix(vec3(.38,.49,.54),vec3(.87,.9,.91),smoothstep(.15,.95,l2));
+c=mix(c,cm,uMorn*.34); // 朝のうちは、少し水色に淡く（強いと、空も水も青緑の一色に濁る）
+c=mix(c,vec3(.88,.91,.92),uMorn*.24*smoothstep(.55,.95,vU.y));
 }
   // 夜明け前の青：空と湖の境目が消える、青一色の時間
   {float lb=dot(c,vec3(.299,.587,.114));c=mix(c,vec3(.5,.68,1.)*(lb*1.15+.04),uBlue*.55);}

@@ -193,7 +193,7 @@ function growTree(kind, seed) {
         z = r2(1.9),
         a = Math.atan2(z, x) + r2(1),
         ed = Math.min(1, Math.hypot(x / 2.5, z / 1.9)) ** 2, // 藪の外側ほど、低く、外へしなる（上がそろうと、櫛の歯のように見える）
-        h = (8.8 + R() * 4) * (1 - 0.34 * ed),
+        h = (10.1 + R() * 2.1) * (1 - 0.36 * ed), // 背の差は小さく：1〜2本だけ高いと、角が生えたように見える
         ln = (0.9 + R() * 1.7) * (0.8 + 0.6 * ed),
         tone = 0.84 + R() * 0.28,
         at = (t) => [x + Math.cos(a) * ln * t ** 2.6, h * t - (t > 0.78 ? (t - 0.78) ** 2 * 13 : 0), z + Math.sin(a) * ln * t ** 2.6];
@@ -203,7 +203,7 @@ function growTree(kind, seed) {
         // 節ごとに、細い枝が横へ出て、葉が先へ向かって垂れる
         const c = at(Math.min(1, t)),
           b = R() * 6.28,
-          L = (0.35 + 0.95 * Math.sin(Math.min(1, t) * 2.75)) * (0.6 + R() * 0.7),
+          L = (0.5 + 0.95 * Math.sin(Math.min(1, t) * 2.6)) * (0.6 + R() * 0.7),
           m = 6 + Math.round(L * 14);
         for (let j = 0; j < m; j++) {
           const q = 0.15 + (0.85 * (j + R())) / m,
