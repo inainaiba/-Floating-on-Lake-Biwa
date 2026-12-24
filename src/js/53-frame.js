@@ -137,6 +137,7 @@ function frameStep(now) {
   updateFar(now);
   const pC = performance.now();
   const hid = hideEmpty(); // 数が0の部品は描かない（52-frame-render.js）
+  if (G.dbg) G.dbg.draw = () => renderFrame(c, W, wxNow, day, sunAngle); // いまの場面をもう一度描く（tools/cost.py が、1コマの重さの内訳を測る）
   if (!G.noRender) renderFrame(c, W, wxNow, day, sunAngle); // 確認用 ?debug&perf&norender：描かずに、処理だけの引っかかりを測る
   for (const o of hid) o.visible = true;
   if (G.snapNow) finishPhoto(); // 撮影（32-photo.js）：描いた直後に画像にする
@@ -200,7 +201,7 @@ if (Q.has("debug")) {
   G.S = S;
   G.prof = {};
   G.scene = scene;
-  G.dbg = { house, houses, inLake, inMain, inRiver, depth, isleH, terrainAt, distShore, landY, gdy, FIT_MATS, PLACE_LOG, scene, terr, water };
+  G.dbg = { house, houses, inLake, inMain, inRiver, depth, isleH, terrainAt, distShore, landY, gdy, FIT_MATS, PLACE_LOG, scene, terr, water, renderer };
   window.__setH = (k, yw, pt, ds) => {
     const h = houses[k];
     B.x = h.x; B.y = h.y; camX = h.x * S; camZ = h.y * S;
@@ -303,7 +304,7 @@ initPost();
     const tm = renderer.toneMapping,
       ps = [];
     renderer.setRenderTarget(rt);
-    ps.push(renderer.compileAsync(scene, camera), renderer.compileAsync(...LAND_PIC.prep), renderer.compileAsync(...WVF.prep), renderer.compileAsync(...SHORE.prep), renderer.compileAsync(G.blS, G.gc), renderer.compileAsync(G.bl2S, G.gc));
+    ps.push(renderer.compileAsync(scene, camera), renderer.compileAsync(...LAND_PIC.prep), renderer.compileAsync(...WVF.prep), renderer.compileAsync(...SHORE.prep), renderer.compileAsync(G.brS, G.gc), renderer.compileAsync(G.blS, G.gc), renderer.compileAsync(G.bl2S, G.gc));
     if (G.skyCu) ps.push(renderer.compileAsync(G.skyCu.scene, G.gc));
     renderer.setRenderTarget(null);
     renderer.toneMapping = THREE.NoToneMapping; // 仕上げは画面へ、色の調整なしで描く

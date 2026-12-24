@@ -46,7 +46,7 @@ const waterU = {
   uWA: { value: WVF.A }, // さざ波の絵（長い波・短い波）
   uWB: { value: WVF.B },
   uRefl: { value: null },
-  uRfS: { value: new THREE.Vector4(1, 1, 1, 1) }, // 映り込みの画像のうち、使っている範囲（52-frame-render.js の fitRT）
+  uRfS: { value: new THREE.Vector4(1, 1, 1, 1) }, // 映り込みの画像のうち、使っている範囲（52a-post.js の fitRT）
   uRfP: { value: 256 }, // 映り込みの画像の高さ（画素）
   uTM: { value: new THREE.Matrix4() },
   uWy: { value: 0 },
@@ -225,7 +225,7 @@ float net_=0.;{float sb=smoothstep(2.4,.2,dep);
 vec3 bed=mix(${v3(PALETTE.lakeBedSand)},${v3(PALETTE.lakeBedLight)},nzN(vP0.xz*.08)*.6);
 body=mix(body,bed,sb*.5);
 {float nl=smoothstep(130.,10.,dc)*clamp(uSun.y*3.,0.,1.);
-if(nl>.01)net_=netL(vP0.xz*1.5)*nl;
+if(nl>.01&&dep<8.)net_=netL(vP0.xz*1.5)*nl*smoothstep(8.,6.,dep);
 body+=vec3(.09,.1,.07)*net_*sb;
 }body=mix(body,${v3(PALETTE.shoalTeal)},smoothstep(12.,3.,dep)*(1.-sb)*.42);
 }body=mix(body,${v3(PALETTE.waterOffshore)},smoothstep(10.,60.,dep)*.68);

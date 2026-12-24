@@ -273,7 +273,7 @@ if (QUALITY.cloudSteps > 0) {
   const hi = QUALITY.cloudSteps >= 32,
     PW = CU_PW, // パノラマの幅（一周）
     PH = PW / 4, // 高さ（地平から天頂まで。横と同じ角度の細かさ）
-    NS = 16; // 何コマで一回りするか
+    NS = 32; // 何コマで一回りするか（約0.5秒。雲はその間に画面の1点も動かない）
   const mat = new THREE.ShaderMaterial({
     uniforms: skyU,
     depthWrite: false,

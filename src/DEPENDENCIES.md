@@ -1546,22 +1546,30 @@
   - 42-ambience.js：`idleLook`
 
 ## 52-frame-render.js
-- 作る：`INST`、`fitRT`、`hideEmpty`、`initPost`、`renderFrame`
+- 作る：`INST`、`hideEmpty`、`renderFrame`
 - 使う：
   - 00-head.js：`G`、`chunkCenter`、`updTree`
   - 01-settings.js：`S`
   - 07-depth.js：`distShore`
   - 11-state.js：`B`
   - 12-renderer.js：`QUALITY`、`VIEW`、`camera`、`renderer`、`scene`
-  - 13-sky-dome.js：`skyDome`、`skyU`、`sun`
+  - 13-sky-dome.js：`skyDome`、`skyU`
   - 14-water-0-waves.js：`WVF`
   - 14-water-1-look.js：`waterU`
   - 14-water-3-mesh.js：`trailBound`、`water`
   - 16-terrain-2-mesh.js：`TERR_RF`
   - 16-terrain-5-shore.js：`SHORE`
+  - 50b-frame-far.js：`instScale`
+  - 52a-post.js（後ろの部品・関数なので可）：`fitRT`、`renderPost`
+
+## 52a-post.js
+- 作る：`fitRT`、`initPost`、`renderPost`
+- 使う：
+  - 00-head.js：`G`
+  - 12-renderer.js：`QUALITY`、`VIEW`、`camera`、`renderer`
+  - 13-sky-dome.js：`skyU`、`sun`
   - 18-buildings-3-build.js：`house`
   - 33-resize.js：`setRes`
-  - 50b-frame-far.js：`instScale`
 
 ## 53-frame.js
 - 作る：`FRAME_ERR`、`PACE`、`SENT`、`SLOW`、`frame`、`frameErr`、`frameStep`、`sendTextures`、`slowLog`
@@ -1596,7 +1604,8 @@
   - 50-frame-float.js：`floatHouse`
   - 50b-frame-far.js：`updateFar`
   - 51-frame-camera.js：`updateCamera`
-  - 52-frame-render.js：`hideEmpty`、`initPost`、`renderFrame`
+  - 52-frame-render.js：`hideEmpty`、`renderFrame`
+  - 52a-post.js：`initPost`
 
 ## 共有の値（window.__xxx）
 
@@ -1635,7 +1644,7 @@
 - `G._nrVis`：52-frame-render.js
 - `G._rfL`：52-frame-render.js
 - `G._shL`：52-frame-render.js
-- `G._sp`：52-frame-render.js
+- `G._sp`：52a-post.js
 - `G.afterRain`：49-frame-sky-light.js
 - `G.ambience`：42-ambience.js
 - `G.balloons`：38d-balloons.js
@@ -1645,14 +1654,11 @@
 - `G.birds`：43b-birds-1-flocks.js
 - `G.biwako`：24-shore-landmarks.js
 - `G.bkinds`：21b-building-kinds.js
-- `G.bl2Q`：52-frame-render.js
-- `G.bl2RT`：52-frame-render.js
-- `G.bl2S`：52-frame-render.js
-- `G.blQ`：52-frame-render.js
-- `G.blRT`：52-frame-render.js
-- `G.blS`：52-frame-render.js
+- `G.bl2RT`：52a-post.js
+- `G.blRT`：52a-post.js
 - `G.boatMeshes`：19-boats.js
 - `G.boats`：45-boats.js
+- `G.brRT`：52a-post.js
 - `G.buoys`：37-buoys.js
 - `G.camFix`：53-frame.js
 - `G.camera`：53-frame.js
@@ -1675,13 +1681,11 @@
 - `G.fountain`：37b-fountain.js
 - `G.frag`：43f-fragments.js
 - `G.frameWaiters`：53-frame.js
-- `G.gc`：52-frame-render.js
+- `G.gc`：52a-post.js
 - `G.gm`：50-frame-float.js
-- `G.gq`：52-frame-render.js
 - `G.grass`：21-villages-walls-roofs.js
 - `G.groundH`：53-frame.js
 - `G.groveLod`：17-trees-1-cards.js
-- `G.gs`：52-frame-render.js
 - `G.hallMarks`：44c-halls-8-frame.js
 - `G.hallSpot`：44c-halls-0-common.js
 - `G.halls`：44c-halls-8-frame.js
@@ -1747,7 +1751,7 @@
 - `G.rocks`：40-shore-rocks.js
 - `G.roofTex`：20-villages-layout.js
 - `G.routes`：19-boats.js
-- `G.rt`：52-frame-render.js
+- `G.rt`：52a-post.js
 - `G.scene`：53-frame.js
 - `G.senzeki`：43p-outlets.js
 - `G.settings`：31b-settings.js
