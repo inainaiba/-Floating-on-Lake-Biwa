@@ -221,7 +221,7 @@
   - 16-terrain-2-mesh.js：`terrMat`
 
 ## 16-terrain-4-reeds.js
-- 作る：`FISH_SHAKE`、`INNER_Y`、`REED_BED_COL`、`REED_CARDS`、`REED_CUT`、`REED_MONTH`、`REED_SITES`、`REED_SWAP`、`REED_TEX`、`innerMat`、`innerReedPts`、`innerReeds`、`reedBed`、`reedGeo`、`reedGeom`、`reedMat`、`reedPts`、`reedTex`、`reedU`、`reeds`
+- 作る：`FISH_SHAKE`、`INNER_Y`、`REED_BED_COL`、`REED_CARDS`、`REED_CUT`、`REED_MONTH`、`REED_SITES`、`REED_SWAP`、`REED_TEX`、`innerMat`、`innerReedPts`、`innerReeds`、`reedBed`、`reedGeo`、`reedGeom`、`reedMat`、`reedN0`、`reedPts`、`reedTex`、`reedU`、`reeds`
 - 使う：
   - 00-head.js：`G`、`chunkCenter`
   - 01-settings.js：`S`
@@ -1325,15 +1325,26 @@
   - 06-inner-lakes.js：`inInner`、`inLake`、`inRiver`
   - 07-depth.js：`depth`、`distShore`
   - 10-start.js：`rnd`、`rndFor`
-  - 12-renderer.js：`MOBILE`、`QUALITY`、`camera`、`scene`
+  - 12-renderer.js：`MOBILE`、`QUALITY`、`scene`
   - 16-terrain-0-ground.js：`VEX`
   - 16-terrain-2b-fit.js：`fitGround`
   - 16-terrain-4-reeds.js：`reedPts`
   - 17-trees-1-cards.js：`cardForest`
-  - 20-ground.js：`groundM`、`landY`、`terrainAt`
+  - 20-ground.js：`groundM`、`landY`
   - 20-villages-layout.js：`houses`、`paddies`
   - 20b-house-shapes.js：`cvTex`
   - 26-forests.js：`leafCard`
+
+## 44a-mountain-clouds.js
+- 作る：（なし）
+- 使う：
+  - 00-head.js：`onFrame`
+  - 01-settings.js：`S`
+  - 02-season.js：`LOOK`
+  - 10-start.js：`rnd`
+  - 12-renderer.js：`QUAL`、`camera`、`scene`
+  - 16-terrain-0-ground.js：`VEX`
+  - 20-ground.js：`groundH`、`terrainAt`
   - 29-controls.js：`isFar`
 
 ## 44b-bass.js

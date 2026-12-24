@@ -91,7 +91,7 @@ function cardTreeMat(kind, near, far, grove) {
       .replace(
         "#include <begin_vertex>",
         `vec2 gb_=(modelMatrix*instanceMatrix*vec4(0.,0.,0.,1.)).xz;vec3 tc=cameraPosition-(modelMatrix*instanceMatrix*vec4(0.,0.,0.,1.)).xyz;
-${grove ? GROVE_VERT + TREE_VERT.replace("vec4(0.,0.,0.,1.);", "vec4(0.,0.,0.,1.);tw.xyz+=gv_;") + `of_*=uTg.z*(.8+.45*fract(h1*5.7));vA=fract(vA/${TREE_VIEWS}.+h1)*${TREE_VIEWS}.;vColor*=mix(vec3(.86,.93,.92),vec3(1.13,1.05,.98),fract(h1*9.3));` : TREE_VERT}
+${grove ? GROVE_VERT + TREE_VERT.replace("vec4(0.,0.,0.,1.);", "vec4(0.,0.,0.,1.);tw.xyz+=gv_;") + `float sz_=fract(h1*5.7);of_*=uTg.z*(.74+.85*sz_*sz_);vA=fract(vA/${TREE_VIEWS}.+h1)*${TREE_VIEWS}.;vColor*=mix(vec3(.86,.93,.92),vec3(1.13,1.05,.98),fract(h1*9.3));` : TREE_VERT}
 float vFd,fd_=mix(uTk.x,uTk.y,fract(h1*7.31));${
           grove
             ? `

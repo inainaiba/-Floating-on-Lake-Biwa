@@ -9,6 +9,7 @@ const skyU = {
   uCu: { value: 0 },
   ...NZ_U,
   uDark: { value: 0 },
+  uTw: { value: 1 }, // 朝夕の色の層の強さ：曇りや雨の日は淡く
   uMp: { value: 0.5 },
   uMoonL: { value: 1 },
   uCi: { value: 0.25 },
@@ -37,7 +38,7 @@ const skyU = {
 /* 空の描画（フラグメント）：処理の順に区切った部品。一つの main の中で上から順につながる。
    前の部品で作った値（y, sd, cp, cl, nt など）を後の部品が使うので、順番は入れ替えない。 */
 const SKY_FS_HEAD = `uniform vec3 uTop,uHor,uSunD,uSunC2;
-uniform float uT,uCloud,uDark,uCu,uMp,uCi,uRay,uLt,uRb,uStar,uHzS,uShaft,uSnowCap;uniform vec4 uMet;uniform vec4 uCon;uniform float uVenus;uniform float uMw;uniform float uMwA;uniform vec3 uMoonD;uniform float uVeil,uWin,uOb;uniform vec3 uCity;uniform float uMoonL;
+uniform float uT,uCloud,uDark,uTw,uCu,uMp,uCi,uRay,uLt,uRb,uStar,uHzS,uShaft,uSnowCap;uniform vec4 uMet;uniform vec4 uCon;uniform float uVenus;uniform float uMw;uniform float uMwA;uniform vec3 uMoonD;uniform float uVeil,uWin,uOb;uniform vec3 uCity;uniform float uMoonL;
 uniform vec3 uLd;
 uniform sampler2D tCu;uniform float uCuOn;
 varying vec3 vD;
@@ -179,7 +180,7 @@ c+=rb*.22*uRb*smoothstep(.0,.05,vD.y)*smoothstep(-.4,.6,band+1.6)*(1.-smoothstep
 }
 `;
 // 夕焼け・明け方の色の層・地平のにじみ
-const SKY_FS_TWILIGHT = ` float lw_=smoothstep(.34,.08,uSunD.y)*smoothstep(-.16,.0,uSunD.y)*(1.-uDark);
+const SKY_FS_TWILIGHT = ` float lw_=smoothstep(.34,.08,uSunD.y)*smoothstep(-.16,.0,uSunD.y)*uTw;
  /* 朝夕の色の層：太陽の側は地平の淡い金から桃、紫、青へ。反対の側は青みの影の上に、うすい桃の帯。
     空の地の色（橙と青）をそのまま混ぜると灰桃色に濁るので、間の色を層として決めて重ねる。日が高いほど層は地平に寄る（2026年12月） */
  if(lw_>.0){float s_=.5+.5*dot(normalize(vec3(vD.x,0.,vD.z)+1e-5),normalize(vec3(uSunD.x,0.,uSunD.z)+1e-5));s_=s_*s_*(3.-2.*s_);
@@ -193,7 +194,7 @@ const SKY_FS_TWILIGHT = ` float lw_=smoothstep(.34,.08,uSunD.y)*smoothstep(-.16,
  c+=vec3(1.,.8,.5)*(pow(sd,10.)*.2+pow(sd,60.)*.24)*lw_*smoothstep(-.06,.02,uSunD.y);}
  c+=uHor*.22*exp(-y*45.)*(1.-uDark)*smoothstep(-.1,.15,uSunD.y);
  // 明け方の色の層：地平の橙から桃、紫、藍へ細かく重なる
- {float dw=smoothstep(-.32,-.08,uSunD.y)*smoothstep(.06,-.02,uSunD.y)*(1.-uDark)*mix(.5,1.,smoothstep(-.3,.6,dot(normalize(vec3(vD.x,0.,vD.z)),normalize(vec3(uSunD.x,0.,uSunD.z)+1e-4))));
+ {float dw=smoothstep(-.32,-.08,uSunD.y)*smoothstep(.06,-.02,uSunD.y)*uTw*mix(.5,1.,smoothstep(-.3,.6,dot(normalize(vec3(vD.x,0.,vD.z)),normalize(vec3(uSunD.x,0.,uSunD.z)+1e-4))));
  vec3 l1=vec3(1.,.55,.28),l2=vec3(.98,.62,.6),l3=vec3(.62,.52,.78),l4=vec3(.2,.24,.48);
  vec3 dc2=mix(l1,l2,smoothstep(.0,.05,y));dc2=mix(dc2,l3,smoothstep(.05,.14,y));dc2=mix(dc2,l4,smoothstep(.14,.4,y));
  c=mix(c,dc2,dw*.55*smoothstep(.6,.0,y));}

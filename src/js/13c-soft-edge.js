@@ -2,7 +2,8 @@
    木・ヨシ・草花は、絵を貼った板の「抜け」を切り抜いて描く。有る・無いの2つで切ると縁が画素の段になり、昔のゲームのように硬く見える。
    そこで本描画では、抜けを「覆っている割合」として点の網（MSAA）に渡す（alphaToCoverage）。絵が縮むほど、割合のまま薄く重ねる。
    three.js 0.160 は、透けない材質の濃さを最後に 1 へ書き換える（opaque_fragment の OPAQUE）ので、そのままでは割合が捨てられる。ここで差し替える。
-   水への映り込みは点の網を使わず、濃さを「映った物の有る・無し」に使う（14-water-2-blend.js の rf.a）ので、半分で切って 1 を書く。
+   水への映り込みは点の網を使わず、濃さを「映った物の有る・無し」に使う（14-water-2-blend.js の rf.a）ので、切り抜いて 1 を書く。
+   切る境目は、絵が縮むほど下げる（ヨシのような細い葉の集まりは、縮むと覆う割合が半分に届かず、水に何も映らなくなる）。
 
    使い方
      softEdge(材質)            … 絵を貼って alphaTest で切り抜く材質に付ける。onBeforeCompile を書いた後に（fitGround・leafCard と同じ）
@@ -30,6 +31,7 @@ function softEdge(m, far = 1.3, mip) {
       .replace(
         "#include <alphatest_fragment>",
         `{float ea_=diffuseColor.a,em_=${mip || mipLevel("vMapUv", w, h)};
+if(uRefl>.5)ea_=step(mix(${cut},.2,smoothstep(.2,1.6,em_)),ea_);else
 ea_=mix(clamp((ea_-${cut})/clamp(fwidth(ea_),.05,.7)+.5,0.,1.),clamp(ea_*${glf(far)}-.05,0.,1.),smoothstep(.2,1.6,em_));
 if(ea_<.03)discard;diffuseColor.a=edgeDither(ea_);}`,
       )

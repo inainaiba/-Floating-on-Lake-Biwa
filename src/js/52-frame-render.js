@@ -124,7 +124,7 @@ function renderFrame(c, W, wxNow, day, sunAngle) {
       G.noRefl = [];
       scene.traverse((o) => {
         if (o.isPoints || o.userData.noRefl) return G.noRefl.push(o); // noRefl：水面に貼りつく帯（航跡など）。映り込みに描くと暗い帯になる
-        if (!o.isInstancedMesh) return;
+        if (!o.isInstancedMesh || (!o.count && o.children.length)) return; // 数が 0 で中身のある物は、区画に分けた後の空の入れ物（隠すと、中の区画がまるごと水に映らない）
         if (!o.geometry.boundingSphere) o.geometry.computeBoundingSphere();
         if (o.geometry.boundingSphere.radius * (o.material.transparent ? 1 : instScale(o)) < 1.6) G.noRefl.push(o); // 透ける板（地面の影など）と、置いた大きさが約1.6より小さい物（小物・草・石）。形は1の大きさで作り、家ごとに伸ばして置く壁や屋根があるので、伸ばした後の大きさで
       });

@@ -30,8 +30,11 @@ const reedPts = [];
         const px = a[0] + ((b[0] - a[0]) * s) / L,
           py = a[1] + ((b[1] - a[1]) * s) / L;
         if (Math.hypot(px - cx, py - cy) > r + 1500) continue;
+        // 群落の沖の縁：岸からの幅が、場所ごとにゆるやかに変わる（入り江と張り出し）。沖へ点々と散らすと、上から見て藁束を撒いたように見える
+        const wd = 0.62 * vnoise(px / 520, py / 520) + 0.38 * vnoise(px / 170 + 9, py / 170),
+          lim = 50 + 250 * Math.min(1, Math.max(0, (wd - 0.22) / 0.56));
         for (let n = 0; n < 3; n++) {
-          const q = 20 + 260 * R() ** 1.7, // 岸寄りほど密に、沖へまばらに（一様だと、どこも同じ間隔で株が散らばり、綿の玉を撒いたように見えた）
+          const q = 20 + lim * R() ** 1.25, // 岸寄りほど密に、沖へまばらに（一様だと、どこも同じ間隔で株が散らばり、綿の玉を撒いたように見えた）
             sg = inLake(px + nx * 60, py + ny * 60) ? 1 : -1,
             x = px + nx * q * sg + (R() - 0.5) * 20,
             y = py + ny * q * sg + (R() - 0.5) * 20;
@@ -382,11 +385,11 @@ vec4 bz_=projectionMatrix*viewMatrix*vec4(wp.xyz+tb_/bd_*min(3.,bd_*.3),1.);gl_P
       );
     sh.fragmentShader = sh.fragmentShader
       .replace("#include <common>", "#include <common>\nuniform float uRS;varying vec2 vBu;varying float vBa;" + LITE_GLSL)
-      .replace("#include <map_fragment>", "float br_=length(vBu);if(br_>1.)discard;diffuseColor.a=.42*vBa*pow(1.-br_*br_,1.5);diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.42,.45,.5),uRS*.6)*lite(vec3(0.,1.,0.),.3);");
+      .replace("#include <map_fragment>", "float br_=length(vBu);if(br_>1.)discard;diffuseColor.a=.5*vBa*pow(1.-br_*br_,1.5);diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.42,.45,.5),uRS*.6)*lite(vec3(0.,1.,0.),.3);");
   };
   const I = new THREE.InstancedMesh(new THREE.PlaneGeometry(2, 2).rotateX(-Math.PI / 2), m, L.length),
     M = new THREE.Matrix4();
-  L.forEach(([x, y], i) => I.setMatrixAt(i, M.makeScale(11, 1, 11).setPosition(x * S, 0.15, y * S)));
+  L.forEach(([x, y], i) => I.setMatrixAt(i, M.makeScale(12, 1, 12).setPosition(x * S, 0.15, y * S)));
   I.userData.chunkSize = 1600;
   I.userData.noRefl = true;
   I.renderOrder = 1;
@@ -395,12 +398,17 @@ vec4 bz_=projectionMatrix*viewMatrix*vec4(wp.xyz+tb_/bd_*min(3.,bd_*.3),1.);gl_P
 })();
 reeds.userData.chunkSize = 1600; // ヨシ原の中で、遠い所だけ板を減らせるよう、細かい区画に分ける
 // 区画ごとに、板の数を選ぶ（近いほうの端が210より遠ければ4枚。reedMat の lf_ で、残りの板が畳み終わる距離）。映り込み（refl）ではどこも4枚
+let reedN0 = 0;
 G.reedLod = (refl) => {
+  // 近くの株（43e-reed-near.js）は水に映さないので、映り込みでは、近くも板のヨシを残す（足もとに何も映らないと、水の上に置いたように硬く見える）
+  if (refl) (reedN0 = reedU.uReedN.value), (reedU.uReedN.value = 0);
+  else reedU.uReedN.value = reedN0;
   for (const p of [reeds, innerReeds, ...(G.reedExtra || [])])
     for (const c of p.children.length ? p.children : [p]) {
       if (!c.boundingSphere) c.computeBoundingSphere();
       const w = chunkCenter(c),
-        far = refl || Math.hypot(w.x - camera.position.x, w.z - camera.position.z) - c.boundingSphere.radius > 210;
-      c.geometry.setDrawRange(0, far ? 24 : Infinity); // 先の4枚（6頂点×4）だけ。形そのものは替えない（区画ごとに高さ合わせの値 aGdy を持つ）
+        d = Math.hypot(w.x - camera.position.x, w.z - camera.position.z) - c.boundingSphere.radius;
+      // 先の4枚（6頂点×4）だけ。映り込みでは、離れれば2枚（波でにじんで見分けられない）。形そのものは替えない（区画ごとに高さ合わせの値 aGdy を持つ）
+      c.geometry.setDrawRange(0, refl ? (d > 100 ? 12 : 24) : d > 210 ? 24 : Infinity);
     }
 };
