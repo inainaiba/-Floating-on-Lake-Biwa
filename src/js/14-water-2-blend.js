@@ -61,7 +61,7 @@ foam+=rr;`;
 // 明るさ
 const W_FS_LIGHT = `// ── 明るさ：時刻、空の映り込み、浅瀬の濡れた石、遠くで空と溶ける ──
 body*=.55+.6*clamp(uSun.y*2.+.1,0.,1.);
-body+=uSky*.14;
+body+=mix(uSky*.14,uTop*.17,smoothstep(.45,.1,uSun.y)*(1.-uLead)); // 朝夕に見下ろす水は、頭の上の空の青紫を含む（地平の桃色を足すと、灰茶に濁る）
 // 波の形が水の色にも出る：日の側へ傾いた面は明るく、陰の面は暗い。うねりの山は、光が透けてわずかに明るい
 // 向こうへ傾いた面（slS と vd_ が同じ向き）は、空を多く映すので明るい
 body*=1.+(clamp(dot(slS,vd_)*.8,-.2,.3)+clamp(dot(-slV,normalize(uSun.xz+1e-4))*1.2,-.3,.4)*(1.-uLead*.5))*(1.-uMnt)+clamp(dot(slV,wd)*1.2,-.3,.3)*uLead*(1.-uMnt);

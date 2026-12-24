@@ -56,6 +56,8 @@ const waterU = {
   uMist: { value: 0 },
   uGap: { value: 0 },
   uLowSun: { value: 0 },
+  uSV: { value: new THREE.Vector4(1, 1, 1, 1) }, // 太陽（夜は月）が山に隠れずに見えるか：カメラから太陽の方へ4か所（14-water-4-ridge.js）
+  uSVd: { value: new THREE.Vector2(1, 0) },
   uMp2: { value: 0.5 },
   uCSh: { value: 1 },
   uCl: { value: 0 },
@@ -99,7 +101,7 @@ uniform sampler2D uRefl;
 uniform vec4 uRfS;uniform float uRfP;
 uniform float uCalm;
 uniform float uSD;
-uniform float uMist;uniform float uGap;uniform float uLowSun;
+uniform float uMist;uniform float uGap;uniform float uLowSun;uniform vec4 uSV;uniform vec2 uSVd;
 uniform float uMp2;
 uniform vec4 uBr;
 uniform float uCSh;uniform float uCl,uLead;uniform vec3 uMoonD;uniform float uMnt;
@@ -143,6 +145,7 @@ vec3 skyC(vec3 vD){${SKY_FS_BASE}${SKY_FS_TWILIGHT}${SKY_FS_FINISH}return c;}
 // 静かな水では小さくくっきり、波があると手前へ長くのびた光の道になる
 float glint(vec3 L,vec3 V,vec2 sl,float vr){vec3 H=normalize(V+L);float hy=max(H.y,.05);vec2 d=-H.xz/hy-sl;
 return (.02+.98*pow(1.-max(dot(V,H),0.),5.))*exp(-.5*dot(d,d)/vr)/(vr*hy*hy*hy*hy*max(V.y,.06));}
+float sunSeen(vec2 p){float s=max(dot(p-cameraPosition.xz,uSVd),0.);return s<90.?mix(uSV.x,uSV.y,s/90.):s<240.?mix(uSV.y,uSV.z,(s-90.)/150.):mix(uSV.z,uSV.w,min((s-240.)/320.,1.));}
 // 八の字の航跡：中心 c、進む向き dv、幅 W0、強さ st。約20°で開く斜めの波（縁）と内側の横波。形は置かず、水面の計算だけで描く
 void wake(vec2 c,vec2 dv,float W0,float st,inout vec2 g){if(st<.01)return;vec2 pv=vec2(-dv.y,dv.x),rel=vP.xz-c;float s_=-dot(rel,dv),l_=dot(rel,pv);
  if(s_<=0.)return;float al=abs(l_),edge=s_*.354+W0*.45,k_=6.2832/(W0*.8),
@@ -249,7 +252,7 @@ float mb_=.25+.75*(1.-abs(uMp2-.5)*2.); // 月の明るさ（満ち欠け）
 // 太陽のきらめきは、日が沈んだら消す（uSun は影のために高さを 0.05 より下げない）
 float sp=0.;if(uMnt<1.)sp=glint(uSun,V,sl,vr+.0012)*mix(.32,.12,smoothstep(.3,.02,uSun.y))*(1.-uMnt);
 if(uMnt>0.&&uMoonD.y>0.)sp+=glint(uMoonD,V,sl,vr+.0008)*.16*mb_*uMnt*smoothstep(0.,.1,uMoonD.y);
-sp*=${glf(LOOK.waterGlitter)}*(1.-.35*V.y);
+sp*=${glf(LOOK.waterGlitter)}*(1.-.35*V.y)*sunSeen(vP.xz); // 太陽が山に隠れていれば、光の道も無い
 {float dn=1.-exp(-sp*1.3),gk=dn>.02?spk(rp,dn*.8):0.,cr_=clamp(.5+dot(sl,-normalize(uSun.xz+1e-4))*3.,0.,1.);
 // 道の中でも、日の側を向いた波の面だけを明るく（一面の白に塗りつぶさず、波の形を残す）
 sp=.9*(1.-exp(-sp/.9))*mix(1.,.55,smoothstep(20.,120.,dc))*mix(mix(.25,.7,uMnt),1.,cr_)+gk*2.4*dn*smoothstep(3200.,300.,dc);}

@@ -62,7 +62,7 @@ c=pow(c,vec3(1./2.2));
                                 // 彩度を抑えて淡く
   float lift=max(uDay*.7*(1.-uMorn*.6),uWarm*.9);
 c*=mix(vec3(1.),${v3(PALETTE.gradeGolden)},uWarm*.6);
-c=c*(.9-.05*uWarm)+mix(vec3(.08,.09,.1),vec3(.1,.085,.09),uWarm)*lift+.012;
+c=c*(.9-.05*uWarm)+mix(vec3(.08,.09,.1),vec3(.086,.084,.102),uWarm)*lift+.012;
                                 // 影を持ち上げて明るい調子に
   float ngt=1.-max(uDay,uWarm);
 vec3 tint=mix(mix(${v3(PALETTE.gradeDayTint)},${v3(PALETTE.gradeDuskTint)},uWarm),${v3(PALETTE.gradeNightTint)},ngt);

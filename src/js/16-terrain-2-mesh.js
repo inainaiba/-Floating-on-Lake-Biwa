@@ -196,7 +196,11 @@ terr.position.set((tx0 + ((TW - 1) * tdx) / 2) * S, 0, (ty0 + ((TH - 1) * tdy) /
 }
 scene.add(terr);
 // カメラのまわりの細かい網目：岸近くの細かい地形（NEAR）を30m間隔で描く。カメラが約240m動いたら作り直す。
-// 縁の4マスは粗い地形の高さへなだらかにつなぎ、いちばん外の一周は粗い地形の下へ少し沈めて、すき間が見えないようにする
+// 縁の NEAR_BL マスは粗い地形の高さへなだらかにつなぎ、いちばん外の一周は粗い地形の下へ少し沈めて、すき間が見えないようにする
+const NEAR_BL = Math.max(4, Math.ceil(TERR_CELL / (NEAR.step * S)) + 2), // 縁から何マスで、粗い地形の高さへなだらかにつなぐか（粗い網目の1マス分と少し。その下の粗い地形は沈めないので、高さをそろえる）
+  // 細かい地形の効き（1：細かい地形の高さ、0：粗い地形の高さ）。p は作品の xz。地面に置く物・木の傾きも、同じ割合でつなぐ（つなぎ方を変えると、縁の近くの物が宙に浮く）
+  NEAR_K = `float nearK(vec2 p){vec2 d=abs(p-uNear.xy);float t=clamp((uNear.z-max(d.x,d.y))/${glf(NEAR_BL * NEAR.step * S)},0.,1.);return uNear.w*t*t*(3.-2.*t);}
+`;
 G.nearPatch = (() => {
   const N = QUALITY.nearPatch;
   if (!N || !nearBlk.size) return null;
@@ -211,8 +215,6 @@ G.nearPatch = (() => {
   geo.deleteAttribute("uv");
   geo.setAttribute("aNear", new THREE.BufferAttribute(new Float32Array(pos.count).fill(1), 1));
   geo.setAttribute("aCell", new THREE.BufferAttribute(new Float32Array(pos.count), 1));
-  // 縁から粗い網目の1マス分（＋少し）は、粗い地形の高さへなだらかにつなぐ（その下の粗い地形は沈めないので、高さをそろえる）
-  const BL = Math.max(4, Math.ceil(TERR_CELL / (st * S)) + 2);
   const m = new THREE.Mesh(geo, terrMat);
   m.receiveShadow = true;
   m.frustumCulled = false;
@@ -234,11 +236,12 @@ G.nearPatch = (() => {
             x = x0 + (i - N / 2) * st,
             y = y0 + (j - N / 2) * st,
             e = Math.min(i, j, N - i, N - j),
-            hc = terrGrid(x, y, terrHD),
-            hf = nearAt(x, y);
-          if (hf !== null) any = true;
-          const t = Math.min(1, Math.max(0, (e - 1) / BL)),
-            h = hf === null ? hc : hc + (hf - hc) * t * t * (3 - 2 * t);
+            t = Math.min(1, Math.max(0, (e - 1) / NEAR_BL)), // nearK と同じ割合
+            hn = nearAt(x, y),
+            hf = hn === null ? terrGrid(x, y, terrHD) : hn,
+            hc = t < 1 ? meshM(x, y) : 0,
+            h = hc + (hf - hc) * t * t * (3 - 2 * t);
+          if (hn !== null) any = true;
           hh[k] = h;
           pos2[k * 3] = (i - N / 2) * st * S;
           pos2[k * 3 + 1] = h * S * VEX - (e === 0 ? 1.5 : 0);
@@ -272,6 +275,8 @@ G.nearPatch = (() => {
   let job = null;
   return {
     mesh: m,
+    blend: NEAR_BL * st * S, // 縁のつなぎの幅（点検用：tools/audit.py）
+    at: NEAR_U.value,
     // x, y：カメラの真下（実寸m）。網目の点にそろえ、240m以上ずれたら作り直す。
     //   ふだんは数コマに分けて作る。初めてのときと、遠くへ飛んだとき（約720m以上）は、その場で作り終える
     update(x, y) {

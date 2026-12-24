@@ -1,7 +1,7 @@
 /* ---------- 高さ合わせ：地面に置いた物を、そのとき描かれている地面の高さに合わせる ----------
    物は細かい地形の高さ（landY）に置くが、細かい地形を描くのはカメラのまわりだけ（16-terrain-2-mesh.js の G.nearPatch）。
    その外では、地面は粗い網目で描かれるので、そのままだと急な斜面の家・道・灯りが、遠くから見て宙に浮く（または埋まる）。
-   そこで、物ごとに「粗い網目の高さ − 置いた高さ」（aGdy）を持たせ、細かい網目の外では、描くときに足す。
+   そこで、物ごとに「粗い網目の高さ − 置いた高さ」（aGdy）を持たせ、細かい網目の外では、描くときに足す（網目の縁では、地面と同じ割合 nearK で少しずつ）。
 
    使い方
      fitGround(材質)          … 地面に置く物の材質に付ける。区画の物（InstancedMesh）・点（Points）・地面に沿わせた面（Mesh）のどれでも。
@@ -11,7 +11,7 @@
    低画質では細かい地形を描かないので、landY がはじめから粗い網目の高さを返す（20-ground.js の groundM）。差は0になる */
 const FIT_MATS = new Set();
 const FIT_GLSL = `uniform vec4 uNear;attribute float aGdy;
-float fitY(vec2 p){return aGdy*(1.-uNear.w*step(max(abs(p.x-uNear.x),abs(p.y-uNear.y)),uNear.z));}
+${NEAR_K}float fitY(vec2 p){return aGdy*(1.-nearK(p));}
 `;
 // 粗い網目の高さ（実寸m）：描かれる三角形そのものの高さ（1マスを、左下と右上を結ぶ線で2つの三角形に分けて描いている）。
 // 4つの角をならした高さ（terrGrid）だと、起伏のある所で三角形の面と最大4ほどずれて、物が浮いた

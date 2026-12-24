@@ -143,6 +143,16 @@
   - 12-renderer.js：`QUALITY`、`scene`
   - 14-water-1-look.js：`waterU`
 
+## 14-water-4-ridge.js
+- 作る：（なし）
+- 使う：
+  - 00-head.js：`onFrame`
+  - 01-settings.js：`S`
+  - 12-renderer.js：`camera`
+  - 13-sky-dome.js：`skyU`
+  - 14-water-1-look.js：`waterU`
+  - 20-ground.js（後ろの部品・関数なので可）：`groundH`
+
 ## 15-land-base.js
 - 作る：（なし）
 - 使う：
@@ -173,7 +183,7 @@
   - 16-terrain-0-ground.js：`DEM`、`DEM_D`
 
 ## 16-terrain-2-mesh.js
-- 作る：`FOREST_TINT`、`MIST_U`、`NEAR_U`、`SNOW`、`TERR_CELL`、`TERR_RF`、`terr`、`terrMat`
+- 作る：`FOREST_TINT`、`MIST_U`、`NEAR_BL`、`NEAR_K`、`NEAR_U`、`SNOW`、`TERR_CELL`、`TERR_RF`、`terr`、`terrMat`
 - 使う：
   - 00-head.js：`G`、`GLSL_NOISE`、`NZ_U`
   - 01-settings.js：`S`
@@ -185,6 +195,7 @@
   - 16-terrain-0-ground.js：`NEAR`、`TH`、`TW`、`VEX`、`nearAt`、`nearBlk`、`tdx`、`tdy`、`terrColor`、`terrGeo`、`terrGrid`、`terrHD`、`tx0`、`ty0`
   - 16-terrain-1-colors.js：`LAND_GLSL`、`LAND_U`、`TERR_FS_BOSETSU`、`TERR_FS_LIT`、`TERR_FS_NIGHT`
   - 16-terrain-1b-relief.js：`REL_UNI`
+  - 16-terrain-2b-fit.js（後ろの部品・関数なので可）：`meshM`
 
 ## 16-terrain-2b-fit.js
 - 作る：`FIT_GLSL`、`FIT_MATS`、`fitAll`、`fitGround`、`fitShader`、`gdy`、`meshM`、`meshY`

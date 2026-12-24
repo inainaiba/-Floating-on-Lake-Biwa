@@ -251,7 +251,7 @@ float keep=uBurnOn>0.?1.-bm:(uCutT>0.?smoothstep(uCutT-.04,uCutT+.04,pn):1.);
 bool alt=uBurnOn>0.||uCutT>0.;
 if(alt&&keep>.5){vec4 tA=texture2D(tAlt,vMapUv);diffuseColor=vec4(diffuse*tA.rgb,opacity*tA.a);}
 float tu_=fract(vMapUv.x*4.); // 株の中の横の位置
-if(!alt||keep>.5){float rs_=rh_(vec2(floor(vMapUv.x*220.),floor(dot(vRW,vec2(.7,.9))))),rt_=rh_(vec2(floor(vMapUv.x*88.),floor(dot(vRW,vec2(.31,-.47)))));diffuseColor.a*=smoothstep(0.,.05+.12*vTp,vRH-(.04+.1*vTp)*rs_)*step(vRH,1.-vTp*.55*rt_*rt_); // 水ぎわの縁を、茎ごとに不ぞいに。見下ろすときは、穂先の高さも不ぞいに
+if(!alt||keep>.5){float fr_=smoothstep(.006,.03,fwidth(vMapUv.x)),rs_=mix(rh_(vec2(floor(vMapUv.x*220.),floor(dot(vRW,vec2(.7,.9))))),rn_(vRW*2.3+17.),fr_),rt_=rh_(vec2(floor(vMapUv.x*88.),floor(dot(vRW,vec2(.31,-.47)))));diffuseColor.a*=smoothstep(0.,.05+.12*vTp+.1*fr_,vRH-(.04+.1*vTp+.16*fr_)*rs_)*step(vRH,1.-vTp*.55*rt_*rt_); // 水ぎわの縁を、茎ごとに（遠くでは株ごとに）不ぞいに。遠くで板の下端がまっすぐ並ぶと、階段のように切れて見える。見下ろすときは、穂先の高さも不ぞいに
  // 穂が光をとらえる：朝日・夕日を背にしたヨシ原の上の方（穂）が、金色に透けて光る。風の帯の所は少し明るい
  vec3 vd=normalize(vec3(vRW.x,vRY,vRW.y)-cameraPosition);vec3 sd_=normalize(uSunD);
  float bl=pow(max(dot(vd,sd_),0.),4.)*smoothstep(.5,.02,sd_.y)*smoothstep(-.06,.04,sd_.y),top=smoothstep(.5,.95,vRH);

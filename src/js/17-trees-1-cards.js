@@ -9,10 +9,10 @@ float h1=fract(sin(dot(floor(tw.xz*7.),vec2(12.9898,78.233)))*43758.5);vRow=uRow
 vec3 of_=vRg*position.x*sx_+vUp*position.y*sy_;
 of_.xz+=vec2(cos(h1*57.),sin(h1*57.))*position.y*sy_*(abs(uRow-1.)<.5?.04+.17*fract(h1*31.7):.05*fract(h1*31.7));`,
   // 山の森は「木立」：1つの置き場所に、ひとまわり小さい木を何本かまとめて立てる（1本ずつ大きく描くより、森が細かく柔らかく見える。
-  // 描く回数は1本のときと同じ）。aQ 木立の中の何本目か・aGr・aGc 地面の傾き（xy）と尾根の丸み（z）。細かい地面・粗い地面のそれぞれ。tw と tc を、その木の場所へずらす
+  // 描く回数は1本のときと同じ）。aQ 木立の中の何本目か・aGr・aGc 東西南北それぞれへの上り坂。細かい地面・粗い地面のそれぞれ。tw と tc を、その木の場所へずらす
   GROVE_VERT = `vec2 gw_=(modelMatrix*instanceMatrix*vec4(0.,0.,0.,1.)).xz;float q1=fract(sin(dot(floor(gw_*7.),vec2(12.9898,78.233)))*43758.5),qa=aQ*2.4+q1*6.283,sg_=length(vec3(instanceMatrix[0]));
 vec3 gv_=vec3(cos(qa),0.,sin(qa))*sqrt(aQ+.25)*min(sg_,1.7)*uTg.w;
-vec3 gs_=mix(aGc,aGr,uNear.w*step(max(abs(gw_.x-uNear.x),abs(gw_.y-uNear.y)),uNear.z));gv_.y=dot(gs_.xy,gv_.xz)+gs_.z*dot(gv_.xz,gv_.xz);tc-=gv_;`,
+vec4 g4_=mix(aGc,aGr,nearK(gw_));gv_.y=dot(g4_,max(vec4(gv_.x,-gv_.x,gv_.z,-gv_.z),0.));vec2 gs_=(g4_.xz-g4_.yw)*.5;tc-=gv_;`,
   TREE_VARY = "varying float vMi;varying vec2 vTu;varying float vRow;varying float vA;varying vec3 vRg;varying vec3 vUp;",
   // 見る向きに近い2枚を混ぜる。rgb は「抜け」の分だけ薄まっているので割り戻す
   TREE_FRAG = `float i0=floor(vA),kv=smoothstep(.3,.7,vA-i0);vec2 tq=vec2(vTu.x/${TREE_VIEWS}.,(floor(vRow+.5)+vTu.y)/${TREE_ROWS}.);
@@ -84,7 +84,7 @@ function cardTreeMat(kind, near, far, grove) {
           LITE_GLSL +
           TREE_VARY +
           "uniform float uRow;uniform vec4 uTk,uTg;" +
-          (grove ? "attribute float aQ,aSp;attribute vec3 aGr,aGc;" : ""),
+          (grove ? "attribute float aQ,aSp;attribute vec4 aGr,aGc;" : ""),
       )
       // 板の奥行きは、幹の立つ所の1点にそろえる。並んだ板どうしが斜めに切り合って、葉の中にまっすぐな線が出るのを防ぐ
       .replace("#include <fog_vertex>", "#include <fog_vertex>\n{vec4 cz_=projectionMatrix*(viewMatrix*vec4(tw.xyz+tc*min(1.2/max(length(tc),1e-3),.5),1.)+vec4((viewMatrix*vec4(0.,fitY(gb_),0.,0.)).xyz,0.));if(cz_.w>1.)gl_Position.z=cz_.z/cz_.w*gl_Position.w;}")
@@ -105,7 +105,7 @@ vec3 transformed=inverse(im_)*of_;
 float cs_=smoothstep(.35,.8,.5+.5*sin((tw.x+uCS.x*2.6)*.0045+sin(tw.z*.0031)*2.)*sin((tw.z+uCS.x*1.3)*.0038+sin(tw.x*.0027)*1.7));
 vColor*=(1.-cs_*${glf(LOOK.cloudShadowLand)}*uCS.y)*(1.+(1.-cs_)*${glf(LOOK.sunlitBoost)}*uCS.y);
 vLm=lamp(tw.xyz+vec3(0.,of_.y,0.))*.5;
-${grove ? `vGs=.85*smoothstep(60.,200.,td)*smoothstep(.02,.2,dot(gs_.xy,-normalize(tc.xz))+min(tc.y/td,0.));vFr=vec2(smoothstep(200.,900.,td),smoothstep(${glf(LOOK.farDarkFrom)},${glf(LOOK.farDarkTo)},td));vColor*=1.-.2*smoothstep(200.,800.,td);vGn=normalize(vec3(-gs_.x,1.,-gs_.y))*1.6*smoothstep(150.,900.,td);` : ""}vHz=(1.-exp(-td/${glf(LOOK.hazeDist)}))*(.55+.45*smoothstep(5.,160.,tw.y))*${glf(LOOK.hazeAmount)};vHz=1.-(1.-vHz)*(1.-(1.-smoothstep(8.,90.,tw.y))*smoothstep(40.,350.,td)*(.06+.16*uMist));`,
+${grove ? `vec2 bk_=-normalize(tc.xz);vGs=.85*smoothstep(60.,200.,td)*smoothstep(.02,.2,dot(g4_,max(vec4(bk_.x,-bk_.x,bk_.y,-bk_.y),0.))+min(tc.y/td,0.));vFr=vec2(smoothstep(200.,900.,td),smoothstep(${glf(LOOK.farDarkFrom)},${glf(LOOK.farDarkTo)},td));vColor*=1.-.2*smoothstep(200.,800.,td);vGn=normalize(vec3(-gs_.x,1.,-gs_.y))*1.6*smoothstep(150.,900.,td);` : ""}vHz=(1.-exp(-td/${glf(LOOK.hazeDist)}))*(.55+.45*smoothstep(5.,160.,tw.y))*${glf(LOOK.hazeAmount)};vHz=1.-(1.-vHz)*(1.-(1.-smoothstep(8.,90.,tw.y))*smoothstep(40.,350.,td)*(.06+.16*uMist));`,
       );
     sh.fragmentShader = sh.fragmentShader
       .replace("#include <common>", "#include <common>\n" + SOFT_EDGE_GLSL + "uniform sampler2D tTree;uniform float uSn,uAu;uniform vec3 uHaze,uWood,uBase;varying float vHz;varying vec3 vLm;" + (grove ? "uniform float uLT,uThin;uniform vec3 uAirN,uAirF;varying float vGs;varying vec3 vGn;varying vec2 vFr;" : "") + TREE_VARY + LITE_GLSL)
@@ -179,20 +179,17 @@ function cardForest(kind, list, hgt, wid, near, far, shadow, tint, grove, rule =
     for (const k in geo.attributes) g2.setAttribute(k, geo.attributes[k]);
     g2.setAttribute("aGdy", new THREE.InstancedBufferAttribute(Float32Array.from(sel, ([x, y]) => gdy(x, y)), 1));
     if (grove) {
-      // 木立の中の木を斜面に沿って立てるための、地面の傾きと丸み（作品の単位）。尾根では、離れた木ほど低く
-      const q = 6,
+      // 木立の中の木を地面に沿って立てるための、東・西・南・北それぞれへの上り坂（作品の単位）。1つの傾きだけで決めると、
+      // 斜面から尾根を越えた先の木が、宙に持ち上がる。測る距離は木立の広がりほど
+      const q = 9,
         d = q / S;
       for (const [name, at] of [["aGr", grove.at || landY], ["aGc", grove.at || meshY]]) {
-        const gr = new Float32Array(sel.length * 3);
+        const gr = new Float32Array(sel.length * 4);
         sel.forEach(([x, y], i) => {
-          const h = at(x, y),
-            e = at(x + d, y),
-            w = at(x - d, y),
-            n = at(x, y + d),
-            s_ = at(x, y - d);
-          gr.set([(e - w) / (2 * q), (n - s_) / (2 * q), Math.min(0, (e + w + n + s_ - 4 * h) / (4 * q * q))], i * 3);
+          const h = at(x, y);
+          gr.set([(at(x + d, y) - h) / q, (at(x - d, y) - h) / q, (at(x, y + d) - h) / q, (at(x, y - d) - h) / q], i * 4);
         });
-        g2.setAttribute(name, new THREE.InstancedBufferAttribute(gr, 3));
+        g2.setAttribute(name, new THREE.InstancedBufferAttribute(gr, 4));
       }
       g2.setAttribute("aSp", new THREE.InstancedBufferAttribute(Float32Array.from(sel, (p) => p[5] ?? 1), 1));
     }
