@@ -103,23 +103,31 @@ function moveHouse(dt, c, W) {
     const dn = Math.hypot(nx - a, ny - b);
     return dn < 32 && dn < Math.hypot(B.x - a, B.y - b);
   });
+  // 砂浜や岩に乗り上げる手前で止まる（20-ground.js の dryAt）。もう乗り上げているときは、低いほうへ動ける
+  const dry0 = dryAt(B.x, B.y),
+    ashore = (x, y) => {
+      const h = dryAt(x, y);
+      return h > 0.05 && (dry0 <= 0.05 || h > dry0 + 1e-3);
+    };
   const blocked =
     crossW ||
     pierHit ||
     !inLake(nx, ny) ||
     depth(nx, ny) + LEVEL[c.month] / 100 < 0.3 ||
+    ashore(nx, ny) ||
     (!BP.reeds && inReeds(nx, ny) && !inReeds(B.x, B.y)) ||
     (!BP.reeds && inInner(nx, ny) && !inMain(nx, ny));
   if (blocked && !crossW && !pierHit) {
     const tx = B.x + (vx * SPEED * dt) / S,
       ty = B.y;
-    const ok1 = inLake(tx, ty) && depth(tx, ty) > 0.3,
-      ok2 = inLake(B.x, B.y + (vy * SPEED * dt) / S) && depth(B.x, B.y + (vy * SPEED * dt) / S) > 0.3;
+    const ty2 = B.y + (vy * SPEED * dt) / S,
+      ok1 = inLake(tx, ty) && depth(tx, ty) > 0.3 && !ashore(tx, ty),
+      ok2 = inLake(B.x, ty2) && depth(B.x, ty2) > 0.3 && !ashore(B.x, ty2);
     if (ok1) {
       B.x = tx;
       B.vy *= 0.5;
     } else if (ok2) {
-      B.y += (vy * SPEED * dt) / S;
+      B.y = ty2;
       B.vx *= 0.5;
     }
   }

@@ -141,6 +141,8 @@ function reedGeom() {
   return g;
 }
 // 近くの形のヨシと板のヨシの境目：この距離（uReedN）より近い板は畳み、同じ所に形の株を立てる。板ごとに少しずらして、一斉に替わらないように
+// 曇りや雨の日のヨシの色（板と近くの株で同じ）：空ぜんたいの光が茎の間へ回って奥まで明るくなり、日の色が抜けて、藁の黄色は灰みを帯びる（uBack は晴れで1、曇りで0）
+const REED_SKY = "uniform float uBack;vec3 reedSky(vec3 c){return mix(dot(c,vec3(.3,.59,.11))*vec3(1.07,1.,.86),c,.68+.32*uBack)*(1.48-.48*uBack);}\n";
 const REED_SWAP =
   "uniform float uReedN;float reedNear(vec2 c){float d=distance(c,cameraPosition.xz);return step(d,uReedN*(.72+.28*fract(sin(dot(floor(c*3.),vec2(12.9898,78.233)))*43758.5)));}\n";
 const REED_CUT = [0.22, 0.4, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]; // 刈り取られた所の割合の目安（1・2月）
@@ -199,7 +201,7 @@ function reedMat(near) {
       );
     // 刈り取り後のヨシ原・焼け跡：刈り残し（焼け残り）の立ったヨシの群れ、株の高さのむら、まばらな所と水の見える すき間
     sh.fragmentShader = sh.fragmentShader
-      .replace("#include <common>", "#include <common>\nuniform float uT;" + LITE_GLSL + FISH_SHAKE + "uniform float uCutT;uniform float uBurnOn;uniform vec4 uBurn[8];uniform float uGold,uBack;uniform vec3 uSunD;uniform sampler2D tAlt;uniform float uNt,uRS;uniform vec3 uHaze;varying vec2 vRW;varying float vRH;varying float vRY;varying float vGust;varying float vTp;float rh_(vec2 p){return fract(sin(dot(p,vec2(12.9898,78.233)))*43758.5);}float rn_(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(rh_(i),rh_(i+vec2(1,0)),f.x),mix(rh_(i+vec2(0,1)),rh_(i+1.),f.x),f.y);}")
+      .replace("#include <common>", "#include <common>\nuniform float uT;" + LITE_GLSL + FISH_SHAKE + "uniform float uCutT;uniform float uBurnOn;uniform vec4 uBurn[8];uniform float uGold;" + REED_SKY + "uniform vec3 uSunD;uniform sampler2D tAlt;uniform float uNt,uRS;uniform vec3 uHaze;varying vec2 vRW;varying float vRH;varying float vRY;varying float vGust;varying float vTp;float rh_(vec2 p){return fract(sin(dot(p,vec2(12.9898,78.233)))*43758.5);}float rn_(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(rh_(i),rh_(i+vec2(1,0)),f.x),mix(rh_(i+vec2(0,1)),rh_(i+1.),f.x),f.y);}")
       .replace(
         "#include <map_fragment>",
         `// 板は幅が広く、角の点を動かすと株ごと揺れてしまうので、絵のほうを画素ごとに横へずらす（先ほど大きく）
@@ -210,7 +212,7 @@ vec2 mu_=dFdx(vMapUv)*vec2(1024.,512.),mv_=dFdy(vMapUv)*vec2(1024.,512.);float m
 // 絵がならされると、透明な所の黒が縁に混じって、株のまわりが黒くふちどられる。その分を割り戻す。茎がやせて消えないよう、濃さも補う
 diffuseColor.rgb/=max(diffuseColor.a,.12);diffuseColor.a*=1.+.22*ml_;
 diffuseColor.rgb*=1.+fs_*.45; // 震える茎に光がちらつく
-{vec3 lv_=normalize(vec3(cameraPosition.x-vRW.x,0.,cameraPosition.z-vRW.y));diffuseColor.rgb*=lite(normalize(lv_*.6+vec3(0.,.25+.75*vRH,0.)),.45)*(1.18-.2*uGold)*(1.45-.45*uBack)+lamp(vec3(vRW.x,vRY,vRW.y))*(.35+.65*vRH);} // 立った茎は横からの光も受け、穂先ほど空の光を受ける。曇りや霧の日は、空ぜんたいの光が茎の間へ回って、奥まで明るい（uBack は晴れで1）
+{vec3 lv_=normalize(vec3(cameraPosition.x-vRW.x,0.,cameraPosition.z-vRW.y));diffuseColor.rgb=reedSky(diffuseColor.rgb)*lite(normalize(lv_*.6+vec3(0.,.25+.75*vRH,0.)),.45)*(1.18-.2*uGold)+diffuseColor.rgb*lamp(vec3(vRW.x,vRY,vRW.y))*(.35+.65*vRH);} // 立った茎は横からの光も受け、穂先ほど空の光を受ける
 float pn=rn_(vRW*.03)*.65+rn_(vRW*.11)*.35,bm=0.,emb=0.;
 if(uBurnOn>0.)for(int i=0;i<8;i++){vec4 b=uBurn[i];if(b.z<=0.)continue;float d=length(vRW-b.xy)+(pn-.5)*7.;bm=max(bm,smoothstep(b.z+1.5,b.z-1.5,d));emb=max(emb,exp(-pow((d-b.z)/2.2,2.))*b.w);}
 float keep=uBurnOn>0.?1.-bm:(uCutT>0.?smoothstep(uCutT-.04,uCutT+.04,pn):1.);
@@ -224,9 +226,9 @@ if(!alt||keep>.5){float fr_=smoothstep(.006,.03,fwidth(vMapUv.x)),rs_=mix(rh_(ve
  vec3 vd=normalize(vec3(vRW.x,vRY,vRW.y)-cameraPosition);vec3 sd_=normalize(uSunD);
  float bl=pow(max(dot(vd,sd_),0.),4.)*smoothstep(.5,.02,sd_.y)*smoothstep(-.06,.04,sd_.y),top=smoothstep(.5,.95,vRH);
  diffuseColor.rgb+=vec3(1.,.72,.36)*bl*top*uGold*uBack*.85+vec3(1.,.9,.7)*top*uGold*uBack*.04*smoothstep(0.,.3,sd_.y);
- diffuseColor.rgb*=(1.+vGust*.18*top)*(.7+.56*pn)*mix(vec3(1.09,.98,.84),vec3(.93,1.02,1.03),smoothstep(.3,.7,rn_(vRW*.021+7.)+(rh_(floor(vRW*.6))-.5)*.35))*mix(mix(vec3(.84,.88,.9),vec3(.86,.86,.83),vTp*.8),vec3(1.05,1.03,.98),smoothstep(.02,.75,vRH)); // 群落の中の、株の古さや密さによる淡い濃淡と、黄みがかった所・青みの残る所
+ diffuseColor.rgb*=(1.+vGust*.18*top)*(.7+.56*pn)*mix(vec3(1.06,.99,.88),vec3(.93,1.01,1.04),smoothstep(.3,.7,rn_(vRW*.021+7.)+(rh_(floor(vRW*.6))-.5)*.35))*mix(mix(vec3(.86,.9,.92),vec3(.62,.62,.6),vTp*.8),vec3(1.05,1.03,.98),smoothstep(.02,.75,vRH)); // 群落の中の、株の古さや密さによる淡い濃淡と、黄みがかった所・青みの残る所
  // 茎ごとの明るさの違い：上から見ても、ひと塊の布ではなく、細い茎と穂の集まりに見えるように
- float st_=rh_(vec2(floor(vMapUv.x*150.),floor(dot(vRW,vec2(.53,-.37)))));diffuseColor.rgb*=1.+(st_-.5)*(.22+.5*vTp);diffuseColor.rgb*=mix(vec3(1.),(.5+.36*smoothstep(.1,.85,vRH))*mix(vec3(1.),vec3(.96,.9,.86),uGold),vTp);
+ float st_=rh_(vec2(floor(vMapUv.x*150.),floor(dot(vRW,vec2(.53,-.37)))));diffuseColor.rgb*=1.+(st_-.5)*(.22+.5*vTp);diffuseColor.rgb*=mix(vec3(1.),(.5+.36*smoothstep(.1,.85,vRH))*mix(vec3(1.),vec3(.95,.94,.95),uGold),vTp);
  if(uRS>0.){float sg_=dot(diffuseColor.rgb,vec3(.34,.5,.16));diffuseColor.rgb=mix(diffuseColor.rgb,sg_*vec3(1.08,.96,.8),uRS*.5);
   diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.84,.86,.89)*lite(vec3(0.,1.,0.),.3)*1.1,uRS*clamp(smoothstep(.5,.98,vRH+(st_-.5)*.25)*(.2+.5*vTp),0.,1.)*(.55+.7*rt_));}
 }

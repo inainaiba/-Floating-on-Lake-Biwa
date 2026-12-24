@@ -231,7 +231,7 @@
   - 16-terrain-2-mesh.js：`terrMat`
 
 ## 16-terrain-4-reeds-0-look.js
-- 作る：`FISH_SHAKE`、`REED_CARDS`、`REED_CUT`、`REED_MONTH`、`REED_SWAP`、`REED_TEX`、`reedGeom`、`reedMat`、`reedTex`、`reedU`
+- 作る：`FISH_SHAKE`、`REED_CARDS`、`REED_CUT`、`REED_MONTH`、`REED_SKY`、`REED_SWAP`、`REED_TEX`、`reedGeom`、`reedMat`、`reedTex`、`reedU`
 - 使う：
   - 00-head.js：`LATE`
   - 04-clock.js：`clock`
@@ -377,11 +377,11 @@
   - 12-renderer.js：`PX_U`、`scene`
 
 ## 20-ground.js
-- 作る：`LANDUSE`、`LU_CELL`、`LU_L`、`LU_P`、`LU_S`、`groundH`、`groundM`、`houseM`、`isLand`、`landY`、`luH`、`luNearest`、`luPts`、`luU0`、`luV0`、`luW`、`terrainAt`
+- 作る：`HULL`、`LANDUSE`、`LU_CELL`、`LU_L`、`LU_P`、`LU_S`、`dryAt`、`groundH`、`groundM`、`houseM`、`isLand`、`landY`、`luH`、`luNearest`、`luPts`、`luU0`、`luV0`、`luW`、`terrainAt`
 - 使う：
   - 00a-data.js：`DATA`
   - 01-settings.js：`S`
-  - 06-inner-lakes.js：`inLake`
+  - 06-inner-lakes.js：`inLake`、`inMain`
   - 12-renderer.js：`QUALITY`
   - 16-terrain-0-ground.js：`TH`、`TW`、`VEX`、`nearAt`、`tdx`、`tdy`、`terrH`、`tx0`、`ty0`
   - 16-terrain-2b-fit.js：`meshM`
@@ -694,7 +694,7 @@
   - 30-audio.js：`SND`、`panV`
 
 ## 31-ui.js
-- 作る：`$`、`MAT_ICONS`、`dots`、`hex`、`mats`、`pick`、`replayWanted`、`restBtn`、`resumeLake`、`runHints`、`showName`
+- 作る：`$`、`MAT_ICONS`、`canStart`、`dots`、`hex`、`mats`、`pick`、`replayWanted`、`restBtn`、`resumeLake`、`runHints`、`showName`
 - 使う：
   - 00-head.js：`G`、`TRUE_RANDOM`
   - 01-settings.js：`S`
@@ -704,6 +704,7 @@
   - 11-state.js：`B`、`STATE`、`camX`、`camZ`
   - 18-buildings-0-common.js：`BUILDINGS`
   - 18-buildings-3-build.js：`BODY_COLORS`、`CUST`、`LIGHT_COLORS`、`buildHouse`、`house`、`inReeds`
+  - 20-ground.js：`dryAt`
   - 29-controls.js：`dist`、`distT`、`gl`、`pitch`、`yaw`、`yawT`
   - 30-audio.js：`SND`、`audioInit`
 
@@ -1042,7 +1043,7 @@
   - 14-water-1-look.js：`waterU`
   - 14-water-3-mesh.js：`water`
   - 16-terrain-2b-fit.js：`fitGround`
-  - 16-terrain-4-reeds-0-look.js：`FISH_SHAKE`、`REED_CARDS`、`REED_CUT`、`REED_MONTH`、`REED_SWAP`、`reedU`
+  - 16-terrain-4-reeds-0-look.js：`FISH_SHAKE`、`REED_CARDS`、`REED_CUT`、`REED_MONTH`、`REED_SKY`、`REED_SWAP`、`reedU`
   - 16-terrain-4-reeds-1-beds.js：`reedPts`、`reeds`
   - 20-ground.js：`landY`
   - 20-villages-layout.js：`bHash`、`houses`
@@ -1578,6 +1579,7 @@
   - 09-wind.js：`flow`
   - 11-state.js：`B`、`STATE`、`steer`
   - 18-buildings-3-build.js：`BP`、`inReeds`
+  - 20-ground.js：`dryAt`
   - 29-controls.js：`joyId`、`kIn`、`keys`、`yaw`
   - 31-ui.js：`restBtn`
 
@@ -1699,7 +1701,7 @@
   - 16-terrain-3-isles.js：`isleH`
   - 18-buildings-3-build.js：`CUST`、`buildHouse`、`house`、`reedMask`
   - 19-boats.js：`boatState`、`initBoatLights`、`updateBoats`
-  - 20-ground.js：`groundH`、`landY`、`terrainAt`
+  - 20-ground.js：`dryAt`、`groundH`、`landY`、`terrainAt`
   - 20-villages-layout.js：`houses`
   - 28-map.js：`drawFar`
   - 29-controls.js：`dist`、`distT`、`isFar`、`pitch`、`yaw`、`yawT`

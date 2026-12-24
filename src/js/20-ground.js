@@ -9,6 +9,14 @@ function landY(x, y) {
 function groundM(x, y) {
   return QUALITY.nearPatch ? terrainAt(x, y) : Math.max(0, meshM(x, y));
 }
+// 水から出ている地面の高さ（実寸m。水の上なら 0）：岸の線（inLake）より地形のほうが細かいので、湖の中でも砂浜や岩が水から出ている所がある
+// （岸から60mまでの3割ほど）。船は家の幅のまわり（16m）まで見る。細い内湖や水路では、真下だけ
+const HULL = [[16, 0], [-16, 0], [0, 16], [0, -16]];
+function dryAt(x, y) {
+  let h = groundM(x, y);
+  if (inMain(x, y)) for (const [a, b] of HULL) h = Math.max(h, groundM(x + a, y + b));
+  return h;
+}
 // 家の土台の高さ（実寸m）：ほかの物は地面の少し上（landY の 0.6。田や道が起伏に埋もれないため）に置くが、家は地面にじかに据える（0.05 上）
 const houseM = (x, y) => Math.max(0, groundM(x, y) - 0.55 / (S * VEX));
 function groundH(x, y) {

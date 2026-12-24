@@ -143,7 +143,7 @@ const reedBed = (() => {
         "#include <project_vertex>",
         `vec4 wp=modelMatrix*instanceMatrix*vec4(transformed,1.);vBu=position.xz;vec3 tb_=cameraPosition-wp.xyz;float bd_=length(tb_);
 vBa=smoothstep(.02,.22,tb_.y/max(length(tb_.xz),1.));vec4 mvPosition=viewMatrix*wp;gl_Position=projectionMatrix*mvPosition;
-vec4 bz_=projectionMatrix*viewMatrix*vec4(wp.xyz+tb_/bd_*min(3.,bd_*.3),1.);gl_Position.z=bz_.z/bz_.w*gl_Position.w; // 小さな波に隠れないよう、奥行きだけ少し手前に`,
+vec4 bz_=projectionMatrix*viewMatrix*vec4(wp.xyz+tb_/bd_*min(min(3.,bd_*.3),.3*bd_/max(tb_.y,.1)),1.);gl_Position.z=bz_.z/bz_.w*gl_Position.w; // 小さな波（高さ0.3ほど）に隠れないだけ、奥行きを手前に。ずらしすぎると、見下ろすとき茎の下のほうまで塗りつぶして、横一線に切れて見える`,
       );
     sh.fragmentShader = sh.fragmentShader
       .replace("#include <common>", "#include <common>\nuniform float uRS;varying vec2 vBu;varying float vBa;" + LITE_GLSL)

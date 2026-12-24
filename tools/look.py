@@ -5,6 +5,7 @@
   python3 tools/look.py shot '#0' --old HEAD             左に前の版（コミットの名前）、右に今
   python3 tools/look.py who '#32' .55,.93                画面の横・縦の割合の所を描いている物
   python3 tools/look.py try '#0' '' 'sB=sqrt(|||sB=.5*sqrt('   材質の式の一部を差し替えて並べる（'' は、そのまま。いくつでも）
+  python3 tools/look.py try '#22' '' 'js:each(o=>{if(o.geometry&&o.geometry.attributes.aRd)o.material.color.set(1,0,0)})'   ページの中で式を動かして並べる（each は、すべての物に）
 場面は番号のほか、「月,時,天気,建物@dx,dy,向き,見上げ,距離」でも書ける（tools/tour.py が画面に出す値）
   例：'5,12.0,0,3@12469,-2706,-2.9,.35,45'
 --q 画質（mid）　--size 幅x高さ（1200x675）　--box x0,y0,x1,y1（切り出す所を割合で）
@@ -59,11 +60,13 @@ def page(p, root, errs):
     return pg, lambda: (b.close(), srv.shutdown())
 
 
-def view(pg, s, n=3):
+def view(pg, s, n=3, js=''):
     """場面を初めから作り直して撮る（いつも同じ瞬間になるように）"""
     c, v = scene(s)
     pg.evaluate("a=>{__scene(a)}", c)
     pg.evaluate("a=>__set(...a)", v)
+    if js:
+        pg.evaluate("s=>{const G=__floating;new Function('G','each',s)(G,f=>G.scene.traverse(f))}", js)
     pg.evaluate("n=>__frames(n)", n)
     return Image.open(io.BytesIO(pg.screenshot())).convert('RGB')
 
@@ -143,12 +146,13 @@ with sync_playwright() as p:
         pg, end = page(p, ROOT, errs)
         ims = []
         for v in A.args[1:]:
-            e = v.split('|||') if v else []
+            js = v[3:] if v.startswith('js:') else ''  # 材質の式ではなく、ページの中で動かす式（G は __floating、each(名前の付いた関数) は全部の物に）
+            e = v.split('|||') if v and not js else []
             if e and not pg.evaluate(SWAP, e):
                 print('見つからない：', v[:80], '（組み立てで空白が詰められた形で書く）')
             if not e:
                 pg.evaluate(SWAP, [])
-            ims.append(crop(view(pg, A.args[0])))
+            ims.append(crop(view(pg, A.args[0], js=js)))
         end()
         sheet([ims[i:i + 2] for i in range(0, len(ims), 2)])
 print('誤り', errs[:3] or 'なし')
