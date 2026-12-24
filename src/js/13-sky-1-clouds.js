@@ -8,7 +8,7 @@ c=mix(c,mix(vec3(1.),vec3(.86,.9,.95),dw_),ci*(1.-uDark));
 float cl=max(smoothstep(.5-uCloud*.3,1.,nzF5(cp)),smoothstep(.62-uCloud*.15,.95,nzF5(vec2(cp.x*.35,cp.y*1.6)+7.))*.9)*smoothstep(0.,.12,vD.y);
 if(cl>0.){float cb=nzF5(cp+vec2(.05,.03));
 float cb2=nzF5(cp-uSunD.xz*.06);
-cl*=1.-.45*uCu*dw_;/* 積雲の出る昼は、空の青が見えるよう、薄雲を控える */vec3 cc=(1.-mix(.42,.2,dw_)*smoothstep(.45,.9,cb)+.18*smoothstep(.0,.3,cb-cb2))*mix(mix(vec3(1.),uTop*1.6,smoothstep(.25,0.,uSunD.y+.1)),uHor*.9,.35)*mix(mix(vec3(1.,.52,.38),vec3(1.,.72,.55),smoothstep(-.05,.12,uSunD.y)),vec3(1.),smoothstep(.05,.35,uSunD.y))*(1.+.35*smoothstep(.3,.0,uSunD.y)*smoothstep(-.12,.0,uSunD.y))*(1.-uDark*.6)*mix(vec3(1.),vec3(.8,.83,.87),dw_*(1.-uDark))+uSunC2*pow(sd,4.)*mix(.4,.15,dw_);
+cl*=1.-.45*uCu*dw_;/* 積雲の出る昼は、空の青が見えるよう、薄雲を控える */vec3 cc=(1.-mix(.42,.2,dw_)*smoothstep(.45,.9,cb)+.18*smoothstep(.0,.3,cb-cb2))*mix(mix(vec3(1.),uTop*1.6,smoothstep(.25,0.,uSunD.y+.1)),uHor*.9,.35)*mix(vec3(1.),mix(vec3(1.,.52,.38),vec3(1.,.72,.55),smoothstep(-.05,.12,uSunD.y)),smoothstep(.35,.05,uSunD.y)*uTw)*(1.+.35*smoothstep(.3,.0,uSunD.y)*smoothstep(-.12,.0,uSunD.y))*(1.-uDark*.6)*mix(vec3(1.),vec3(.8,.83,.87),dw_*(1.-uDark))+uSunC2*pow(sd,4.)*mix(.4,.15,dw_);
 c=mix(c,cc,cl*.85);}
 // 雲の銀の縁：太陽の近くの雲の輪郭が白く光る
 // 雲に映る街明かり：夜、街のある方角の雲の底が橙に照らされる

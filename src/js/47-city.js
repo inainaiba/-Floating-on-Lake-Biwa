@@ -380,7 +380,56 @@ else diffuseColor.rgb*=mix(.7,1.,smoothstep(0.,9.,vHb_.z))*(.94+.08*smoothstep(8
       tw.scale.set(w, h, d);
       tw.rotation.y = -r;
       g.add(tw);
-      const base = new THREE.Mesh(new THREE.BoxGeometry(1, 1, 1).translate(0, 0.5, 0), new THREE.MeshStandardMaterial({ color: 0xd9d5cc, roughness: 0.85 }));
+      // 足もとの低い棟：1階は柱の並ぶガラスのロビー、2階は宴会場の横長の窓。上の縁に庇
+      const lobby = (paint) =>
+          cvTex(128, 64, (gg, cw, ch) => {
+            const Rr = rnd(78),
+              rect = (c, x0, y0, w0, h0) => ((gg.fillStyle = c), gg.fillRect(x0, y0, w0, h0));
+            paint(rect, Rr, cw, ch, gg);
+          }),
+        m2 = new THREE.MeshStandardMaterial({
+          color: 0xe6e2d8,
+          roughness: 0.75,
+          map: lobby((rect, Rr, cw, ch, gg) => {
+            rect("#f1eee6", 0, 0, cw, ch);
+            rect("#c9c6be", 0, 6, cw, 1.5); // 庇の影
+            const q = gg.createLinearGradient(0, 16, 0, 30);
+            q.addColorStop(0, "#55626c");
+            q.addColorStop(1, "#93a2ac");
+            rect(q, 0, 17, cw, 11);
+            for (let xx = 0; xx < cw; xx += 8) rect("#dcd9d1", xx, 17, 1, 11);
+            rect("#bdbab2", 0, 36, cw, 2);
+            const q2 = gg.createLinearGradient(0, 38, 0, ch);
+            q2.addColorStop(0, "#3f4a52");
+            q2.addColorStop(1, "#8b9aa3");
+            rect(q2, 0, 38, cw, ch - 40);
+            for (let xx = 0; xx < cw; xx += 4) rect("rgba(225,228,226,.5)", xx, 38, 0.6, ch - 40);
+            for (let xx = 2; xx < cw; xx += 32) rect("#e9e6de", xx, 36, 4, ch - 36); // 柱
+            rect("#a8a59c", 0, ch - 2, cw, 2);
+          }),
+          emissiveMap: lobby((rect, Rr, cw, ch, gg) => {
+            rect("#000", 0, 0, cw, ch);
+            for (let xx = 0; xx < cw; xx += 8) if (Rr() < 0.55) rect("#ffdfae", xx + 1, 18, 7, 9);
+            const q = gg.createLinearGradient(0, 39, 0, ch); // ロビー：天井の灯りが、床へ向かって淡くなる
+            q.addColorStop(0, "#a37d4e");
+            q.addColorStop(1, "#33261a");
+            for (let xx = 6; xx < cw; xx += 32) for (let k = 0; k < 7; k++) rect(q, xx + k * 4, 40, 3.2, ch - 43);
+          }),
+          emissive: 0xffffff,
+          emissiveIntensity: 0,
+        }),
+        bg = new THREE.BoxGeometry(1, 1, 1).translate(0, 0.5, 0),
+        bu = bg.attributes.uv;
+      for (const t of [m2.map, m2.emissiveMap]) t.wrapS = THREE.RepeatWrapping;
+      for (let k = 0; k < 24; k++) {
+        const side = k >> 2; // 面の順は +x -x +y -y +z -z
+        if (side === 2 || side === 3) bu.setXY(k, 0.02, 0.98);
+        else bu.setX(k, (bu.getX(k) * (side < 2 ? d * 2.2 : w * 1.6)) / 24);
+      }
+      m2.onBeforeCompile = m.onBeforeCompile;
+      m2.customProgramCacheKey = m.customProgramCacheKey;
+      mats.push(m2);
+      const base = new THREE.Mesh(bg, m2);
       base.position.copy(tw.position);
       base.scale.set(w * 1.6, 12, d * 2.2);
       base.rotation.y = -r;

@@ -216,9 +216,10 @@ function renderPost(c, wxNow, day, sunAngle) {
     u.uVeil.value = pass * pass * cl * Math.min(1, day * 3) * (1 - wxNow.gray);
   }
   u.uTm.value = (performance.now() / 1000) % 100;
-  u.uDay.value = light;
+  const wk = 1 - 0.8 * Math.min(1, wxNow.gray * 1.1); // 雲が厚いほど、朝夕の金色を抜く（暗くはしない）
+  u.uDay.value = Math.max(light, warm * (1 - wk) * 0.8);
   u.uMorn.value = Math.max(0, 1 - Math.abs(c.phase - 0.34) / 0.08) * (1 - wxNow.gray * 0.5);
-  u.uWarm.value = warm;
+  u.uWarm.value = warm * wk;
   u.uDull.value = Math.min(1, wxNow.gray * 1.3) * u.uDay.value;
   renderer.toneMapping = THREE.NoToneMapping;
   draw(G.brRT, G.brS);

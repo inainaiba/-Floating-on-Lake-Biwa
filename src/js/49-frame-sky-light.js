@@ -66,7 +66,7 @@ function updateSkyLight(dt, t, c, W) {
     const top = TC[3]
       .copy(sky)
       .lerp(KC(0x2f73c8), 0.6 * Math.min(1, day * 2) * (1 - wxNow.gray))
-      .lerp(KC(0x7d8fc0), 0.85 * (1 - Math.min(1, day * 2.5)));
+      .lerp(KC(0x7d8fc0), 0.85 * (1 - Math.min(1, day * 2.5)) * (1 - 0.8 * Math.min(1, wxNow.gray * 1.1) * Math.min(1, Math.max(0, (AS.sun.y + 0.14) / 0.1)))); // 薄明の青。雲に覆われた朝夕は灰色のまま（夜は青みを残す）
     const hor = TC[4].copy(sky).lerp(KC(0xe9eef2), 0.5 * Math.min(1, day * 2) * (1 - wxNow.gray * 0.5));
     skyU.uTop.value.copy(top);
     skyU.uHor.value.copy(hor);
@@ -132,7 +132,7 @@ function updateSkyLight(dt, t, c, W) {
     skyU.uMw.value = (0.55 + 0.9 * Math.max(0, 1 - Math.abs(c.month - 7) / 2.5)) * (0.3 + 0.7 * Math.abs(skyU.uMp.value - 0.5) * 2);
     skyU.uCu.value = SEASON.cumulus[c.month] * (1 - wxNow.gray * 0.8) * (wxNow.rain > 0.3 ? 0 : 1);
     skyU.uDark.value = wxNow.dark;
-    skyU.uTw.value = (1 - wxNow.dark) * (1 - 0.65 * wxNow.gray);
+    skyU.uTw.value = (1 - wxNow.dark) * (1 - 0.92 * Math.min(1, wxNow.gray * 1.1));
     // 薄雲越しのぼんやりした太陽：高曇りや巻雲の多い日
     skyU.uVeil.value = Math.min(1, Math.max(0, 1 - Math.abs(wxNow.gray - 0.45) * 3.5) + Math.max(0, skyU.uCi.value - 0.45) * 1.2) * (wxNow.rain > 0.3 ? 0 : 1);
     skyU.uWin.value = c.month === 11 || c.month <= 1 ? 1 : c.month === 10 || c.month === 2 ? 0.5 : 0;
@@ -268,7 +268,7 @@ function updateSkyLight(dt, t, c, W) {
     sun.position.copy(ld).multiplyScalar(100).add(house.position);
   }
   sun.target.position.copy(house.position);
-  const warm = 1 - Math.min(1, day * 2.5);
+  const warm = (1 - Math.min(1, day * 2.5)) * (1 - 0.85 * Math.min(1, wxNow.gray * 1.1)); // 厚い雲の朝夕は、金色の光が届かない
   sun.color.setRGB(1, 1 - 0.3 * warm - 0.04, 1 - 0.55 * warm - 0.1);
   sun.intensity = (0.3 + 1.25 * day) * (1 - wxNow.gray * 0.6) + fl * 2;
   hemi.intensity = (0.38 + LOOK.shadeDay * day) * (1 - wxNow.dark * 0.4) + fl;
