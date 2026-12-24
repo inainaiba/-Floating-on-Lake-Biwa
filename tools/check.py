@@ -5,6 +5,10 @@
   python3 tools/check.py --quick    代表の7場面だけ撮る
   python3 tools/check.py --accept   今回の撮影を新しい基準にする
   python3 tools/check.py --start    開始地点の検査だけ（10回開始して、陸や島に埋まらないか）
+  python3 tools/check.py --tap      画面のボタンが別の部品に覆われていないかだけ
+  python3 tools/check.py --shots    撮影と比較だけ（上の2つをしない）
+  python3 tools/check.py --top      コミット済みの基準と、今の基準（--accept の後）の違いが大きい6場面を check/now/top.png に並べる
+  --nobuild を付けると、組み立てを省く（tools/local.py が、1回組み立ててから分けて走らせるときに使う）
   （撮影のあとには、画面のボタンが別の部品に覆われていないかも、パソコンとスマートフォンの大きさで調べる）
 
 結果
@@ -95,11 +99,17 @@ def snap(pg, path):
         pg.evaluate('()=>__pause(false)')
 
 
-def serve():
+def serve(root=None):
+    # 今の src から組み立てた docs かを確かめる（組み立てに失敗したまま前の版を撮って、直っていないと思い込んだことがある）
+    st = pathlib.Path(root or R) / 'check/now/build.stamp'
+    if st.exists() and pathlib.Path(root or R).resolve() == R:
+        from stamp import stamp
+        if st.read_text() != stamp(R):
+            print('★注意：src が変わっているのに、組み立て直していません（python3 build.py が失敗したか、忘れています）', flush=True)
     class Q(http.server.SimpleHTTPRequestHandler):
         def log_message(self, *a):
             pass
-    h = functools.partial(Q, directory=str(R))
+    h = functools.partial(Q, directory=str(root or R))
     s = http.server.ThreadingHTTPServer(('127.0.0.1', 0), h)
     threading.Thread(target=s.serve_forever, daemon=True).start()
     return s
@@ -244,6 +254,31 @@ def sheet(idx):
     return report
 
 
+def top(n=6):
+    """コミット済みの基準（左）と今の基準（右）を、違いの大きい順に n 場面並べる。変更が思わぬ場面に効いていないかを1枚で見る"""
+    import subprocess, io
+    rows = []
+    for f in sorted(BASE.glob('*.png')):
+        old = subprocess.run(['git', 'show', f'HEAD:{f.relative_to(R).as_posix()}'], cwd=R, capture_output=True).stdout
+        if not old:
+            continue
+        a, b = Image.open(io.BytesIO(old)).convert('RGB'), Image.open(f).convert('RGB')
+        # 波や雨の細かい動きは毎回違うので、64×40 に均してから比べる
+        small = [q.resize((64, 40), Image.BOX) for q in (a, b)]
+        h = ImageChops.difference(*small).convert('L').histogram()
+        rows.append((sum(i * c for i, c in enumerate(h)) / (64 * 40), int(f.stem), a, b))
+    rows.sort(key=lambda t: -t[0])
+    print('違いの大きい順：', '、'.join(f'{i:02d} {SCENES[i][0]} {d:.1f}' for d, i, _, _ in rows[:n * 2]))
+    W, H = 480, 310
+    img = Image.new('RGB', (W * 4, H * -(-n // 2)), 'white')
+    for k, (d, i, a, b) in enumerate(rows[:n]):
+        for j, q in enumerate((a, b)):
+            q.thumbnail((W - 4, H - 4))
+            img.paste(q, (k % 2 * 2 * W + j * W, k // 2 * H))
+    OUT.mkdir(parents=True, exist_ok=True)
+    img.save(OUT / 'top.png')
+
+
 # 押せるかの検査：パソコンとスマートフォンの大きさで、画面のボタンの真ん中に別の部品が重なっていないかを調べる
 # （選ぶ画面の板が矢印を覆って「01しか選べない」ことがあった。撮影は内部の命令で操作するので、これでは見つからない）
 TAP_SELECT = ['prev', 'next', 'go', 'bright', 'ab']
@@ -281,20 +316,30 @@ def tap_check():
 
 
 def main():
+    import subprocess
     a = sys.argv[1:]
+
+    def build():
+        if '--nobuild' not in a:
+            subprocess.run([sys.executable, str(R / 'build.py')], cwd=R, check=True)
+
     if '--start' in a:
-        import subprocess
-        subprocess.run([sys.executable, str(R / 'build.py')], cwd=R, check=True)
-        bad, errs = start_check()
+        build()
+        bad, errs = start_check(6 if '--nobuild' in a else 10)
         sys.exit(1 if bad or errs else 0)
+    if '--top' in a:
+        return top()
+    if '--tap' in a:
+        build()
+        sys.exit(1 if tap_check() else 0)
     if '--accept' in a:
         BASE.mkdir(parents=True, exist_ok=True)
-        for f in OUT.glob('*.png'):
+        fs = [f for f in OUT.glob('*.png') if f.stem.isdigit()]  # look.py などの絵は入れない
+        for f in fs:
             shutil.copy(f, BASE / f.name)
-        print('基準を更新しました：', len(list(OUT.glob('*.png'))), '場面')
+        print('基準を更新しました：', len(fs), '場面')
         return
-    import subprocess
-    subprocess.run([sys.executable, str(R / 'build.py')], cwd=R, check=True)
+    build()
     idx = QUICK if '--quick' in a else list(range(len(SCENES)))
     print('撮影中…')
     # 場面は1枚のページで順に撮る。並べて同時に撮ると、前の場面の状態（雨上がりの澄んだ空気など）が
@@ -303,7 +348,7 @@ def main():
     for line in sheet(idx):
         print(line)
     print('比較画像：check/sheet.png')
-    if True:
+    if '--shots' not in a:
         bad, e2 = start_check(3 if '--quick' in a else 6)
         errs += e2 + [f'開始地点が陸や島に近すぎ：{r}' for r in bad]
         errs += [f'ボタンが覆われて押せない：{x}' for x in tap_check()]

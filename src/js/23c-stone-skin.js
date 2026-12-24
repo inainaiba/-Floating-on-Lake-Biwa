@@ -4,10 +4,7 @@
    ・solidSkin：のっぺりした箱の材質に、打ち継ぎ目・雨だれ・むら・水ぎわの濡れと藻を付ける。wood なら、板を1枚ずつ並べた床に。
      目地や板は長い向き（axis。省くと物の x の向き）に並べ、遠くでは細かい模様をならす
    どちらも絵は使わず、雑音（NZ_U）から計算する。fitGround は、この後に付ける */
-const stoneGeo = (r) => {
-  skipRnd(4); // 形を1つ作ったときと同じだけ、読み込みの間の乱数を進める（あとの部品の配置を変えない）
-  return noRnd(() => stoneGeo_(r));
-};
+const stoneGeo = (r) => noRnd(() => stoneGeo_(r));
 const stoneGeo_ = (r) => {
   // 角の少ない玉（42点）。点をまとめて、面の境をなめらかに
   const g0 = new THREE.IcosahedronGeometry(r, 1).attributes.position,

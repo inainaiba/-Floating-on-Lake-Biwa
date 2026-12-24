@@ -1,4 +1,4 @@
-/* ---------- 山と水辺の植物と雲：竹林、山肌を這う雲、ススキ、水辺の林、湖岸の松並木 ---------- */
+/* ---------- 山と水辺の植物：竹林、ススキ、水辺の林、湖岸の松並木 ---------- */
 G.life = (() => {
   const R = rnd(9393);
   // 竹林：集落の裏手に、ところどころ
@@ -10,85 +10,13 @@ G.life = (() => {
     for (let k = 0; k < 4; k++) {
       const x = h.x + Math.cos(h.rot + 1.57) * (60 + R() * 60) + (R() - 0.5) * 40,
         y = h.y + Math.sin(h.rot + 1.57) * (60 + R() * 60) + (R() - 0.5) * 40;
-      if (!inLake(x, y)) bam.push([x, y, landY(x, y), 0.9 + R() * 0.4, R()]);
+      if (inLake(x, y)) continue;
+      const p = [x, y, landY(x, y), 0.9 + R() * 0.4, R()];
+      if (distShore(x, y) > 80) bam.push(p); // 砂浜には生えない
     }
   });
   if (bam.length) cardForest("bamboo", bam, 14, 8, QUALITY.nearTrees[0], QUALITY.nearTrees[1], false);
   }
-
-  // 山肌を這う雲：雨上がりや曇りの日、山の中腹にゆっくり流れる白い雲
-  const ctx = (() => {
-    const c = document.createElement("canvas");
-    c.width = 128;
-    c.height = 64;
-    const g = c.getContext("2d");
-    for (let i = 0; i < 40; i++) {
-      const x = 20 + Math.random() * 88,
-        y = 22 + Math.random() * 20,
-        r = 10 + Math.random() * 16,
-        gr = g.createRadialGradient(x, y, 0, x, y, r);
-      gr.addColorStop(0, "rgba(255,255,255,.35)");
-      gr.addColorStop(1, "rgba(255,255,255,0)");
-      g.fillStyle = gr;
-      g.fillRect(0, 0, 128, 64);
-    }
-    return new THREE.CanvasTexture(c);
-  })();
-  // 形は、向きの決まった縦の板3枚（60°ずつ）と水平の板1枚を重ねたもの。いつもこちらを向く板（Sprite）だと、
-  // 視点を回すと雲の形が一緒に回って見えたため。真横から見える板ほど薄くして、板の縁を見せない
-  const cloudG = (() => {
-    const parts = [0, 1, 2].map((k) => new THREE.PlaneGeometry(1, 1).rotateY((k * Math.PI) / 3));
-    parts.push(new THREE.PlaneGeometry(1, 2.4).rotateX(-Math.PI / 2));
-    const g = new THREE.BufferGeometry(),
-      at = (n) => new THREE.BufferAttribute(new Float32Array(parts.flatMap((q) => [...q.attributes[n].array])), n === "uv" ? 2 : 3);
-    for (const n of ["position", "normal", "uv"]) g.setAttribute(n, at(n));
-    g.setIndex(parts.flatMap((q, k) => [...q.index.array].map((v) => v + k * 4)));
-    return g;
-  })();
-  const cloudM0 = new THREE.MeshBasicMaterial({ map: ctx, color: 0xf2f4f6, transparent: true, depthWrite: false, opacity: 0, side: THREE.DoubleSide });
-  cloudM0.onBeforeCompile = (sh) => {
-    sh.vertexShader = sh.vertexShader
-      .replace("#include <common>", "#include <common>\nvarying float vFd;")
-      .replace("#include <project_vertex>", "#include <project_vertex>\nvFd=smoothstep(.12,.6,abs(dot(normalize(mat3(modelViewMatrix)*normal),normalize(-mvPosition.xyz))));");
-    sh.fragmentShader = sh.fragmentShader
-      .replace("#include <common>", "#include <common>\nvarying float vFd;")
-      .replace("#include <map_fragment>", "#include <map_fragment>\ndiffuseColor.a*=vFd*.55;");
-  };
-  cloudM0.customProgramCacheKey = () => "mtcloud";
-  const clouds = [];
-  for (let i = 0; i < 40; i++) {
-    const s = new THREE.Mesh(cloudG, cloudM0.clone());
-    s.material.onBeforeCompile = cloudM0.onBeforeCompile;
-    s.material.customProgramCacheKey = cloudM0.customProgramCacheKey;
-    s.rotation.y = R() * 6.28;
-    s.renderOrder = 2;
-    s.visible = false;
-    scene.add(s);
-    clouds.push({ s, ok: false, ph: R() * 6 });
-  }
-  let cloudAt = null;
-  const placeClouds = () => {
-    const cx = camera.position.x,
-      cz = camera.position.z;
-    cloudAt = [cx, cz];
-    for (const cl of clouds) {
-      cl.ok = false;
-      for (let k = 0; k < 30; k++) {
-        const a = Math.random() * 6.28,
-          d = 400 + Math.random() * 1600,
-          x = cx + Math.cos(a) * d,
-          z = cz + Math.sin(a) * d,
-          hgt = terrainAt(x / S, z / S) * S * VEX;
-        if (hgt > 35) {
-          cl.s.position.set(x, hgt * (0.55 + Math.random() * 0.25), z);
-          const w = 260 + Math.random() * 320;
-          cl.s.scale.set(w, w * 0.32, w);
-          cl.ok = true;
-          break;
-        }
-      }
-    }
-  };
 
   // ススキ：秋（9〜11月）、田のあぜと山すそに穂が揺れる
   const susT = { value: 0 };
@@ -106,33 +34,34 @@ G.life = (() => {
           g.stroke();
         };
       g.lineCap = "round";
-      for (let k = 0; k < 46; k++) {
-        const x0 = w * (0.3 + Q() * 0.4),
-          sp = (Q() - 0.5) * w * 0.85,
-          y = h * (0.34 + Q() * 0.4),
-          v = Q() * 40;
-        ln(x0, h, x0 + sp * 0.25, y - 20, x0 + sp, y + Math.abs(sp) * 0.35, 1.6 + Q() * 1.2, `rgb(${120 + v},${122 + v},${72 + v * 0.6})`);
+      // 葉：株もとから外へ弓なりにしなる。灰みの緑から藁色まで、1枚ずつ少し違う色
+      for (let k = 0; k < 52; k++) {
+        const x0 = w * (0.42 + Q() * 0.16),
+          sp = (Q() - 0.5) * w * 0.92,
+          y = h * (0.3 + Q() * 0.42),
+          v = Q() * 34 - 8,
+          dry = Q();
+        ln(x0, h, x0 + sp * 0.22, y - 26, x0 + sp, y + Math.abs(sp) * (0.3 + Q() * 0.5), 1.3 + Q() * 1.1, `rgb(${108 + v + dry * 40},${114 + v + dry * 20},${82 + v + dry * 14})`);
       }
-      for (let k = 0; k < 9; k++) {
-        const x0 = w * (0.34 + Q() * 0.32),
-          sp = (Q() - 0.5) * w * 0.55,
+      for (let k = 0; k < 13; k++) {
+        const x0 = w * (0.42 + Q() * 0.16),
+          sp = (Q() - 0.5) * w * 0.72,
           x1 = x0 + sp,
-          y1 = h * (0.07 + Q() * 0.2),
+          y1 = h * (0.05 + Q() * 0.27),
           sg = sp < 0 ? -1 : 1;
-        ln(x0, h, x0 + sp * 0.2, h * 0.5, x1, y1 + 34, 1.7, "rgb(168,152,104)");
+        ln(x0, h, x0 + sp * 0.2, h * 0.5, x1, y1 + 34, 1.3, "rgb(158,146,112)");
         // 穂：軸から、垂れる毛の束を
-        for (let j = 0; j < 17; j++) {
-          const t = j / 17,
-            bx = x1 + sg * t * t * 9,
-            by = y1 + 40 - t * 42,
+        for (let j = 0; j < 22; j++) {
+          const t = j / 22,
+            bx = x1 + sg * t * t * 14,
+            by = y1 + 50 - t * 52 + t * t * 8,
             l = 9 + Q() * 12 * (1 - t * 0.4),
             d = sg * (0.2 + Q() * 0.75) * l,
             v = Q() * 34;
-          ln(bx, by, bx + d * 0.7, by - l * 0.55, bx + d, by + l * (0.15 + Q() * 0.5), 0.9 + Q() * 0.6, `rgba(${214 + v},${204 + v},${182 + v},.9)`);
+          ln(bx, by, bx + d * 0.7, by - l * 0.55, bx + d, by + l * (0.15 + Q() * 0.5), 0.9 + Q() * 0.6, `rgba(${198 + v},${188 + v},${164 + v},.8)`);
         }
       }
     });
-    skipRnd(62);
     const geo = new THREE.PlaneGeometry(2.4, 3.2).translate(0, 1.6, 0),
       g2 = geo.clone().rotateY(Math.PI / 2),
       gm = new THREE.BufferGeometry();
@@ -226,7 +155,6 @@ G.life = (() => {
     const own = G.forest.slice(k0).filter((I) => I.userData.kind === "willow");
     return own;
   });
-  skipRnd(24);
   // 湖岸の松並木：近江舞子・北小松・萩の浜・宮ヶ浜の白砂青松
   if (LOOK.show.pines) {
     const SITES = [
@@ -271,18 +199,6 @@ G.life = (() => {
     G.pines = P; // 松風の音（43m-matsukaze.js）が、近くの松を探すのに使う
   }
   function update(dt, t, c, day, wxNow) {
-    const cx = camera.position.x,
-      cz = camera.position.z;
-    // 雲
-    const want = LOOK.show.mountainClouds && day > 0.05 ? Math.min(1, Math.max(0, (wxNow.gray - 0.35) * 2) + wxNow.rain * 0.8 + wxNow.white * 0.6) : 0;
-    if (want > 0.02 && (!cloudAt || Math.hypot(cloudAt[0] - cx, cloudAt[1] - cz) > 1200)) placeClouds();
-    for (const cl of clouds) {
-      cl.s.visible = cl.ok && want > 0.02 && !isFar;
-      if (!cl.s.visible) continue;
-      cl.s.position.x += Math.cos(cl.ph) * dt * 1.2;
-      cl.s.position.z += Math.sin(cl.ph) * dt * 1.2;
-      cl.s.material.opacity = want * (0.55 + 0.25 * Math.sin(t * 0.05 + cl.ph));
-    }
     susT.value = t;
     susuki.visible = LOOK.show.susuki && c.month >= LOOK.months.susuki[0] && c.month <= LOOK.months.susuki[1];
     // 水辺の林の季節：冬は葉を落として枝の灰色、春は芽吹きの淡い緑、秋は黄色
@@ -290,4 +206,4 @@ G.life = (() => {
   }
   return { update, bam, susuki };
 })();
-onFrame(70, (f) => G.life.update(f.dt, f.t, f.c, f.day, f.wxNow)); // 毎フレームの更新（竹林・雲・ススキなど。順番は 00-head.js の onFrame）
+onFrame(70, (f) => G.life.update(f.dt, f.t, f.c, f.day, f.wxNow)); // 毎フレームの更新（竹林・ススキなど。順番は 00-head.js の onFrame）

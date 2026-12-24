@@ -1,17 +1,20 @@
 import * as THREE from "three";
 
 // 読み込みの間（景物の配置・手描きの模様など）の乱数は、決まった種から出す。見る人みな同じ湖になり、確認の撮影も揺れない。
+// 種は部品ごと（build.py が部品の始まりに seedPart(部品の名前) を入れる）。1つの部品を直しても、ほかの部品の配置は変わらない。
 // 本当の乱数は TRUE_RANDOM（始まりの場所を選ぶときだけ）。組み立てが終わると Math.random を元に戻す（53-frame.js。舟の現れ方などは見る人ごと）
 const TRUE_RANDOM = Math.random;
-Math.random = (() => {
-  let a = 0x2f6b3a91;
-  return () => {
-    a = (a + 0x6d2b79f5) | 0;
-    let t = Math.imul(a ^ (a >>> 15), 1 | a);
-    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
-    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-  };
-})();
+let partRnd = 0x2f6b3a91;
+const seedPart = (name) => {
+  partRnd = 0x2f6b3a91;
+  for (let i = 0; i < name.length; i++) partRnd = Math.imul(partRnd ^ name.charCodeAt(i), 0x01000193);
+};
+Math.random = () => {
+  partRnd = (partRnd + 0x6d2b79f5) | 0;
+  let t = Math.imul(partRnd ^ (partRnd >>> 15), 1 | partRnd);
+  t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+  return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+};
 // 毎フレームの更新：景物の部品は onFrame(順番, 関数) で登録し、53-frame.js が順番の小さい順に呼ぶ。
 // 関数は f = { dt, t, c, day, W, wxNow }（経った秒・動きの時刻・時計・昼の明るさ・風・今の天気）を受け取る。
 // 部品を足し引きしても 53-frame.js を書き換えずに済む。順番は、ほかの部品の動きを使う部品を後にするためのもの
@@ -36,12 +39,8 @@ if (window.__floating) {
     return orig.call(this, a, b);
   };
 }
-// three.js は物を作るたびに名札（uuid）に Math.random を使う。読み込みの間の乱数（00-head.js）をずらして
-// 後の部品の配置（木など）が変わらないよう、後から足した物は noRnd の中で（本当の乱数で）作る
-// 前の作りが使っていた乱数の回数だけ空回しする（作りを変えても、あとの部品の配置が変わらない）
-const skipRnd = (n) => {
-  while (n-- > 0) Math.random();
-};
+// three.js は物を作るたびに名札（uuid）に Math.random を使う。同じ部品の中の、あとの配置（木など）が変わらないよう、
+// 後から足した物は noRnd の中で（本当の乱数で）作る
 const noRnd = (fn) => {
   const r = Math.random;
   Math.random = TRUE_RANDOM;
@@ -275,46 +274,44 @@ function updTree(o, force) {
 // 自分では何も描かない。実行中に1本ずつ位置や色を変える物（userData.noChunk）には使わない
 function chunkify(mesh) {
   if (!mesh.isInstancedMesh || mesh.userData.noChunk || mesh.count < 200) return;
-  const M = new THREE.Matrix4(),
+  // 置き場所の表（16個ずつの数）を直に読む：Matrix4 を1つずつ作り直すより速い（湖全体で十数万個ある）
+  const E = mesh.instanceMatrix.array,
+    C = mesh.instanceColor && mesh.instanceColor.array,
+    px = mesh.position.x / S,
+    pz = mesh.position.z / S,
     groups = new Map();
   for (let i = 0; i < mesh.count; i++) {
-    mesh.getMatrixAt(i, M);
+    const o = i * 16;
     // 大きさ0で隠した物（その形を使わない家など）は、区画に入れない。描かなくても頂点の計算はかかるため（見た目は同じ）
-    if (Math.abs(M.determinant()) < 1e-12) continue;
-    const k = chunkOf(M.elements[12] / S + mesh.position.x / S, M.elements[14] / S + mesh.position.z / S, mesh.userData.chunkSize); // 区画の大きさを変えたい物は chunkSize（実寸m）
-    if (!groups.has(k)) groups.set(k, []);
-    groups.get(k).push(i);
+    const det = E[o] * (E[o + 5] * E[o + 10] - E[o + 6] * E[o + 9]) - E[o + 1] * (E[o + 4] * E[o + 10] - E[o + 6] * E[o + 8]) + E[o + 2] * (E[o + 4] * E[o + 9] - E[o + 5] * E[o + 8]);
+    if (Math.abs(det) < 1e-12) continue;
+    const k = chunkOf(E[o + 12] / S + px, E[o + 14] / S + pz, mesh.userData.chunkSize), // 区画の大きさを変えたい物は chunkSize（実寸m）
+      g = groups.get(k);
+    if (g) g.push(i);
+    else groups.set(k, [i]);
   }
   if (groups.size < 2) return;
-  const col = new THREE.Color();
+  // idx の番号の分だけを、n 個ずつの表 a から抜き出す
+  const pick = (a, n, idx) => {
+    const r = new a.constructor(idx.length * n);
+    for (let j = 0, w = 0; j < idx.length; j++) for (let q = 0, o = idx[j] * n; q < n; q++) r[w++] = a[o++];
+    return new THREE.InstancedBufferAttribute(r, n);
+  };
   // 1つずつの値を持つ属性（窓の模様の種類など）があれば、区画ごとに並べ直した形状を作る（そのままだと番号がずれる）
-  const inst = Object.entries(mesh.geometry.attributes).filter(([, a]) => a.isInstancedBufferAttribute);
+  const at = Object.entries(mesh.geometry.attributes),
+    inst = at.some(([, a]) => a.isInstancedBufferAttribute);
   for (const idx of groups.values()) {
     let geo = mesh.geometry;
-    if (inst.length) {
+    if (inst) {
       geo = new THREE.BufferGeometry();
       geo.index = mesh.geometry.index;
-      for (const [k, a] of Object.entries(mesh.geometry.attributes))
-        if (!a.isInstancedBufferAttribute) geo.setAttribute(k, a);
-        else {
-          const n = a.itemSize,
-            arr = new a.array.constructor(idx.length * n);
-          idx.forEach((i, j) => {
-            for (let q = 0; q < n; q++) arr[j * n + q] = a.array[i * n + q];
-          });
-          geo.setAttribute(k, new THREE.InstancedBufferAttribute(arr, n));
-        }
+      for (const [k, a] of at) geo.setAttribute(k, a.isInstancedBufferAttribute ? pick(a.array, a.itemSize, idx) : a);
       for (const g of mesh.geometry.groups) geo.addGroup(g.start, g.count, g.materialIndex);
     }
-    const c = new THREE.InstancedMesh(geo, mesh.material, idx.length);
-    idx.forEach((i, j) => {
-      mesh.getMatrixAt(i, M);
-      c.setMatrixAt(j, M);
-      if (mesh.instanceColor) {
-        mesh.getColorAt(i, col);
-        c.setColorAt(j, col);
-      }
-    });
+    const c = new THREE.InstancedMesh(geo, mesh.material, 0);
+    c.instanceMatrix = pick(E, 16, idx);
+    if (C) c.instanceColor = pick(C, 3, idx);
+    c.count = idx.length;
     c.castShadow = mesh.castShadow;
     c.receiveShadow = mesh.receiveShadow;
     c.renderOrder = mesh.renderOrder;

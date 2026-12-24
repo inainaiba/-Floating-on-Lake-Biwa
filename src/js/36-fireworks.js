@@ -37,7 +37,7 @@ FW = (() => {
     depthWrite: false,
     blending: THREE.AdditiveBlending,
     vertexColors: true,
-    uniforms: { uPx: { value: 600 } },
+    uniforms: { uPx: PX_U },
     vertexShader:
       "attribute float aS;attribute float aA;varying vec3 vC;varying float vA;uniform float uPx;void main(){vec4 mv=modelViewMatrix*vec4(position,1.);gl_Position=projectionMatrix*mv;float s=aS*uPx/max(1.,-mv.z);vA=aA*min(1.,s*s/4.);gl_PointSize=max(2.,s*1.4);vC=color;}",
     fragmentShader:
@@ -516,7 +516,6 @@ FW = (() => {
     uploadTo(lgeo.attributes.position, nl * 6), uploadTo(lgeo.attributes.color, nl * 6);
     lines.visible = pts.visible;
     uploadTo(geo.attributes.position, n * 3), uploadTo(geo.attributes.color, n * 3), uploadTo(geo.attributes.aS, n), uploadTo(geo.attributes.aA, n);
-    mat.uniforms.uPx.value = VIEW.h / (2 * Math.tan((camera.fov * Math.PI) / 360));
     self.flash *= Math.exp(-dt * 3.5);
     flashL.intensity = self.flash * 2.5;
     glows.forEach((g, k) => {

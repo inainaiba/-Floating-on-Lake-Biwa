@@ -19,6 +19,7 @@ const waterU = {
   uHor: skyU.uHor,
   uSunD: skyU.uSunD,
   uDark: skyU.uDark,
+  uTw: skyU.uTw,
   uHzS: skyU.uHzS,
   uDeep: { value: new THREE.Color(PALETTE.waterDeep) },
   uShal: { value: new THREE.Color(PALETTE.waterShallow) },
@@ -46,7 +47,7 @@ const waterU = {
   uWA: { value: WVF.A }, // さざ波の絵（長い波・短い波）
   uWB: { value: WVF.B },
   uRefl: { value: null },
-  uRfS: { value: new THREE.Vector4(1, 1, 1, 1) }, // 映り込みの画像のうち、使っている範囲（52-frame-render.js の fitRT）
+  uRfS: { value: new THREE.Vector4(1, 1, 1, 1) }, // 映り込みの画像のうち、使っている範囲（52a-post.js の fitRT）
   uRfP: { value: 256 }, // 映り込みの画像の高さ（画素）
   uTM: { value: new THREE.Matrix4() },
   uWy: { value: 0 },
@@ -56,6 +57,8 @@ const waterU = {
   uMist: { value: 0 },
   uGap: { value: 0 },
   uLowSun: { value: 0 },
+  uSV: { value: new THREE.Vector4(1, 1, 1, 1) }, // 太陽（夜は月）が山に隠れずに見えるか：カメラから太陽の方へ4か所（14-water-4-ridge.js）
+  uSVd: { value: new THREE.Vector2(1, 0) },
   uMp2: { value: 0.5 },
   uCSh: { value: 1 },
   uCl: { value: 0 },
@@ -99,7 +102,7 @@ uniform sampler2D uRefl;
 uniform vec4 uRfS;uniform float uRfP;
 uniform float uCalm;
 uniform float uSD;
-uniform float uMist;uniform float uGap;uniform float uLowSun;
+uniform float uMist;uniform float uGap;uniform float uLowSun;uniform vec4 uSV;uniform vec2 uSVd;
 uniform float uMp2;
 uniform vec4 uBr;
 uniform float uCSh;uniform float uCl,uLead;uniform vec3 uMoonD;uniform float uMnt;
@@ -134,15 +137,16 @@ uniform vec2 uRfT;
 uniform vec4 uTr[40];
 uniform vec3 uTrB;
 uniform float uT;
-${GLSL_SWELL}uniform vec3 uTop,uHor,uSunD;uniform float uDark,uHzS;
+${GLSL_SWELL}uniform vec3 uTop,uHor,uSunD;uniform float uDark,uHzS,uTw;
 varying vec3 vP;
 varying vec3 vP0;
-// 空の色：空のドーム（13-sky-dome.js）と同じ式
+// 空の色：空のドーム（13-sky-0-colors.js）と同じ式
 vec3 skyC(vec3 vD){${SKY_FS_BASE}${SKY_FS_TWILIGHT}${SKY_FS_FINISH}return c;}
 // 光（太陽・月・灯り）の照り返し：波の傾きのばらつき vr のうち、ちょうど光を目へ返す傾きの波がどれだけあるか。
 // 静かな水では小さくくっきり、波があると手前へ長くのびた光の道になる
 float glint(vec3 L,vec3 V,vec2 sl,float vr){vec3 H=normalize(V+L);float hy=max(H.y,.05);vec2 d=-H.xz/hy-sl;
 return (.02+.98*pow(1.-max(dot(V,H),0.),5.))*exp(-.5*dot(d,d)/vr)/(vr*hy*hy*hy*hy*max(V.y,.06));}
+float sunSeen(vec2 p){float s=max(dot(p-cameraPosition.xz,uSVd),0.);return s<90.?mix(uSV.x,uSV.y,s/90.):s<240.?mix(uSV.y,uSV.z,(s-90.)/150.):mix(uSV.z,uSV.w,min((s-240.)/320.,1.));}
 // 八の字の航跡：中心 c、進む向き dv、幅 W0、強さ st。約20°で開く斜めの波（縁）と内側の横波。形は置かず、水面の計算だけで描く
 void wake(vec2 c,vec2 dv,float W0,float st,inout vec2 g){if(st<.01)return;vec2 pv=vec2(-dv.y,dv.x),rel=vP.xz-c;float s_=-dot(rel,dv),l_=dot(rel,pv);
  if(s_<=0.)return;float al=abs(l_),edge=s_*.354+W0*.45,k_=6.2832/(W0*.8),
@@ -167,7 +171,7 @@ float dz=9.,ds_=.1;vec2 sd_=vec2(0.);{vec2 su=(vP.xz-uShB.xy)*uShB.z;float e=max
 if(a<.4){vec2 q=vec2(texture2D(uShT,su+vec2(h,0.)).r-texture2D(uShT,su-vec2(h,0.)).r,texture2D(uShT,su+vec2(0.,h)).r-texture2D(uShT,su-vec2(0.,h)).r);ds_=clamp(length(q)*4.*uShB.z/(2.*h),.03,.5);sd_=q/(length(q)+1e-5);
 dz=mix(max(a*4.+vP.y-uWy,0.),9.,smoothstep(.42,.49,e));}}}
 float sh=exp(-dep/1.6); // 湖底が透けるのは、ごく浅い所だけ（空から見ると、岸のすぐ先から濃い青緑になる）
-vec2 sl=vec2(0.);float vr=0.,cre=0.,brk=0.; // sl：波の傾き、vr：1点の中に隠れて見分けられない波の傾きのばらつき（＝水面の粗さ）、cre：うねりの高さ（-1〜1）
+vec2 sl=vec2(0.),fin_=vec2(0.);float vr=0.,cre=0.,brk=0.; // sl：波の傾き（fin_ はそのうち、短いさざ波の分）、vr：1点の中に隠れて見分けられない波の傾きのばらつき（＝水面の粗さ）、cre：うねりの高さ（-1〜1）
 for(int i=0;i<${NW};i++){float A,f;swell(i,rp,A,f);vec2 d=uW[i].xy;float k=uW[i].z,s=k*A*1.3*(.5+nzN(rp*(.034+.009*float(i))+float(i)*7.3)),at=1.-smoothstep(.2,.6,(abs(dot(d,jx))+abs(dot(d,jy)))*k*.159);
 sl+=d*(s*cos(f)*at);vr+=s*s*.25*(1.-at*at);cre+=sin(f)*at*(i==0?.5:.25);}
 // 風の足：風の当たる所だけさざ波が立ち、間には鏡のような凪の面が残る。まだらは風下へ流れる
@@ -178,10 +182,12 @@ wq+=(vec2(nzN(wq*.0061+3.),nzN(wq.yx*.0073+17.))-.5)*46.;} // 波の列をゆる
 // 遠くや高い所からは、1つ1つの波は見えない。画面の1点が大きくなるほど傾きを薄め、その分を粗さ vr へ回す（同じ絵のくり返しが格子に見えるのを防ぐ）
 float mn=min(length(jx),length(jy)),fA=1.-smoothstep(.006,.03,mn/${glf(WVF.tile.A)}),fB=1.-smoothstep(.005,.02,mn/${glf(WVF.tile.B)}),fC=1.-smoothstep(.006,.03,mn/${glf(WVF.tile.A * 3.3)});
 vec4 a=texture2D(uWA,wq/${glf(WVF.tile.A)}),b=texture2D(uWB,wq/${glf(WVF.tile.B)}+a.xy*.014),c=texture2D(uWA,vec2(wq.x*.5+wq.y*.866+t2*3.,wq.y*.5-wq.x*.866)/${glf(WVF.tile.A * 3.3)}); // c：同じ絵を大きく、向きを60°変えて重ねる。くり返しと、長くそろった波頭を目立たなくする
+// 近くの短い波：場所ごとに強さを変え、斜めに回した同じ絵と入れ替える（1枚の絵のくり返しが、布の編み目に見えないように）
+if(fB>.01){sB*=.4+1.2*nzN(wq*.12+5.);vec4 h_=texture2D(uWB,vec2(wq.x+wq.y,wq.y-wq.x)*${glf(0.587 / WVF.tile.B)}+.37);h_.xy=vec2(h_.x-h_.y,h_.x+h_.y)*.707;b=mix(b,h_,smoothstep(.36,.64,nzN(wq*.055+31.)));}
 vec2 s=a.xy*sA*fA+b.xy*sB*fB+vec2(c.x*.5-c.y*.866,c.x*.866+c.y*.5)*sA*.6*fC;
 // ごく近くだけの、指ほどの長さのさざ波（短い波の絵を、小さく・斜めに）
 float nr_=smoothstep(70.,12.,dc);if(nr_>0.){vec4 e=texture2D(uWB,vec2(wq.x*.82-wq.y*.57,wq.y*.82+wq.x*.57)*3.1/${glf(WVF.tile.B)}+a.xy*.02);s+=vec2(e.x*.82+e.y*.57,e.y*.82-e.x*.57)*sB*.55*nr_;vr+=.5*max(dot(e.zw-e.xy*e.xy,vec2(1.)),0.)*sB*sB*.3*nr_;}
-sl+=wd*s.x+wx_*s.y;brk=-a.x*fA; // brk：波の前の面（白波は、ここからくずれる）
+sl+=wd*s.x+wx_*s.y;fin_=(wd*b.x+wx_*b.y)*sB*fB;brk=-a.x*fA; // brk：波の前の面（白波は、ここからくずれる）
 vr+=.5*max(dot(a.zw-a.xy*a.xy*fA*fA,vec2(1.)),0.)*sA*sA+.5*max(dot(b.zw-b.xy*b.xy*fB*fB,vec2(1.)),0.)*sB*sB+.5*max(dot(c.zw-c.xy*c.xy*fC*fC,vec2(1.)),0.)*sA*sA*.36+.0002+.0001*uWs*ga*ga;}
 // 岸へ寄せる波：浅い所ほど波は遅くなるので、どの向きから来た波も、岸に沿うように向きを変えて寄せてくる（波の列は、底の深さの等しい線に沿う）
 float swp=0.,swa=0.;if(dz<1.6){float q=sqrt(max(dz,.004));swp=q*19.+t2*1.5+nzN(rp*.045)*6.9+nzN(rp*.17+3.)*2.6;
@@ -225,7 +231,7 @@ float net_=0.;{float sb=smoothstep(2.4,.2,dep);
 vec3 bed=mix(${v3(PALETTE.lakeBedSand)},${v3(PALETTE.lakeBedLight)},nzN(vP0.xz*.08)*.6);
 body=mix(body,bed,sb*.5);
 {float nl=smoothstep(130.,10.,dc)*clamp(uSun.y*3.,0.,1.);
-if(nl>.01)net_=netL(vP0.xz*1.5)*nl;
+if(nl>.01&&dep<8.)net_=netL(vP0.xz*1.5)*nl*smoothstep(8.,6.,dep);
 body+=vec3(.09,.1,.07)*net_*sb;
 }body=mix(body,${v3(PALETTE.shoalTeal)},smoothstep(12.,3.,dep)*(1.-sb)*.42);
 }body=mix(body,${v3(PALETTE.waterOffshore)},smoothstep(10.,60.,dep)*.68);
@@ -246,11 +252,15 @@ R.y=sqrt(R.y*R.y+.0002+.4*vr+.25*dot(sl,sl));R=normalize(R); // 急な面では�
 float rs=max(dot(R,uSun),0.);
 float mb_=.25+.75*(1.-abs(uMp2-.5)*2.); // 月の明るさ（満ち欠け）
 // 太陽の道・月の道：波の傾きから出す（glint）。その中で、向きの合った波がきらめく（spk）。
+// 曇りの日（uLead）は、雲の向こうの日が広くにじむので、道もぼけて広がり、きらめきの粒は出ない
 // 太陽のきらめきは、日が沈んだら消す（uSun は影のために高さを 0.05 より下げない）
-float sp=0.;if(uMnt<1.)sp=glint(uSun,V,sl,vr+.0012)*mix(.32,.12,smoothstep(.3,.02,uSun.y))*(1.-uMnt);
-if(uMnt>0.&&uMoonD.y>0.)sp+=glint(uMoonD,V,sl,vr+.0008)*.16*mb_*uMnt*smoothstep(0.,.1,uMoonD.y);
-sp*=${glf(LOOK.waterGlitter)}*(1.-.35*V.y);
-{float dn=1.-exp(-sp*1.3),gk=dn>.02?spk(rp,dn*.8):0.;sp=1.1*(1.-exp(-sp/1.1))*mix(1.,.5,smoothstep(20.,120.,dc))+gk*2.4*dn*smoothstep(3200.,300.,dc);}
+// 高い所から見下ろすとき、1つの波の面ごとに光らせると、白い染みが散ったように見える。ならして広い照りにし、粒のきらめき（spk）を残す
+float hi_=smoothstep(.22,.5,V.y)*smoothstep(50.,200.,dc),sp=0.;if(uMnt<1.)sp=glint(uSun,V,sl*(1.-.45*hi_),vr+.0012+uLead*.05+.008*hi_)*mix(.32,.12,smoothstep(.3,.02,uSun.y))*(1.-uMnt);
+if(uMnt>0.&&uMoonD.y>0.)sp+=glint(uMoonD,V,sl,vr*.7+.0009)*.05*mb_*uMnt*smoothstep(0.,.1,uMoonD.y);
+sp*=${glf(LOOK.waterGlitter)}*(1.-.35*V.y)*sunSeen(vP.xz); // 太陽が山に隠れていれば、光の道も無い
+{float dn=1.-exp(-sp*1.3),gk=dn>.02&&uLead<.95?spk(rp,dn*.8)*(1.-uLead):0.,cr_=clamp(.5+dot(sl,-normalize((uMnt<.5?uSun:uMoonD).xz+1e-4))*mix(3.,5.,uMnt),0.,1.);
+// 道の中でも、日の側を向いた波の面だけを明るく（一面の白に塗りつぶさず、波の形を残す）
+float cap_=mix(.74,.56,uMnt);sp=cap_*(1.-exp(-sp/cap_))*mix(1.,.55,smoothstep(20.,120.,dc))*mix(mix(.25,.3,uMnt),1.,cr_)+gk*2.4*dn*smoothstep(3200.,300.,dc);}
 vec3 skyR=mix(uMnt<1.?skyC(R):vec3(0.),mix(uSky*1.12,uSky*.78,pow(clamp(R.y,0.,1.),.5)),uMnt)+vec3(1.,.6,.35)*exp(-max(R.y,0.)*12.)*uMnt*.3+vec3(.8,.85,1.)*step(.996,fract(sin(dot(floor(R.xz/(R.y+.25)*300.),vec2(12.9,78.2)))*43758.5))*uMnt*smoothstep(.05,.25,R.y)*.6+vec3(.02,.03,.05)*uMnt;
 float lowR=smoothstep(.09,.0,R.y);
 skyR+=vec3(.25,.16,.06)*lowR*uMnt*.25*(.5+.5*sin(vP.x*.9+sin(vP.z*.3)*3.));

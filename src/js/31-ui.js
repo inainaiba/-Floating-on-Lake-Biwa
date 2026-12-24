@@ -56,9 +56,11 @@ $("ab").onclick = (e) => {
 $("about").onclick = (e) => {
   if (e.target.tagName !== "A") $("about").classList.remove("on");
 };
+// 始まりの場所にできる所：ヨシ原や内湖の外で、深さがあり、砂浜や岩に掛からない
+const canStart = (x, y) => !inReeds(x, y) && inMain(x, y) && depth(x, y) > 1.2 && dryAt(x, y) < 0.05;
 $("title").onclick = () => {
   {
-    const ok = starts.filter(([x, y]) => !inReeds(x, y) && inMain(x, y) && depth(x, y) > 1.2);
+    const ok = starts.filter(([x, y]) => canStart(x, y));
     const s2 = ok[Math.floor((DBG_START ? R0() : TRUE_RANDOM()) * ok.length)]; // 確認用（?debug）では毎回同じ所（撮り比べのため）
     if (s2) {
       B.x = s2[0];
@@ -79,8 +81,8 @@ $("title").onclick = () => {
 };
 $("go").onclick = () => {
   audioInit();
-  if (inReeds(B.x, B.y) || !inMain(B.x, B.y) || depth(B.x, B.y) < 1.2) {
-    const ok = starts.filter(([x, y]) => !inReeds(x, y) && inMain(x, y) && depth(x, y) > 1.2);
+  if (!canStart(B.x, B.y)) {
+    const ok = starts.filter(([x, y]) => canStart(x, y));
     const s2 = ok[Math.floor((DBG_START ? R0() : Math.random()) * ok.length)]; // 確認用（?debug）では毎回同じ所（撮り比べのため）
     if (s2) {
       B.x = s2[0];

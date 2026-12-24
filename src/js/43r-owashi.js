@@ -12,31 +12,40 @@ if (LOOK.show.owashi) {
   const brown = new THREE.MeshLambertMaterial({ color: 0x3a2c22 }),
     white = new THREE.MeshLambertMaterial({ color: 0xece8de }),
     yellow = new THREE.MeshLambertMaterial({ color: 0xe0a830 }),
-    pineB = new THREE.MeshLambertMaterial({ color: 0x5a4a3c, emissive: 0x16110c }),
-    pineL = new THREE.MeshLambertMaterial({ color: 0x5e8050, ...TUFT_MAT });
+    pineB = new THREE.MeshLambertMaterial({ color: 0x84624c, emissive: 0x1a130d, vertexColors: true }), // 赤松の肌
+    pineL = softEdge(new THREE.MeshLambertMaterial({ color: 0x5e8050, ...TUFT_MAT }));
   // 松：幹と、平たい葉の固まり。梢の横に張り出した枝にワシがとまる
   const pine = new THREE.Group();
   pine.position.set(PX * S, gy - 0.5, PY * S);
   {
-    const tr = new THREE.Mesh(new THREE.CylinderGeometry(0.4, 0.75, 22, 6), pineB);
-    tr.position.y = 11; // まわりの森から梢が抜け出る高い松
-    tr.rotation.z = 0.05;
-    pine.add(tr);
-    // 葉の固まり：枝先ごとに平たい固まりを、高さと向きをずらして（段々に重ねない）
-    for (let k = 0; k < 9; k++) {
-      const y = 16 + k * 0.75,
-        r = 2.3 - k * 0.15,
-        a = k * 2.4,
-        p = new THREE.Mesh(tuftPad(8900 + k), pineL);
-      p.position.set(Math.cos(a) * (1.4 - k * 0.1), y, Math.sin(a) * (1.4 - k * 0.1));
-      p.scale.set(r, r * 0.62, r * 0.85);
-      p.rotation.y = a;
-      pine.add(p);
+    const V = (x, y, z) => new THREE.Vector3(x, y, z),
+      add = (g, m) => pine.add(new THREE.Mesh(g, m)) && pine.children[pine.children.length - 1],
+      // まわりの森から梢が抜け出る高い松。ゆるく曲がって立つ
+      T = [V(0, 0, 0), V(0.55, 4.5, 0.2), V(0.75, 9, -0.2), V(0.1, 13.5, -0.45), V(-0.35, 17.5, 0), V(0.1, 21, 0.3), V(0.35, 22.5, 0.2)],
+      line = new THREE.CatmullRomCurve3(T),
+      R = rnd(8900);
+    add(limbGeo(T, [0.56, 0.1], 8901, 20, 9), pineB);
+    // 枝は梢に近い半分だけ。上ほど短く、先と途中に、平たい葉の固まり
+    for (let k = 0; k < 13; k++) {
+      const u = 0.52 + (0.46 * k) / 12,
+        o = line.getPointAt(u),
+        a = k * 2.4 + R() * 0.7,
+        L = (3.9 - 3 * (u - 0.52) * 2) * (0.7 + R() * 0.5),
+        at = (t, h) => V(o.x + Math.cos(a) * L * t, o.y + h, o.z + Math.sin(a) * L * t);
+      add(limbGeo([o, at(0.5, 0.35), at(1, 0.15 + R() * 0.5)], [0.15, 0.045], 8920 + k, 5, 5), pineB);
+      for (const t of L > 2.2 ? [1, 0.55] : [1]) {
+        const c = at(t, 0.55 + R() * 0.4),
+          r = (0.95 + R() * 0.6) * (t < 1 ? 0.8 : 1),
+          p = add(tuftPad(8940 + (k % 5), 56), pineL);
+        p.position.copy(c);
+        p.scale.set(r * 1.1, r * 0.46, r * 0.95);
+        p.rotation.y = a;
+      }
     }
-    const br = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.2, 5, 5), pineB);
-    br.rotation.z = Math.PI / 2 - 0.15;
-    br.position.set(-2.4, 19, 0); // 湖の側（西）へ張り出す枯れ枝
-    pine.add(br);
+    const top = add(tuftPad(8946, 56), pineL);
+    top.position.set(0.35, 22.7, 0.2);
+    top.scale.set(1.25, 0.7, 1.15);
+    add(limbGeo([V(-0.2, 18.4, 0.05), V(-2.4, 19.15, 0), V(-5, 19.35, 0)], [0.17, 0.07], 8960, 6, 5), pineB); // 湖の側（西）へ張り出す枯れ枝
   }
   mergeStatic(pine);
   scene.add(pine);

@@ -66,7 +66,7 @@ function updateSkyLight(dt, t, c, W) {
     const top = TC[3]
       .copy(sky)
       .lerp(KC(0x2f73c8), 0.6 * Math.min(1, day * 2) * (1 - wxNow.gray))
-      .lerp(KC(0x7d8fc0), 0.85 * (1 - Math.min(1, day * 2.5)));
+      .lerp(KC(0x7d8fc0), 0.85 * (1 - Math.min(1, day * 2.5)) * (1 - 0.8 * Math.min(1, wxNow.gray * 1.1) * Math.min(1, Math.max(0, (AS.sun.y + 0.14) / 0.1)))); // 薄明の青。雲に覆われた朝夕は灰色のまま（夜は青みを残す）
     const hor = TC[4].copy(sky).lerp(KC(0xe9eef2), 0.5 * Math.min(1, day * 2) * (1 - wxNow.gray * 0.5));
     skyU.uTop.value.copy(top);
     skyU.uHor.value.copy(hor);
@@ -94,7 +94,9 @@ function updateSkyLight(dt, t, c, W) {
     skyU.uCi.value = SEASON.cirrus[c.month] * (1 - wxNow.gray * 0.6);
     skyU.uRay.value =
       wxNow.gray > 0.25 && wxNow.gray < 0.8 && wxNow.rain < 0.3
-        ? Math.max(Math.max(0, 1 - Math.abs(Math.sin(sunAngle)) * 3), day > 0.3 ? 0.55 * (1 - Math.abs(wxNow.gray - 0.5) * 3) : 0)
+        ? Math.max(Math.max(0, 1 - Math.abs(Math.sin(sunAngle)) * 3), day > 0.3 ? 0.55 * (1 - Math.abs(wxNow.gray - 0.5) * 3) : 0) *
+          (1 - wxNow.snow) *
+          Math.min(1, Math.max(0, (sunDirSky.y + 0.03) / 0.08)) // 日の出の前と、日が沈んだ後は出さない
         : 0;
     {
       const dn = Math.floor(c.t / DAY),
@@ -119,7 +121,8 @@ function updateSkyLight(dt, t, c, W) {
     }
     skyU.uShaft.value = (c.month >= 5 && c.month <= 7 && c.phase > 0.55 && c.phase < 0.72 ? 1 : 0) * Math.min(1, skyU.uCu.value * 1.4) * (wxNow.rain > 0.2 ? 1.4 : 0.6);
     waterU.uGap.value = wxNow.gray > 0.45 && wxNow.rain < 0.3 ? Math.min(1, day * 3) * wxNow.gray : 0;
-    skyU.uStar.value = SEASON.stars[c.month] * (1 - wxNow.gray * 0.8);
+    skyU.uClr.value = Math.max(0, 1 - wxNow.gray * 1.6); // 曇りや雪の夜は、星も月も雲に隠れる
+    skyU.uStar.value = SEASON.stars[c.month] * skyU.uClr.value;
     skyU.uHzS.value = SEASON.springHaze[c.month] * Math.max(0, 1 - Math.abs(Math.sin(sunAngle)) * 3.5);
     skyU.uOb.value = SEASON.springHaze[c.month] * (1 - wxNow.gray); // 朧月（春の霞の夜。曇れば月そのものが隠れる）
     waterU.uLowSun.value = (c.month >= 8 && c.month <= 11 ? 1 : 0.75) * Math.max(0, 1 - Math.abs(Math.sin(sunAngle)) * 3) * (day > 0 ? 1 : 0) * (1 - wxNow.gray);
@@ -129,6 +132,7 @@ function updateSkyLight(dt, t, c, W) {
     skyU.uMw.value = (0.55 + 0.9 * Math.max(0, 1 - Math.abs(c.month - 7) / 2.5)) * (0.3 + 0.7 * Math.abs(skyU.uMp.value - 0.5) * 2);
     skyU.uCu.value = SEASON.cumulus[c.month] * (1 - wxNow.gray * 0.8) * (wxNow.rain > 0.3 ? 0 : 1);
     skyU.uDark.value = wxNow.dark;
+    skyU.uTw.value = (1 - wxNow.dark) * (1 - 0.92 * Math.min(1, wxNow.gray * 1.1));
     // 薄雲越しのぼんやりした太陽：高曇りや巻雲の多い日
     skyU.uVeil.value = Math.min(1, Math.max(0, 1 - Math.abs(wxNow.gray - 0.45) * 3.5) + Math.max(0, skyU.uCi.value - 0.45) * 1.2) * (wxNow.rain > 0.3 ? 0 : 1);
     skyU.uWin.value = c.month === 11 || c.month <= 1 ? 1 : c.month === 10 || c.month === 2 ? 0.5 : 0;
@@ -206,7 +210,7 @@ function updateSkyLight(dt, t, c, W) {
   }
   waterU.uRainR.value = Math.max(wxNow.rain, G.shigure * 0.6);
   waterU.uT2.value = t;
-  updatePrecip(wxNow, W, dt, t);
+  PRECIP.update(wxNow, W, dt, t);
   W_SENSE = wxNow.sense;
   // 河口の濁り
   // （近くに河口がないときは、水面のシェーダーも河口の計算を飛ばす：uMurk）
@@ -234,8 +238,9 @@ function updateSkyLight(dt, t, c, W) {
     // 1・2月は刈り取りが少しずつ進み（刈り跡は短い株）、3月はヨシ焼き（焼け跡の円は 38-seasonal-events.js が広げる）
     reedU.uCutT.value = REED_CUT[c.month];
     reedU.uBurnOn.value = rk === "burnt" ? 1 : 0;
-    reedU.tAlt.value = REED_TEX.winter;
-    reedU.uGold.value = rk === "autumn" || rk === "winter" ? 1 : rk === "summer" ? 0.35 : 0;
+    if (REED_CUT[c.month] > 0 || rk === "burnt") reedU.tAlt.value = REED_TEX.winter; // 刈り残し・焼け残りの立ったヨシ
+    reedU.uGold.value = rk === "autumn" || rk === "winter" ? 1 : rk === "early" ? 0.6 : rk === "summer" ? 0.35 : 0;
+    reedU.uBack.value = Math.max(0, 1 - wxNow.gray * 1.5);
     for (const r of [reeds, innerReeds, ...(G.reedExtra || [])]) {
       r.material.map = REED_TEX[REED_CUT[c.month] > 0 ? "cut" : rk];
       r.position.y = r === reeds ? lvl * 1.2 : 0;
@@ -263,10 +268,11 @@ function updateSkyLight(dt, t, c, W) {
     sun.position.copy(ld).multiplyScalar(100).add(house.position);
   }
   sun.target.position.copy(house.position);
-  const warm = 1 - Math.min(1, day * 2.5);
+  const warm = (1 - Math.min(1, day * 2.5)) * (1 - 0.85 * Math.min(1, wxNow.gray * 1.1)); // 厚い雲の朝夕は、金色の光が届かない
   sun.color.setRGB(1, 1 - 0.3 * warm - 0.04, 1 - 0.55 * warm - 0.1);
   sun.intensity = (0.3 + 1.25 * day) * (1 - wxNow.gray * 0.6) + fl * 2;
   hemi.intensity = (0.38 + LOOK.shadeDay * day) * (1 - wxNow.dark * 0.4) + fl;
+  hemi.intensity *= 1 + LOOK.shadeCloud * wxNow.gray * (1 - wxNow.dark) * Math.min(1, day * 3); // 雲は日差しを散らして、空ぜんたいから陰へ回す（曇りの岸が黒くつぶれない）
   {
     // 満月の夜は青白く明るく、新月の夜は暗い
     const nt = Math.max(0, 1 - day * 8);
@@ -289,7 +295,7 @@ function updateSkyLight(dt, t, c, W) {
     LITE.uLT.value = LOOK.hazeDusk * tw;
   }
   liteUp(); // 木とヨシの板にも、同じ光を（13b-lite.js）
-  waterU.uSunC.value.copy(sun.color).multiplyScalar((day > 0 ? 0.9 : 0.35) * (1 - wxNow.gray));
+  waterU.uSunC.value.copy(sun.color).multiplyScalar((day > 0 ? 0.9 : 0.35) * (1 - wxNow.gray) ** 2.2); // 曇るほど、照り返しは急に弱まる（晴れ1・曇り約0.13）
   if (terrMat.userData.haze)
     terrMat.userData.haze.value
       .copy(skyU.uHor.value)
@@ -340,7 +346,7 @@ function updateSkyLight(dt, t, c, W) {
   {
     const hp = house.lamp.getWorldPosition(TV[4]),
       lc = TC[7].set(LIGHT_COLORS[CUST.light]);
-    waterU.uHL.value.set(hp.x, hp.y, hp.z, CUST.bright * lit * flick);
+    waterU.uHL.value.set(hp.x, hp.y, hp.z, CUST.bright * lit * flick * (1 - 0.5 * Math.min(1, Math.max(0, (G.sunY + 0.12) / 0.17)))); // 空がまだ明るい夕暮れは、水を染める灯りを淡く
     LITE.uLP.value.set(hp.x, hp.y, hp.z, CUST.bright * lit * flick * LOOK.lanternShore);
     LITE.uLPc.value.copy(lc);
     waterU.uHLc.value.set(lc.r, lc.g, lc.b);
@@ -356,7 +362,8 @@ function updateSkyLight(dt, t, c, W) {
     g.emissive.set(LIGHT_COLORS[CUST.light]).multiplyScalar(CUST.bright * lit * flick * LOOK.lantern * g.userData.nk);
     if (g.userData.tone) g.emissive.multiply(g.userData.tone);
   }
-  thinU.value = (1.1 * Math.tan((camera.fov * Math.PI) / 360)) / VIEW.h; // 細い部材を、約1画素より細くしない
+  PX_U.value = VIEW.h / (2 * Math.tan((camera.fov * Math.PI) / 360));
+  thinU.value = 0.55 / PX_U.value; // 細い部材を、約1画素より細くしない
   portLamps.visible = night || day < 0.12;
   windows.material.size = 3.4 * VIEW.s * (1 + (wxNow.white || 0) * 1.6);
   if (G.street) G.street.material.size = 2.4 * VIEW.s * (1 + (wxNow.white || 0) * 1.8);
@@ -392,6 +399,8 @@ function updateSkyLight(dt, t, c, W) {
         cc = new THREE.Color(),
         cg = new THREE.Color();
       I.material.userData.uAu.value = au ? 1 : 0;
+      I.material.userData.row.uBr.value = tint ? 1 : I.userData.grove ? TREE_BARE[c.month] : Math.ceil(TREE_BARE[c.month]); // 冬は葉を落とした木に、常緑の木が混ざる
+      if (!tint && TREE_BARE[c.month]) I.material.userData.uEg.value.set(...FOREST_TINT[c.month].map((q, k) => [0.5, 0.56, 0.72][k] / q));
       if (au) I.material.color.setScalar(1);
       else I.material.color.setRGB(...FOREST_TINT[tint ? 6 : c.month]);
       for (let i = 0; i < I.count; i++) {

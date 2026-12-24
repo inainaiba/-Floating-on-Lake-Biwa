@@ -59,7 +59,6 @@
       return uniteGeo([g, ...[-1, 1].map((k) => new THREE.BoxGeometry(1, 0.16, 0.22).translate(0, 0.86, k * 0.98))]);
     }),
     WI = new THREE.InstancedMesh(wallG, wallM, walls_.length);
-  skipRnd(16);
   walls_.forEach(([x1, y1, x2, y2], i) => {
     const L = Math.hypot(x2 - x1, y2 - y1) * S;
     M.compose(

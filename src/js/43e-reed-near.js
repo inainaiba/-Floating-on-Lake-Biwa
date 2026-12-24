@@ -1,5 +1,5 @@
 /* ---------- ヨシ原を近くで（2026年11月） ----------
-   ・すぐ近くのヨシ：カメラのすぐそばでは、板のヨシ（16-terrain-4-reeds.js）を畳み、同じ所に茎・葉・穂を1本ずつ形にした株を立てる
+   ・すぐ近くのヨシ：カメラのすぐそばでは、板のヨシ（16-terrain-4-reeds-0-look.js）を畳み、同じ所に茎・葉・穂を1本ずつ形にした株を立てる
    ・ヨシ原のそばの水：ヨシが水をきれいにするので、わずかに澄んで明るい青緑に見える（14-water-*.js の uReedC）
    ・小魚の波紋：ヨシ際の水面に、小さな輪がときどき広がって消える（ヨシ原は生き物のゆりかご）。朝夕に多い
    どれも言葉では説明しない */
@@ -106,11 +106,11 @@
       const m = new THREE.MeshBasicMaterial({ color: 0xffffff, side: THREE.DoubleSide });
       m.onBeforeCompile = (sh) => {
         Object.assign(sh.uniforms, LITE, clumpU, { uRS: roofSnowU });
-        for (const k of ["uT", "uFish", "uW", "uReedN"]) sh.uniforms[k] = reedU[k];
+        for (const k of ["uT", "uFish", "uW", "uReedN", "uBack"]) sh.uniforms[k] = reedU[k];
         sh.vertexShader = sh.vertexShader
           .replace(
             "#include <common>",
-            "#include <common>\n" + FISH_SHAKE + REED_SWAP + LITE_GLSL + "uniform float uT,uRS;uniform vec2 uW,uShow;uniform vec3 uCS,uCL,uCP;attribute vec4 aRd;varying vec3 vRC;",
+            "#include <common>\n" + FISH_SHAKE + REED_SWAP + LITE_GLSL + REED_SKY + "uniform float uT,uRS;uniform vec2 uW,uShow;uniform vec3 uCS,uCL,uCP;attribute vec4 aRd;varying vec3 vRC;",
           )
           .replace(
             "#include <project_vertex>",
@@ -132,7 +132,7 @@ vec3 n_=normalize(mat3(mi_)*vec3(normal.x,normal.y*4.,normal.z)+1e-5),tv_=normal
 if(aRd.x<.5||aRd.x>1.5)n_=normalize(tv_*.75+vec3(0.,.35+.3*hh,0.));else n_*=dot(n_,-tc_)<0.?-1.:1.;
 vec3 b_=aRd.x<.5?uCS:aRd.x<1.5?uCL:uCP;
 if(uRS>0.)b_=mix(mix(b_,dot(b_,vec3(.34,.5,.16))*vec3(1.08,.96,.8),uRS*.5),vec3(.84,.86,.89),uRS*(aRd.x<.5?.04:.26)*smoothstep(.2,.8,aRd.w));
-vRC=b_*aRd.z*(lite(n_,.4)+lamp(wp.xyz))*(.45+.6*smoothstep(0.,.75,hh));
+vRC=aRd.z*(reedSky(b_)*lite(n_,.4)+b_*lamp(wp.xyz))*(.6-.15*uBack+(.45+.15*uBack)*smoothstep(0.,.75,hh)); // 曇りの日は、根もとの暗がりも浅い
 // 葉と穂は、日を背にすると透けて明るい
 if(aRd.x>.5)vRC+=b_*uLS*pow(max(dot(normalize(tc_),uLD),0.),3.)*.32*hh;`,
           );
@@ -164,10 +164,11 @@ if(aRd.x>.5)vRC+=b_*uLS*pow(max(dot(normalize(tc_),uLD),0.),3.)*.32*hh;`,
     c = new THREE.Color(),
     // 茎・葉・穂の色と、葉・穂を残す割合（株の絵 reedTex と同じ調子に）
     LOOKS = {
-      summer: [0x7c9258, 0x86a35c, 0x7a6a50, 1, 0],
+      summer: [0x6e7e53, 0x788f5c, 0x7a6a50, 1, 0],
       spring: [0x869f5c, 0x92ae62, 0, 1, 0],
-      autumn: [0xb69a60, 0xae9c5a, 0xa6886c, 1, 0.8],
-      winter: [0xd4b070, 0xdcba7a, 0xe4d0a4, 0.35, 0.8],
+      early: [0x7a804e, 0x7c864e, 0x866a64, 1, 0.8],
+      autumn: [0xa48e60, 0x988c56, 0x9c826c, 1, 0.8],
+      winter: [0xb6a078, 0xbca880, 0xc8b898, 0.35, 0.8],
     };
   // ヨシの先から落ちたしずくの輪（43f-fragments.js から）
   G.dropRing = (x, z) => {
@@ -204,11 +205,11 @@ if(aRd.x>.5)vRC+=b_*uLS*pow(max(dot(normalize(tc_),uLD),0.),3.)*.32*hh;`,
       clumpU.uShow.value.set(L[3], L[4]);
       at = null;
     }
-    // 置き直す：カメラのそばのまとまり（16-terrain-4-reeds.js の G.reedCells）の、板の1枚ずつの所へ。近い順に数の上限まで
+    // 置き直す：カメラのそばのまとまり（16-terrain-4-reeds-1-beds.js の G.reedCells）の、板の1枚ずつの所へ。近い順に数の上限まで
     if (!at || Math.hypot(at[0] - cx, at[1] - cz) > 5) {
       at = [cx, cz];
       near = reedPts.filter(([x, y]) => Math.abs(x * S - cx) < 120 && Math.abs(y * S - cz) < 120); // 波紋にも使う
-      const hk = kind === "spring" ? 0.55 : 1,
+      const hk = kind === "spring" ? 0.6 : 1,
         L = [],
         lim = NEAR_R + 6;
       for (let a = Math.floor((cx - lim) / 32); a <= Math.floor((cx + lim) / 32); a++)

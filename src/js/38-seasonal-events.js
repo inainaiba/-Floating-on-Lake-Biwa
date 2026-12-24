@@ -17,7 +17,7 @@ G.EV = (() => {
     return tx;
   })();
   // ヨシ焼き（3月の昼）：各ヨシ原の決まった所に火を入れ、火の輪がヨシの中をゆっくり広がる。
-  // 焼けた所は黒い株が残り（16-terrain-4-reeds.js の uBurn）、白い煙の柱が高く立って風下へたなびく。近くではパチパチと音がする
+  // 焼けた所は黒い株が残り（16-terrain-4-reeds-0-look.js の uBurn）、白い煙の柱が高く立って風下へたなびく。近くではパチパチと音がする
   const RF = 110, // 燃え広がる半径の上限（作品の単位。実寸約550m）
     BS = [];
   for (const [cx, cy] of REED_SITES) {
@@ -248,7 +248,6 @@ G.EV = (() => {
   const sakI = noRnd(() =>
     ownColorTrees(cardForest("broad", sak.map(([x, y], i) => [x, y, landY(x, y) - 0.2, 0.58 + ((i * 7) % 11) * 0.022, i * 0.61]), 10, 14, QUALITY.nearTrees[0] * 2, QUALITY.nearTrees[1] * 2.5, QUALITY.treeShadow), "sakura"),
   );
-  skipRnd(24 + 26 * sak.length);
   sakI.forEach((I) => I.material.color.setRGB(...SAKURA));
   const up0 = update;
   function update2(dt, c, day, t, W) {

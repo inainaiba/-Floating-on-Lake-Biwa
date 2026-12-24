@@ -185,7 +185,6 @@ col=mix(col,mix(bank,vec3(.32,.295,.24),
 .75*ln_(min(rd.x,rd.y),.85,px*2.)/max(ln_(0.,RD*.5,px*2.),.01)),road);wet*=1.-road;
 col=mix(col,vec3(.1,.12,.5),wet); // 水の印（青）。地形の材質で空の色に置き換える
 return vec4(mix(col,yard,town*.7*(1.-wet)),1.);}`;
-skipRnd(24); // 前の作り（田を1枚ずつ板で持っていた）が使っていた乱数の分
 const ghI = new THREE.InstancedMesh(
   new THREE.CylinderGeometry(1.6, 1.6, 14, 10, 1, false, 0, Math.PI)
     .rotateZ(Math.PI / 2)

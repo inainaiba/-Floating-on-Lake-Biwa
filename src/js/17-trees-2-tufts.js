@@ -60,3 +60,25 @@ function tuftPad(seed, n = 70) {
   g.normalizeNormals();
   return g;
 }
+// 幹や枝：点の並び pts（Vector3）を通る、先へ細くなる筒。rad は根もとと先の太さ。木肌の縦のむらを頂点の色で付ける（明るさだけ。材質に vertexColors を）
+function limbGeo(pts, rad, seed, seg = 14, side = 7) {
+  const c = new THREE.CatmullRomCurve3(pts),
+    g = new THREE.TubeGeometry(c, seg, 1, side),
+    p = g.attributes.position,
+    col = new Float32Array(p.count * 3),
+    R = rnd(seed),
+    o = new THREE.Vector3();
+  for (let i = 0; i <= seg; i++) {
+    c.getPointAt(i / seg, o);
+    const t = i / seg,
+      r = (rad[0] + (rad[1] - rad[0]) * t) * (1 + 0.45 * Math.exp(-t * seg * 0.9) * (rad[0] > 0.4 ? 1 : 0)); // 太い幹の根もとは張る
+    for (let j = 0; j <= side; j++) {
+      const k = i * (side + 1) + j,
+        q = r * (0.9 + 0.2 * Math.abs(Math.sin(j * 2.3 + seed)));
+      p.setXYZ(k, o.x + (p.getX(k) - o.x) * q, o.y + (p.getY(k) - o.y) * q, o.z + (p.getZ(k) - o.z) * q);
+      col.fill(0.72 + R() * 0.4, k * 3, k * 3 + 3);
+    }
+  }
+  g.setAttribute("color", new THREE.BufferAttribute(col, 3));
+  return g;
+}

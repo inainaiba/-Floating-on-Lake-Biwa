@@ -3,33 +3,37 @@ const NEAR_U = { value: new THREE.Vector4(0, 0, 0, 0) }; // 細かい網目の�
 const TERR_RF = { value: 0 }; // 水面の映り込みを描いている間だけ 1（52-frame-render.js）。波でにじんで見分けられない細かい模様（細い沢の筋・樹冠のふくらみ）の計算を省く
 const MIST_U = { value: 0 }; // 朝の霧の濃さ（42b-mist.js が毎フレーム決める）。谷にたまる霞に使う
 const terrMat = new THREE.MeshLambertMaterial({ vertexColors: true });
-terrMat.onBeforeCompile = (sh) => {
-  sh.uniforms.uHaze = { value: new THREE.Color(0x9fb4c8) };
-  sh.uniforms.uLow = { value: 0 };
-  sh.uniforms.uLT = LITE.uLT; // 薄明の霞（13b-lite.js）
-  sh.uniforms.uAirN = LITE.uAirN;
-  sh.uniforms.uAirF = LITE.uAirF;
-  sh.uniforms.uTopT = skyU.uTop; // 水を張った田に映る空の色
-  sh.uniforms.uHorT = skyU.uHor;
-  Object.assign(sh.uniforms, NZ_U, REL_UNI, LAND_U); // 山ひだと樹冠の絵（16-terrain-1b-relief.js）・平地の道と田の絵（23b-land-picture.js）
-  terrMat.userData.low = sh.uniforms.uLow;
-  terrMat.userData.haze = sh.uniforms.uHaze;
-  sh.uniforms.uSnow = { value: 0 };
-  sh.uniforms.uSpr = { value: 0 };
-  sh.uniforms.uSea = { value: new THREE.Vector3(0, 0, 0) }; // 山肌の季節のむら：山桜・新緑・薄雪（49-frame-sky-light.js）
-  sh.uniforms.uCT = { value: 0 };
-  sh.uniforms.uCSh = { value: 1 };
-  sh.uniforms.uSunT = { value: new THREE.Vector3(0, 1, 0) };
-  sh.uniforms.uMoonT = { value: new THREE.Vector3(0, 1, 0) };
-  sh.uniforms.uNear = NEAR_U;
-  sh.uniforms.uMist = MIST_U;
-  sh.uniforms.uMoonL = { value: 0 };
-  sh.uniforms.uNt = { value: 0 };
-  sh.uniforms.uRf = TERR_RF; // 映り込みを描いている間は 1（細かい模様を省く）
-  sh.uniforms.uSL = { value: 0 };
-  sh.uniforms.uWin = { value: 0 };
-  sh.uniforms.uAut = { value: 0 };
-  terrMat.userData.sh = sh;
+// 地形の材質の値：稜線のふち（26b-ridge-line.js）も、同じ値を使う
+const TERR_UNI = {
+  uHaze: { value: new THREE.Color(0x9fb4c8) },
+  uLow: { value: 0 },
+  uLT: LITE.uLT, // 薄明の霞（13b-lite.js）
+  uAirN: LITE.uAirN,
+  uAirF: LITE.uAirF,
+  uTopT: skyU.uTop, // 水を張った田に映る空の色
+  uHorT: skyU.uHor,
+  ...NZ_U,
+  ...REL_UNI, // 山ひだと樹冠の絵（16-terrain-1b-relief.js）
+  ...LAND_U, // 平地の道と田の絵（23b-land-picture.js）
+  uSnow: { value: 0 },
+  uSpr: { value: 0 },
+  uSea: { value: new THREE.Vector3(0, 0, 0) }, // 山肌の季節のむら：山桜・新緑・薄雪（49-frame-sky-light.js）
+  uCT: { value: 0 },
+  uCSh: { value: 1 },
+  uSunT: { value: new THREE.Vector3(0, 1, 0) },
+  uMoonT: { value: new THREE.Vector3(0, 1, 0) },
+  uNear: NEAR_U,
+  uMist: MIST_U,
+  uMoonL: { value: 0 },
+  uNt: { value: 0 },
+  uRf: TERR_RF, // 映り込みを描いている間は 1（細かい模様を省く）
+  uSL: { value: 0 },
+  uWin: { value: 0 },
+  uAut: { value: 0 },
+};
+Object.assign(terrMat.userData, { low: TERR_UNI.uLow, haze: TERR_UNI.uHaze, sh: { uniforms: TERR_UNI } });
+const terrShader = (sh) => {
+  Object.assign(sh.uniforms, TERR_UNI);
   sh.vertexShader = sh.vertexShader
     .replace("#include <common>", "#include <common>\nvarying float vH;varying vec2 vXZ;attribute float aCv;varying float vCv;varying vec3 vWN;attribute float aNear;varying float vNear;uniform vec4 uNear;attribute float aSink;attribute float aCell;")
     .replace(
@@ -55,12 +59,51 @@ ${TERR_FS_SLOPE}${TERR_FS_ROCK}${TERR_FS_SHORE}${TERR_FS_FOREST}${TERR_FS_WINTER
     .replace("#include <opaque_fragment>", TERR_FS_LIT + "#include <opaque_fragment>")
     .replace("#include <fog_fragment>", TERR_FS_BOSETSU + "#include <fog_fragment>\n" + TERR_FS_NIGHT);
 };
+terrMat.onBeforeCompile = terrShader;
 terrGeo.setAttribute("aNear", new THREE.BufferAttribute(new Float32Array(terrGeo.attributes.position.count), 1));
 // 粗い網目の1マスの大きさ（作品の中の長さ）：カメラのまわりの細かい網目の縁で、どこまで内側を沈めるかに使う
 const TERR_CELL = Math.max(tdx, tdy) * S * 1.05;
 terrGeo.setAttribute("aCell", new THREE.BufferAttribute(new Float32Array(terrGeo.attributes.position.count).fill(TERR_CELL), 1));
 // 地形の網目：湖とそのまわり（湖から約8km）は細かい網目のまま、その外の遠い山は3つおきの粗い網目で描く（三角形がおよそ半分に）。
 // 粗い網目は細かい網目の所では下へ沈めて隠し（aSink）、細かい網目の縁の点は、粗い網目の辺の上にそろえて、すき間を作らない
+// 描く順：木や家（0）→ 地形（30）→ 水（40）→ 空（50）。計算の重い物ほど後にして、手前の物に隠れる画素の計算を省く
+const TERR_ORDER = 30;
+// 湖底の網目は描かない（いつも水の下に隠れるのに、重い地形の計算をしていた）。三角形の3点とも、この高さ（作品の単位）より低いもの。
+// 水面は、水位の低い月で -0.5、嵐の波の谷でも -2 ほど。水際の深さの絵（16-terrain-5-shore.js）は水面から 4 までの深さを使うので、
+// カメラのまわりの細かい網目では、それより深い所だけを省く
+const BED_Y = -2.5,
+  BED_Y_NEAR = -5;
+// 形 geo の点を共有して、三角形 ix だけを持つ形。範囲は、その三角形の点だけから（高さは、細かい網目の下へ沈めた分も含める）
+function partGeo(geo, ix) {
+  const g = new THREE.BufferGeometry(),
+    P = geo.attributes.position,
+    bb = new THREE.Box3(),
+    v3 = new THREE.Vector3();
+  for (const [k, a] of Object.entries(geo.attributes)) g.setAttribute(k, a);
+  g.setIndex(ix);
+  for (const v of ix) bb.expandByPoint(v3.fromBufferAttribute(P, v));
+  bb.min.y -= 80;
+  g.boundingBox = bb;
+  g.boundingSphere = bb.getBoundingSphere(new THREE.Sphere());
+  return g;
+}
+// 地形の網目を1枚作る（湖底を除く。すべて湖底なら null）。湖底も含む形は userData.bed に残す（水際の深さの絵が使う）
+function terrPart(geo, all) {
+  const P = geo.attributes.position,
+    ix = [];
+  for (let k = 0; k < all.length; k += 3) {
+    const a = all[k],
+      b = all[k + 1],
+      c = all[k + 2];
+    if (P.getY(a) > BED_Y || P.getY(b) > BED_Y || P.getY(c) > BED_Y) ix.push(a, b, c);
+  }
+  if (!ix.length) return null;
+  const m = new THREE.Mesh(partGeo(geo, ix), terrMat);
+  if (ix.length < all.length) m.userData.bed = partGeo(geo, all);
+  m.renderOrder = TERR_ORDER;
+  m.receiveShadow = true;
+  return m;
+}
 const terr = new THREE.Mesh(terrGeo, terrMat);
 terr.receiveShadow = true;
 terr.position.set((tx0 + ((TW - 1) * tdx) / 2) * S, 0, (ty0 + ((TH - 1) * tdy) / 2) * S);
@@ -173,20 +216,9 @@ terr.position.set((tx0 + ((TW - 1) * tdx) / 2) * S, 0, (ty0 + ((TH - 1) * tdy) /
       if (!by.has(k)) by.set(k, []);
       by.get(k).push(index[t], index[t + 1], index[t + 2]);
     }
-    for (const ix of by.values()) {
-      const g = new THREE.BufferGeometry();
-      for (const [k, a] of Object.entries(geo.attributes)) g.setAttribute(k, a);
-      g.setIndex(ix);
-      // 区画の範囲（その区画の三角形の頂点だけから。高さは沈めた分も含める）
-      const bb = new THREE.Box3(),
-        v3 = new THREE.Vector3();
-      for (const v of ix) bb.expandByPoint(v3.fromBufferAttribute(P, v));
-      bb.min.y -= 80;
-      g.boundingBox = bb;
-      g.boundingSphere = bb.getBoundingSphere(new THREE.Sphere());
-      const m = new THREE.Mesh(g, terrMat);
-      m.receiveShadow = true;
-      terr.add(m);
+    for (const all of by.values()) {
+      const m = terrPart(geo, all);
+      if (m) terr.add(m);
     }
   };
   tiles(terrGeo, sub, 18000); // 湖のまわりの細かい網目
@@ -196,7 +228,11 @@ terr.position.set((tx0 + ((TW - 1) * tdx) / 2) * S, 0, (ty0 + ((TH - 1) * tdy) /
 }
 scene.add(terr);
 // カメラのまわりの細かい網目：岸近くの細かい地形（NEAR）を30m間隔で描く。カメラが約240m動いたら作り直す。
-// 縁の4マスは粗い地形の高さへなだらかにつなぎ、いちばん外の一周は粗い地形の下へ少し沈めて、すき間が見えないようにする
+// 縁の NEAR_BL マスは粗い地形の高さへなだらかにつなぎ、いちばん外の一周は粗い地形の下へ少し沈めて、すき間が見えないようにする
+const NEAR_BL = Math.max(4, Math.ceil(TERR_CELL / (NEAR.step * S)) + 2), // 縁から何マスで、粗い地形の高さへなだらかにつなぐか（粗い網目の1マス分と少し。その下の粗い地形は沈めないので、高さをそろえる）
+  // 細かい地形の効き（1：細かい地形の高さ、0：粗い地形の高さ）。p は作品の xz。地面に置く物・木の傾きも、同じ割合でつなぐ（つなぎ方を変えると、縁の近くの物が宙に浮く）
+  NEAR_K = `float nearK(vec2 p){vec2 d=abs(p-uNear.xy);float t=clamp((uNear.z-max(d.x,d.y))/${glf(NEAR_BL * NEAR.step * S)},0.,1.);return uNear.w*t*t*(3.-2.*t);}
+`;
 G.nearPatch = (() => {
   const N = QUALITY.nearPatch;
   if (!N || !nearBlk.size) return null;
@@ -211,9 +247,9 @@ G.nearPatch = (() => {
   geo.deleteAttribute("uv");
   geo.setAttribute("aNear", new THREE.BufferAttribute(new Float32Array(pos.count).fill(1), 1));
   geo.setAttribute("aCell", new THREE.BufferAttribute(new Float32Array(pos.count), 1));
-  // 縁から粗い網目の1マス分（＋少し）は、粗い地形の高さへなだらかにつなぐ（その下の粗い地形は沈めないので、高さをそろえる）
-  const BL = Math.max(4, Math.ceil(TERR_CELL / (st * S)) + 2);
-  const m = new THREE.Mesh(geo, terrMat);
+  const m = new THREE.Mesh(geo, terrMat),
+    full = geo.index.array.slice(); // 湖底も含む、すべての三角形
+  m.renderOrder = TERR_ORDER - 1; // この下へ沈めた粗い網目より先に
   m.receiveShadow = true;
   m.frustumCulled = false;
   m.visible = false;
@@ -234,11 +270,12 @@ G.nearPatch = (() => {
             x = x0 + (i - N / 2) * st,
             y = y0 + (j - N / 2) * st,
             e = Math.min(i, j, N - i, N - j),
-            hc = terrGrid(x, y, terrHD),
-            hf = nearAt(x, y);
-          if (hf !== null) any = true;
-          const t = Math.min(1, Math.max(0, (e - 1) / BL)),
-            h = hf === null ? hc : hc + (hf - hc) * t * t * (3 - 2 * t);
+            t = Math.min(1, Math.max(0, (e - 1) / NEAR_BL)), // nearK と同じ割合
+            hn = nearAt(x, y),
+            hf = hn === null ? terrGrid(x, y, terrHD) : hn,
+            hc = t < 1 ? meshM(x, y) : 0,
+            h = hc + (hf - hc) * t * t * (3 - 2 * t);
+          if (hn !== null) any = true;
           hh[k] = h;
           pos2[k * 3] = (i - N / 2) * st * S;
           pos2[k * 3 + 1] = h * S * VEX - (e === 0 ? 1.5 : 0);
@@ -264,7 +301,18 @@ G.nearPatch = (() => {
     pos.array.set(pos2);
     col.set(col2);
     pos.needsUpdate = geo.attributes.color.needsUpdate = geo.attributes.aCv.needsUpdate = true;
-    geo.computeVertexNormals();
+    const ix = geo.index.array;
+    ix.set(full);
+    geo.computeVertexNormals(); // 向きは、湖底も含めて求める
+    let n = 0;
+    for (let k = 0; k < full.length; k += 3) {
+      const a = full[k],
+        b = full[k + 1],
+        c = full[k + 2];
+      if (Math.max(pos2[a * 3 + 1], pos2[b * 3 + 1], pos2[c * 3 + 1]) > BED_Y_NEAR) (ix[n++] = a), (ix[n++] = b), (ix[n++] = c);
+    }
+    geo.index.needsUpdate = true;
+    geo.setDrawRange(0, n);
     m.position.set(x0 * S, 0, y0 * S);
     m.visible = any;
     NEAR_U.value.set(x0 * S, y0 * S, (N / 2 - 1) * st * S, any ? 1 : 0);
@@ -272,6 +320,8 @@ G.nearPatch = (() => {
   let job = null;
   return {
     mesh: m,
+    blend: NEAR_BL * st * S, // 縁のつなぎの幅（点検用：tools/audit.py）
+    at: NEAR_U.value,
     // x, y：カメラの真下（実寸m）。網目の点にそろえ、240m以上ずれたら作り直す。
     //   ふだんは数コマに分けて作る。初めてのときと、遠くへ飛んだとき（約720m以上）は、その場で作り終える
     update(x, y) {

@@ -542,7 +542,7 @@ G.meisho = (() => {
       castleWall.emissive.copy(NIGHT).multiplyScalar(0.55 * k);
       castleStone.emissive.copy(NIGHT).multiplyScalar(0.12 * k);
       castleTile.emissive.copy(NIGHT).multiplyScalar(0.06 * k);
-      for (const m of mallMats) m.emissiveIntensity = k * 1.4; // 商業施設の店先と帯
+      for (const m of mallMats) m.emissiveIntensity = k * 0.6; // 商業施設の店先と帯
     },
   };
 })();

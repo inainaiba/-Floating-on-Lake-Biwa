@@ -454,7 +454,6 @@ const WAKE_N = 3000,
     }),
     WAKE_N,
   );
-skipRnd(360); // 前の泡の絵が使っていた乱数の分（あとの配置を変えないため）
 wake.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
 G.wake = wake;
 const wakeP = [];
@@ -594,105 +593,6 @@ const portLamps = new THREE.InstancedMesh(
   });
 }
 scene.add(portLamps);
-// 雨と雪の粒（カメラの周りだけ）
-const PN = 2500,
-  precipGeo = new THREE.BufferGeometry(),
-  pPos = new Float32Array(PN * 6);
-for (let i = 0; i < PN; i++) {
-  const x = (Math.random() - 0.5) * 160,
-    y = Math.random() * 60,
-    z = (Math.random() - 0.5) * 160;
-  pPos.set([x, y, z, x, y - 1, z], i * 6);
-}
-precipGeo.setAttribute("position", new THREE.BufferAttribute(pPos, 3));
-const rainMesh = new THREE.LineSegments(
-  precipGeo,
-  new THREE.LineBasicMaterial({ color: 0xcfd8e0, transparent: true, opacity: 0 }),
-);
-rainMesh.frustumCulled = false;
-scene.add(rainMesh);
-const snowGeo = new THREE.BufferGeometry(),
-  sPos = new Float32Array(PN * 3);
-for (let i = 0; i < PN; i++)
-  sPos.set([(Math.random() - 0.5) * 160, Math.random() * 60, (Math.random() - 0.5) * 160], i * 3);
-snowGeo.setAttribute("position", new THREE.BufferAttribute(sPos, 3));
-const snowMesh = new THREE.Points(
-  snowGeo,
-  new THREE.PointsMaterial({
-    color: 0xffffff,
-    size: 0.6,
-    transparent: true,
-    opacity: 0,
-    depthWrite: false,
-    map: (() => {
-      const c = document.createElement("canvas");
-      c.width = c.height = 32;
-      const g = c.getContext("2d"),
-        gr = g.createRadialGradient(16, 16, 0, 16, 16, 16);
-      gr.addColorStop(0, "rgba(255,255,255,1)");
-      gr.addColorStop(0.5, "rgba(255,255,255,.5)");
-      gr.addColorStop(1, "rgba(255,255,255,0)");
-      g.fillStyle = gr;
-      g.fillRect(0, 0, 32, 32);
-      return new THREE.CanvasTexture(c);
-    })(),
-  }),
-);
-snowMesh.frustumCulled = false;
-scene.add(snowMesh);
-function updatePrecip(wxNow, W, dt, t) {
-  const cx = camera.position.x,
-    cy = camera.position.y,
-    cz = camera.position.z;
-  // 時雨：晩秋、日が差したまま細い雨が斜めに光る
-  const sg = G.shigure || 0,
-    rn = Math.max(wxNow.rain, sg * 0.55);
-  rainMesh.material.opacity = Math.min(0.35, rn * 0.4) + sg * 0.12;
-  rainMesh.material.color.setHex(sg > wxNow.rain ? 0xfff0d8 : 0xcfd8e0);
-  rainMesh.visible = rn > 0.02;
-  snowMesh.material.opacity = wxNow.snow * 0.9;
-  snowMesh.visible = wxNow.snow > 0.02;
-  if (rainMesh.visible) {
-    const p = precipGeo.attributes.position.array,
-      vy = 28 * dt,
-      sx = W.x * (0.15 + sg * 0.25),
-      sz = W.y * (0.15 + sg * 0.25);
-    for (let i = 0; i < PN; i++) {
-      const o = i * 6;
-      let y = p[o + 1] - vy;
-      if (y < 0) y += 60;
-      let x = p[o] + sx * dt * 8,
-        z = p[o + 2] + sz * dt * 8;
-      x = cx + ((((x - cx + 80) % 160) + 160) % 160) - 80;
-      z = cz + ((((z - cz + 80) % 160) + 160) % 160) - 80;
-      p[o] = x;
-      p[o + 1] = y;
-      p[o + 2] = z;
-      // カメラに近い粒ほど短く：目の前の粒が、画面を縦に切る長い線にならないように（見かけの長さは、どの距離でも約4度まで）
-      const l = Math.min(1, Math.max(0.05, (Math.hypot(x - cx, y - cy, z - cz) - 1.5) / 24));
-      p[o + 3] = x - sx * l;
-      p[o + 4] = y - 1.6 * l;
-      p[o + 5] = z - sz * l;
-    }
-    precipGeo.attributes.position.needsUpdate = true;
-  }
-  if (snowMesh.visible) {
-    const p = snowGeo.attributes.position.array;
-    for (let i = 0; i < PN; i++) {
-      const o = i * 3;
-      let y = p[o + 1] - 2.2 * dt;
-      if (y < 0) y += 60;
-      let x = p[o] + (W.x * 0.2 + Math.sin(t + i) * 0.3) * dt,
-        z = p[o + 2] + W.y * 0.2 * dt;
-      x = cx + ((((x - cx + 80) % 160) + 160) % 160) - 80;
-      z = cz + ((((z - cz + 80) % 160) + 160) % 160) - 80;
-      p[o] = x;
-      p[o + 1] = y;
-      p[o + 2] = z;
-    }
-    snowGeo.attributes.position.needsUpdate = true;
-  }
-}
 // 雷：点滅ではなく、ゆっくり明るむ光（1秒に3回以下）
 let flash = 0,
   nextFlash = 0;

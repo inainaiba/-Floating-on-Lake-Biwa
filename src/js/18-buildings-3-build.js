@@ -150,7 +150,6 @@ function makeHouse() {
   house.h = top.max.y;
 }
 buildHouse();
-skipRnd(10136);
 // ヨシ帯の範囲（田舟だけが入れる）
 const reedMask = new Set();
 for (const [x, y] of reedPts)

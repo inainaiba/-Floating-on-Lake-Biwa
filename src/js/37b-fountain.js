@@ -106,7 +106,7 @@ vec3 hue(float h){return clamp(abs(fract(h+vec3(0.,.6667,.3333))*6.-3.)-1.,0.,1.
       uW: { value: new THREE.Vector3(1, 0, 0) },
       uOn: { value: 0 },
       uNight: { value: 0 },
-      uPx: { value: 600 },
+      uPx: PX_U,
       uDay: { value: new THREE.Color(0.5, 0.53, 0.56) },
     },
     vertexShader: `attribute float aU;attribute vec2 aR;uniform float uT,uY,uH,uOn,uNight,uPx;uniform vec2 uA,uB,uN;uniform vec3 uW,uDay;
@@ -201,7 +201,6 @@ void main(){
     U.uY.value = water.position.y;
     U.uOn.value = on;
     U.uNight.value = night;
-    U.uPx.value = VIEW.h / (2 * Math.tan((camera.fov * Math.PI) / 360));
     // 昼の水しぶきは白く、日なたほど明るい
     U.uDay.value.setScalar(0.25 + 0.35 * Math.min(1, day * 2));
     // 夜の水面の光の筋

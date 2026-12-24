@@ -124,7 +124,7 @@
       for (const [k, n] of [["position", 3], ["normal", 3], ["uv", 2]]) g.setAttribute(k, new THREE.Float32BufferAttribute(L.flatMap((o) => [...o.attributes[k].array]), n));
       return g;
     }),
-    fenceM = noRnd(() => fitGround(new THREE.MeshLambertMaterial({ map: fenceTx, alphaTest: 0.4, color: 0xffffff, emissive: 0x0c0a07, side: THREE.DoubleSide }))),
+    fenceM = noRnd(() => softEdge(fitGround(new THREE.MeshLambertMaterial({ map: fenceTx, alphaTest: 0.4, color: 0xffffff, emissive: 0x0c0a07, side: THREE.DoubleSide })))),
     pan = [];
   for (const [x, y, a, len] of fence) {
     const n = Math.round((len * S * 5) / PW_),

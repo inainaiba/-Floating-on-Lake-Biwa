@@ -105,13 +105,14 @@ const nearBlk = new Map();
   }
 }
 // 細かい網目の点 (gi, gj) の差（m）。区画がない所は null
+const nearCell = (b, i, j) => {
+  const k = j * NEAR.bs + i;
+  return NEAR.lv[k & 1 ? b[k >> 1] & 15 : b[k >> 1] >> 4];
+};
 function nearRes(gi, gj) {
   const bs = NEAR.bs,
     b = nearBlk.get(Math.floor(gi / bs) * 65536 + Math.floor(gj / bs));
-  if (!b) return null;
-  const k = (gj % bs) * bs + (gi % bs),
-    v = k & 1 ? b[k >> 1] & 15 : b[k >> 1] >> 4;
-  return NEAR.lv[v];
+  return b ? nearCell(b, gi % bs, gj % bs) : null;
 }
 // 粗い地形の高さ（実寸m、湖は負）と、岸からの効き B の補間
 function terrGrid(x, y, arr = terrH) {
@@ -131,11 +132,19 @@ function nearAt(x, y) {
     v = (y - NEAR.y0) / NEAR.step,
     i = Math.floor(u),
     j = Math.floor(v),
-    a = nearRes(i, j),
-    b = nearRes(i + 1, j),
-    c = nearRes(i, j + 1),
-    e = nearRes(i + 1, j + 1);
-  if (a === null || b === null || c === null || e === null) return null;
+    bs = NEAR.bs,
+    bi = Math.floor(i / bs),
+    bj = Math.floor(j / bs),
+    B = nearBlk.get(bi * 65536 + bj);
+  if (!B) return null;
+  const p = i - bi * bs,
+    q = j - bj * bs;
+  let a, b, c, e;
+  if (p < bs - 1 && q < bs - 1) (a = nearCell(B, p, q)), (b = nearCell(B, p + 1, q)), (c = nearCell(B, p, q + 1)), (e = nearCell(B, p + 1, q + 1)); // 4点とも同じ区画
+  else {
+    (a = nearCell(B, p, q)), (b = nearRes(i + 1, j)), (c = nearRes(i, j + 1)), (e = nearRes(i + 1, j + 1));
+    if (b === null || c === null || e === null) return null;
+  }
   const f = u - i,
     g = v - j,
     res = (a * (1 - f) + b * f) * (1 - g) + (c * (1 - f) + e * f) * g;

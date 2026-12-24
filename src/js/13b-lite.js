@@ -1,6 +1,6 @@
 /* ---------- 共通の光 ----------
    山・家（光を計算する材質）と、木・ヨシ（板に描いた絵）を、同じ日差し・空の明るさ・地面の照り返しで描くための値。
-   値は 49-frame-sky-light.js が毎コマ、sun と hemi（13-sky-dome.js）を決めたすぐ後に liteUp で写す。
+   値は 49-frame-sky-light.js が毎コマ、sun と hemi（13-sky-2-dome.js）を決めたすぐ後に liteUp で写す。
    板の材質では LITE_GLSL を入れて「絵の色 × lite(向き, 光の回り込み)」とする（向きは作品の座標で）。
    lamp(位置) は、夜の建物の灯りが届く分 */
 const LITE = {
@@ -32,10 +32,27 @@ const FOG_AIR = `vec3 fogAir(vec3 c,float f){return c*mix(vec3(1.),vec3(${LOOK.f
 // 霧の日：水面の近くと、離れた所ほど霧が濃い（岸の裾が白く沈み、山の頭がのぞく）。濃さは fogNear の小数の所で受け取る（0.5 で1。49-frame-sky-light.js）
 const FOG_LOW = `float fogLow(float d,float y,float n){float k=fract(n)*2.;return k<.01?d:d*(1.+k*1.8*smoothstep(50.,260.,d)*exp(-max(y,0.)/15.));}
 `;
-THREE.ShaderChunk.fog_pars_vertex = THREE.ShaderChunk.fog_pars_vertex.replace("#endif", "uniform float fogNear;\n" + FOG_LOW + "#endif");
-THREE.ShaderChunk.fog_vertex = THREE.ShaderChunk.fog_vertex.replace("#endif", "vFogDepth=fogLow(vFogDepth,cameraPosition.y+dot(viewMatrix[1].xyz,mvPosition.xyz),fogNear);\n#endif");
-THREE.ShaderChunk.fog_pars_fragment = THREE.ShaderChunk.fog_pars_fragment.replace("#endif", "#endif\n" + FOG_AIR);
-THREE.ShaderChunk.fog_fragment = THREE.ShaderChunk.fog_fragment.replace("fogColor, fogFactor", "fogAir( fogColor, fogFactor ), fogFactor");
+// three.js のシェーダーの部品を書き換える。組み立てで空白が詰められる（tools/glslmin.py）ので、空白の違いは問わない。
+// 見つからないときは止める（黙って効かないままになるのを防ぐ。ほかの書き換えも tools/audit.py が調べる）
+function patchChunk(name, from, to) {
+  const re = new RegExp([...from.replace(/\s+/g, "")].map((c) => c.replace(/[^\w]/, "\\$&")).join("\\s*")),
+    src = THREE.ShaderChunk[name];
+  if (!re.test(src)) throw new Error("シェーダーの書き換え先が見つからない：" + name + " " + from);
+  THREE.ShaderChunk[name] = src.replace(re, () => to);
+}
+patchChunk("fog_pars_vertex", "#endif", "uniform float fogNear;\n" + FOG_LOW + "#endif");
+patchChunk("fog_vertex", "#endif", "vFogDepth=fogLow(vFogDepth,cameraPosition.y+dot(viewMatrix[1].xyz,mvPosition.xyz),fogNear);\n#endif");
+patchChunk("fog_pars_fragment", "#endif", "#endif\n" + FOG_AIR);
+patchChunk("fog_fragment", "fogColor, fogFactor", "fogAir(fogColor,fogFactor),fogFactor");
+// 点光源（建物・舟・鳥居の灯り、花火）は、昼や遠くでは計算を飛ばす。数を変えると描き方を作り直すことになるので、数はいつも同じ
+patchChunk(
+  "lights_fragment_begin",
+  "getPointLightInfo( pointLight, geometryPosition, directLight );",
+  `directLight.direction=pointLight.position-geometryPosition;
+if(pointLight.color.r>0.&&(pointLight.distance<=0.||dot(directLight.direction,directLight.direction)<pointLight.distance*pointLight.distance)){
+getPointLightInfo(pointLight,geometryPosition,directLight);`,
+);
+patchChunk("lights_fragment_begin", "material, reflectedLight );", "material,reflectedLight);\n}"); // 初めに出てくるのが点光源
 const LITE_GLSL =
   "uniform vec3 uLS,uLD,uLH,uLG;\nvec3 lite(vec3 n,float w){return (uLS*clamp((dot(n,uLD)+w)/(1.+w),0.,1.)+mix(uLG,uLH,n.y*.5+.5))*.31831;}\n" +
   "uniform vec4 uLP;uniform vec3 uLPc;vec3 lamp(vec3 p){vec3 d=p-uLP.xyz;float q=dot(d,d);return uLPc*(uLP.w*exp(-q/3000.)/(1.+q/320.));}\n";

@@ -315,7 +315,6 @@ function buildBridge(opt) {
     };
   }
 }
-skipRnd(678); // 前の作りが使っていた乱数の分（あとの部品の配置を変えない）
 G.ohashi = noRnd(() => buildBridge({ nm: "琵琶湖大橋", TOP: 26, FLAT: [0.22, 0.42], WIDTH: 20, NC: 36, label: "琵琶湖大橋" }));
 if (LOOK.show.omiOhashi) G.omiOhashi = noRnd(() => buildBridge({ nm: "近江大橋", TOP: 19, FLAT: [0.13, 0.82], WIDTH: 18, NC: 26, label: "近江大橋" }));
 G.piers = HIT_PTS; // 橋脚と沖の白石（43t-meisho2.js）。48-frame-move.js：操作する建物は当たる

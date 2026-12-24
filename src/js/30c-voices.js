@@ -4,7 +4,7 @@
    ・オオヨシキリ：5〜7月の昼、ヨシ原から「ギョギョシ ギョギョシ ケケシ」。夏のヨシ原が鳥の住まいであることを、声で伝える
    ・ヒグラシ：7〜8月の夕方と夜明け、岸の森から「カナカナカナ…」と、声が声を呼ぶように
    ・秋の虫：9〜10月の夜、岸の田畑の草むらから、スズムシ・コオロギ・カネタタキ
-   声の出どころは、地図記号の田・森（20-villages-layout.js の luNearest）とヨシ原（reedMask）。姿は見せない。
+   声の出どころは、地図記号の田・森（20-ground.js の luNearest）とヨシ原（reedMask）。姿は見せない。
    沖へ離れるほど小さく、高い音から先に消える。雨・強い風・音の余白（30-audio.js）の間は控える。
    月ごとの多さは 02-season.js の SEASON.uguisu・skylark・reedWarbler・higurashi・insects、入切は LOOK.show.voices */
 {

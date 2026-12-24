@@ -174,6 +174,7 @@
     const show = (c.month >= 5 && c.month <= 8 && h > 19.5 && h < 22.5 ? Math.min(1, (h - 19.5) / 0.15, (22.5 - h) / 0.15) * lt : 0) * cinH.use;
     screenU.uT.value = t;
     screenU.uOn.value = show;
+    screenU.uSky.value.copy(scene.fog.color);
     if (beam) {
       beam.visible = show > 0.01;
       beam.material.opacity = show * (0.07 + 0.015 * Math.sin(t * 23));

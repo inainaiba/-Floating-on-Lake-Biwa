@@ -31,11 +31,12 @@ G.ambience = (() => {
   };
   const boats = [mkBoat(), mkBoat(), mkBoat()];
   // はさ掛け：稲刈り後（9〜10月）、田のわきに稲を干す木の架け
-  const hzM = fitGround(new THREE.MeshLambertMaterial({ color: 0xb8954a })),
+  const hzM = fitGround(new THREE.MeshLambertMaterial({ color: 0x9c8a64 })),
     poleM = fitGround(new THREE.MeshLambertMaterial({ color: 0x4a3a2a }));
-  const hz = paddies.filter((_, i) => i % 4 === 1);
-  const rack = new THREE.InstancedMesh(new THREE.BoxGeometry(7, 1.3, 0.5).translate(0, 1.4, 0), hzM, Math.max(1, hz.length));
-  const poles = new THREE.InstancedMesh(new THREE.BoxGeometry(0.12, 2.3, 0.12).translate(0, 1.15, 0), poleM, Math.max(1, hz.length * 3));
+  // いまでは珍しい。ところどころに、小さく（大きく多いと、遠くで橙色の板が並んで見える）
+  const hz = paddies.filter((_, i) => i % 11 === 1);
+  const rack = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.12, 0.42, 0.95, 5, 1).rotateY(0.3).scale(6, 1, 0.7).translate(0, 1.2, 0), hzM, Math.max(1, hz.length));
+  const poles = new THREE.InstancedMesh(new THREE.BoxGeometry(0.07, 1.75, 0.07).translate(0, 0.87, 0), poleM, Math.max(1, hz.length * 3));
   {
     const M = new THREE.Matrix4(),
       Q2 = new THREE.Quaternion(),
@@ -50,7 +51,7 @@ G.ambience = (() => {
       M.compose(V.set(p.x * S + ox, gy, p.y * S + oz), Q2, new THREE.Vector3(1, 1, 1));
       rack.setMatrixAt(i, M);
       for (let k = 0; k < 3; k++) {
-        const s = (k - 1) * 3.4;
+        const s = (k - 1) * 2;
         M.compose(V.set(p.x * S + ox + Math.cos(rot) * s, gy, p.y * S + oz - Math.sin(rot) * s), Q2, new THREE.Vector3(1, 1, 1));
         poles.setMatrixAt(i * 3 + k, M);
       }

@@ -4,15 +4,15 @@ float sx_=length(im_[0]),sy_=length(im_[1]),td=length(tc.xz);vec2 th=tc.xz/max(t
 float el=clamp(atan(tc.y,td),0.,.9)*.55; // 見下ろすときは、板を少し寝かせる
 vRg=vec3(th.y,0.,-th.x);vUp=vec3(-th.x*sin(el),cos(el),-th.y*sin(el));
 float az=atan(th.x,th.y)-atan(-im_[0].z,im_[0].x);vA=fract(az/6.2832+1.)*${TREE_VIEWS}.;
-float h1=fract(sin(dot(floor(tw.xz*7.),vec2(12.9898,78.233)))*43758.5);vRow=uRow*2.+step(.5,h1);vMi=fract(h1*13.7)<.5?1.:-1.;vA=vMi>0.?vA:mod(${TREE_VIEWS}.-vA,${TREE_VIEWS}.);vTu=vec2(.5+(uv.x-.5)*vMi,uv.y); // 半分の木は左右を裏返して、同じ姿が並ばないように
+float h1=fract(sin(dot(floor(tw.xz*7.),vec2(12.9898,78.233)))*43758.5);float br_=step(fract(h1*23.17)+.001,uBr);vRow=mix(uRow,5.,br_)*2.+step(.5,h1);vMi=fract(h1*13.7)<.5?1.:-1.;vA=vMi>0.?vA:mod(${TREE_VIEWS}.-vA,${TREE_VIEWS}.);vTu=vec2(.5+(uv.x-.5)*vMi,uv.y); // 半分の木は左右を裏返して、同じ姿が並ばないように
 
 vec3 of_=vRg*position.x*sx_+vUp*position.y*sy_;
 of_.xz+=vec2(cos(h1*57.),sin(h1*57.))*position.y*sy_*(abs(uRow-1.)<.5?.04+.17*fract(h1*31.7):.05*fract(h1*31.7));`,
   // 山の森は「木立」：1つの置き場所に、ひとまわり小さい木を何本かまとめて立てる（1本ずつ大きく描くより、森が細かく柔らかく見える。
-  // 描く回数は1本のときと同じ）。aQ 木立の中の何本目か・aGr・aGc 地面の傾き（xy）と尾根の丸み（z）。細かい地面・粗い地面のそれぞれ。tw と tc を、その木の場所へずらす
+  // 描く回数は1本のときと同じ）。aQ 木立の中の何本目か・aGr・aGc 東西南北それぞれへの上り坂。細かい地面・粗い地面のそれぞれ。tw と tc を、その木の場所へずらす
   GROVE_VERT = `vec2 gw_=(modelMatrix*instanceMatrix*vec4(0.,0.,0.,1.)).xz;float q1=fract(sin(dot(floor(gw_*7.),vec2(12.9898,78.233)))*43758.5),qa=aQ*2.4+q1*6.283,sg_=length(vec3(instanceMatrix[0]));
 vec3 gv_=vec3(cos(qa),0.,sin(qa))*sqrt(aQ+.25)*min(sg_,1.7)*uTg.w;
-vec3 gs_=mix(aGc,aGr,uNear.w*step(max(abs(gw_.x-uNear.x),abs(gw_.y-uNear.y)),uNear.z));gv_.y=dot(gs_.xy,gv_.xz)+gs_.z*dot(gv_.xz,gv_.xz);tc-=gv_;`,
+vec4 g4_=mix(aGc,aGr,nearK(gw_));gv_.y=dot(g4_,max(vec4(gv_.x,-gv_.x,gv_.z,-gv_.z),0.));vec2 gs_=(g4_.xz-g4_.yw)*.5;tc-=gv_;`,
   TREE_VARY = "varying float vMi;varying vec2 vTu;varying float vRow;varying float vA;varying vec3 vRg;varying vec3 vUp;",
   // 見る向きに近い2枚を混ぜる。rgb は「抜け」の分だけ薄まっているので割り戻す
   TREE_FRAG = `float i0=floor(vA),kv=smoothstep(.3,.7,vA-i0);vec2 tq=vec2(vTu.x/${TREE_VIEWS}.,(floor(vRow+.5)+vTu.y)/${TREE_ROWS}.);
@@ -20,6 +20,11 @@ if(kv>.5){i0+=1.;kv=1.-kv;}float i1=i0+(vA>i0?1.:-1.);
 vec4 ts=texture2D(tTree,vec2(mod(i0,8.)/8.,0.)+tq);
 if(kv>.02)ts=mix(ts,texture2D(tTree,vec2(mod(i1+8.,8.)/8.,0.)+tq),kv); // ほぼ正面の木は1枚の読み取りで済ませる
 `;
+// 葉を落とした木の小枝：姿絵では細すぎて薄い面になるので、近くでは、3つの枝元から広がる細い線（l_）で枝の重なりを描く。
+// 線が画素より細くなる遠さでは、向こうが半分透ける煙のような濃さに戻す
+const BARE_FRAG = `if(vRow>9.5){vec2 q_=(vTu-vec2(.5,.08))*vec2(11.,10.);float w_=sin(q_.x*1.7+vRow)*sin(q_.y*1.3)*1.6;
+vec3 l_=vec3(atan(q_.x,q_.y+.5)*30.,atan(q_.x+2.4,q_.y-1.6)*17.,atan(q_.x-2.4,q_.y-1.6)*17.)+w_,e_=fwidth(l_);l_=abs(fract(l_)-.5)*2.;l_=mix(l_,vec3(.5),smoothstep(.15,.6,e_));
+diffuseColor.a=clamp(mix(ts.a*1.5-.1,ts.a*1.9-.05,smoothstep(.3,1.6,ml_))+(max(l_.x,max(l_.y,l_.z))-.7)*1.1*step(.06,ts.a)*(1.-smoothstep(.75,.95,ts.a)),0.,1.);}`;
 // n：木立の本数（1なら1本の木）
 function cardTreeGeom(h, w, n = 1) {
   const g = new THREE.BufferGeometry(),
@@ -33,14 +38,14 @@ function cardTreeGeom(h, w, n = 1) {
   return g;
 }
 // 影：光のほうを向けた板で落とす（高画質だけ）
-function treeDepthMat(kind) {
+function treeDepthMat(row) {
   const m = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking, side: THREE.DoubleSide });
   m.customProgramCacheKey = () => "treeDepth";
   m.onBeforeCompile = (sh) => {
     sh.uniforms.tTree = TREE_U.tTree;
-    sh.uniforms.uRow = { value: TREE_KIND[kind].row };
+    Object.assign(sh.uniforms, row);
     sh.vertexShader = sh.vertexShader
-      .replace("#include <common>", "#include <common>\nuniform float uRow;" + TREE_VARY)
+      .replace("#include <common>", "#include <common>\nuniform float uRow,uBr;" + TREE_VARY)
       .replace("#include <begin_vertex>", "vec3 tc=vec3(viewMatrix[0][2],viewMatrix[1][2],viewMatrix[2][2]);" + TREE_VERT + "vec3 transformed=inverse(im_)*of_;");
     sh.fragmentShader = sh.fragmentShader
       .replace("#include <common>", "#include <common>\nuniform sampler2D tTree;" + TREE_VARY)
@@ -48,7 +53,7 @@ function treeDepthMat(kind) {
   };
   return m;
 }
-// grove：山の森（木立）だけ。{ n 木立の本数, size 1本の大きさ, r 広がり, far どこまで描くか, keep 残す割合, grow 大きくする割合, chunk 区画の大きさ, noRefl 水に映さない }。
+// grove：山の森（木立）だけ。{ n 木立の本数, size 1本の大きさ, r 広がり, far どこまで描くか, keep 残す割合, grow 大きくする割合, at 地面の高さの式（島など、陸でない所） }。
 // far から先は、木の一部だけを残し、その分ひとまわり大きくして森を保つ。まばらな所の木（aSp が小さい）は早めに消して、山肌の樹冠の絵に任せる
 function cardTreeMat(kind, near, far, grove) {
   const K = TREE_KIND[kind],
@@ -59,12 +64,14 @@ function cardTreeMat(kind, near, far, grove) {
   m.userData.uAu = uAu;
   // 種類・色・消える距離は値で渡す。描き方（シェーダー）は「1本の木」と「木立」の2つだけで済む
   const own = {
-    uRow: { value: K.row },
+    ...(m.userData.row = { uRow: { value: K.row }, uBr: { value: 0 } }), // 絵の段・葉を落とした木の割合（影と共通。季節は 49-frame-sky-light.js）
+    uEg: { value: new THREE.Vector3(1, 1, 1) }, // 冬も葉のある木の色（材質の色は裸木の灰茶なので、緑へ戻す倍率）
     uWood: { value: new THREE.Vector3(...K.wood) },
     uBase: { value: new THREE.Vector3(...K.base) },
     uTk: { value: grove ? new THREE.Vector4(near, far * 0.86, grove.far * 0.7, grove.far * 0.86) : new THREE.Vector4(near, far * 0.86, 0, 0) },
     uTg: { value: grove ? new THREE.Vector4(grove.keep, grove.grow, grove.size, grove.r / Math.sqrt(grove.n)) : new THREE.Vector4() }, // 残す割合・大きくする割合・1本の大きさ・広がり
   };
+  m.userData.uEg = own.uEg;
   m.customProgramCacheKey = () => "card|" + !!grove;
   m.onBeforeCompile = (sh) => {
     sh.uniforms.uT = reedU.uT;
@@ -79,16 +86,18 @@ function cardTreeMat(kind, near, far, grove) {
       .replace(
         "#include <common>",
         "#include <common>\nuniform float uT,uMist;uniform vec2 uW,uCS;varying float vHz;varying vec3 vLm;" +
-          (grove ? "varying float vGs;varying vec3 vGn;" : "") +
+          (grove ? "varying float vGs;varying vec3 vGn;varying vec2 vFr;" : "") +
           LITE_GLSL +
           TREE_VARY +
-          "uniform float uRow;uniform vec4 uTk,uTg;" +
-          (grove ? "attribute float aQ,aSp;attribute vec3 aGr,aGc;" : ""),
+          "uniform float uRow,uBr;uniform vec3 uEg;uniform vec4 uTk,uTg;" +
+          (grove ? "attribute float aQ,aSp;attribute vec4 aGr,aGc;" : ""),
       )
+      // 板の奥行きは、幹の立つ所の1点にそろえる。並んだ板どうしが斜めに切り合って、葉の中にまっすぐな線が出るのを防ぐ
+      .replace("#include <fog_vertex>", "#include <fog_vertex>\n{vec4 cz_=projectionMatrix*(viewMatrix*vec4(tw.xyz+tc*min(1.2/max(length(tc),1e-3),.5),1.)+vec4((viewMatrix*vec4(0.,fitY(gb_),0.,0.)).xyz,0.));if(cz_.w>1.)gl_Position.z=cz_.z/cz_.w*gl_Position.w;}")
       .replace(
         "#include <begin_vertex>",
-        `vec3 tc=cameraPosition-(modelMatrix*instanceMatrix*vec4(0.,0.,0.,1.)).xyz;
-${grove ? GROVE_VERT + TREE_VERT.replace("vec4(0.,0.,0.,1.);", "vec4(0.,0.,0.,1.);tw.xyz+=gv_;") + `of_*=uTg.z*(.8+.45*fract(h1*5.7));vA=fract(vA/${TREE_VIEWS}.+h1)*${TREE_VIEWS}.;vColor*=mix(vec3(.86,.93,.92),vec3(1.13,1.05,.98),fract(h1*9.3));` : TREE_VERT}
+        `vec2 gb_=(modelMatrix*instanceMatrix*vec4(0.,0.,0.,1.)).xz;vec3 tc=cameraPosition-(modelMatrix*instanceMatrix*vec4(0.,0.,0.,1.)).xyz;
+${grove ? GROVE_VERT + TREE_VERT.replace("vec4(0.,0.,0.,1.);", "vec4(0.,0.,0.,1.);tw.xyz+=gv_;") + `float sz_=fract(h1*5.7);of_*=uTg.z*(.74+.85*sz_*sz_);vA=fract(vA/${TREE_VIEWS}.+h1)*${TREE_VIEWS}.;vColor*=mix(vec3(.86,.93,.92),vec3(1.13,1.05,.98),fract(h1*9.3));` : TREE_VERT}
 float vFd,fd_=mix(uTk.x,uTk.y,fract(h1*7.31));${
           grove
             ? `
@@ -100,21 +109,31 @@ vFd=(1.-smoothstep(fd_,fd_*1.16,td))${grove ? "*step(.9,tw.y)" : ""};of_*=vFd;if
 float hh=position.y/10.;of_.xz+=uW*.25*hh*hh*sin(uT*1.1+tw.x*.2+tw.z*.17);${grove ? "of_+=gv_;" : ""}
 vec3 transformed=inverse(im_)*of_;
 float cs_=smoothstep(.35,.8,.5+.5*sin((tw.x+uCS.x*2.6)*.0045+sin(tw.z*.0031)*2.)*sin((tw.z+uCS.x*1.3)*.0038+sin(tw.x*.0027)*1.7));
-vColor*=(1.-cs_*${glf(LOOK.cloudShadowLand)}*uCS.y)*(1.+(1.-cs_)*${glf(LOOK.sunlitBoost)}*uCS.y);
+if(br_<.5)vColor*=uEg;vColor*=(1.-cs_*${glf(LOOK.cloudShadowLand)}*uCS.y)*(1.+(1.-cs_)*${glf(LOOK.sunlitBoost)}*uCS.y);
 vLm=lamp(tw.xyz+vec3(0.,of_.y,0.))*.5;
-${grove ? "vGs=.85*smoothstep(60.,200.,td);vColor*=1.-.2*smoothstep(200.,800.,td);vGn=normalize(vec3(-gs_.x,1.,-gs_.y))*1.6*smoothstep(150.,900.,td);" : ""}vHz=(1.-exp(-td/${glf(LOOK.hazeDist)}))*(.55+.45*smoothstep(5.,160.,tw.y))*${glf(LOOK.hazeAmount)};vHz=1.-(1.-vHz)*(1.-(1.-smoothstep(8.,90.,tw.y))*smoothstep(40.,350.,td)*(.06+.16*uMist));`,
+${grove ? `vec2 bk_=-normalize(tc.xz);vGs=.85*smoothstep(60.,200.,td)*smoothstep(.02,.2,dot(g4_,max(vec4(bk_.x,-bk_.x,bk_.y,-bk_.y),0.))+min(tc.y/td,0.));vFr=vec2(smoothstep(200.,900.,td),smoothstep(${glf(LOOK.farDarkFrom)},${glf(LOOK.farDarkTo)},td));vColor*=1.-.2*smoothstep(200.,800.,td);vGn=normalize(vec3(-gs_.x,1.,-gs_.y))*1.6*smoothstep(150.,900.,td);` : ""}vHz=(1.-exp(-td/${glf(LOOK.hazeDist)}))*(.55+.45*smoothstep(5.,160.,tw.y))*${glf(LOOK.hazeAmount)};vHz=1.-(1.-vHz)*(1.-(1.-smoothstep(8.,90.,tw.y))*smoothstep(40.,350.,td)*(.06+.16*uMist));`,
       );
     sh.fragmentShader = sh.fragmentShader
-      .replace("#include <common>", "#include <common>\nuniform sampler2D tTree;uniform float uSn,uAu;uniform vec3 uHaze,uWood,uBase;varying float vHz;varying vec3 vLm;" + (grove ? "varying float vGs;varying vec3 vGn;" : "") + TREE_VARY + LITE_GLSL)
+      .replace("#include <common>", "#include <common>\n" + SOFT_EDGE_GLSL + "uniform sampler2D tTree;uniform float uSn,uAu;uniform vec3 uHaze,uWood,uBase;varying float vHz;varying vec3 vLm;" + (grove ? "uniform float uLT;uniform vec3 uAirN,uAirF;varying float vGs;varying vec3 vGn;varying vec2 vFr;" : "") + TREE_VARY + LITE_GLSL)
       .replace(
         "#include <alphatest_fragment>",
         `{${TREE_FRAG}if(ts.a<.1)discard;vec3 tv=ts.rgb/ts.a;
-// 葉のすき間を保ちながら縁をなめらかに：遠くで絵がならされるほど、しきい値をゆるめる
+// 近くは葉のすき間を保ちながら縁をなめらかに。絵が縮むほど（木が小さく見えるほど）、しきい値で切らずに、覆っている割合のまま薄める。
+// 切り抜くと、遠い木が角ばった板に見える（→ 13c-soft-edge.js）
 vec2 mu_=dFdx(vTu)*${glf(TREE_PX)},mv_=dFdy(vTu)*${glf(TREE_PX)};float ml_=max(0.,.5*log2(max(max(dot(mu_,mu_),dot(mv_,mv_)),1e-4)));
+// 縮んだ絵では、姿絵の隣の段や隣の向きがにじんで、梢の上に小さな点線が出る。升の縁では消す
+vec2 eg_=vec2(.5-abs(vTu.x-.5),1.-vTu.y)*${glf(TREE_PX)}/exp2(ml_);ts.a*=clamp(min(eg_.x,eg_.y)-.4,0.,1.);if(ts.a<.05)discard;
 diffuseColor.a=clamp((ts.a*(1.+.12*ml_)-.42)/clamp(fwidth(ts.a),.08,.8)+.5,0.,1.);${
+          QUALITY.msaa
+            ? `
+diffuseColor.a=edgeDither(mix(diffuseColor.a,clamp(ts.a*(1.2+.26*min(ml_,5.))-.05-.03*min(ml_,5.),0.,1.),smoothstep(.2,1.6,ml_)));`
+            : ""
+        }
+${BARE_FRAG}${
           grove
             ? `
-// 森の中では、木の裾を後ろの木に溶け込ませる（1本ずつの輪郭が、うろこのように並んで見えないよう）
+// 森の中では、木の裾を後ろの木に溶け込ませる（1本ずつの輪郭が、うろこのように並んで見えないよう）。後ろに斜面が続く所だけ（vGs）：
+// 平らな所や尾根では、後ろの空が透けて、葉が宙に浮いて見える
 diffuseColor.a*=mix(1.,smoothstep(.2,.62,vTu.y+(ts.g-.5)*.25),vGs);`
             : ""
         }
@@ -126,16 +145,18 @@ al_*=mix(1.,mix(.86,1.1,sh_),lf_)*mix(vec3(.97,.99,1.05),vec3(1.05,1.02,.92),sh_
 al_=mix(al_,vec3(.78,.81,.86),uSn*smoothstep(-.35,.7,wn_.y)*(.55+.45*sh_)); // 雪の日は、枝の上に雪
 vec3 vd_=normalize(-fw_);
 diffuseColor.rgb=al_*(lite(wn_,mix(.15,.4,lf_))*mix(1.,.3+.92*sh_,lf_)*1.42+vLm+uLS*pow(max(dot(vd_,uLD),0.),3.)*.12*lf_*sh_);
-diffuseColor.rgb=mix(diffuseColor.rgb,uHaze,vHz*${grove ? ".8" : ".45"});}
+${grove ? "vec3 hz_=mix(uHaze,mix(uAirN,uAirF,vFr.y)*(lite(normalize(vGn+vec3(0.,1e-3,0.)),0.)+uLT),vFr.x);diffuseColor.rgb=mix(diffuseColor.rgb,hz_,vHz*mix(.8,1.,vFr.x));" : "diffuseColor.rgb=mix(diffuseColor.rgb,uHaze,vHz*.45);"}} // 遠い木立のかすみは、山肌と同じ式（斜面の向きの光）で
 #include <alphatest_fragment>`,
-      );
+      )
+      .replace("#include <opaque_fragment>", QUALITY.msaa ? SOFT_EDGE_END : "#include <opaque_fragment>");
+    sh.uniforms.uRefl = TERR_RF;
   };
   return fitGround(m); // 粗い地形の所では、描かれる地面の高さに合わせる（16-terrain-2b-fit.js）
 }
 // 木ごとの色のむら（黄緑寄り〜青緑寄り）。季節の塗り直し（49-frame-sky-light.js）と共通
 const treeHue = (c, i) => {
   const hv = ((i * 29) % 11) / 10 - 0.5;
-  return c.setRGB(1.01 + hv * 0.14, 1 + hv * 0.03, 0.97 - hv * 0.08).multiplyScalar(0.86 + ((i * 13) % 7) * 0.05);
+  return c.setRGB(1.01 + hv * 0.11, 1 + hv * 0.03, 0.97 - hv * 0.07).multiplyScalar(0.92 + ((i * 13) % 7) * 0.028); // 差が大きいと、隣どうしが市松に見える
 };
 // 映り込み（refl）では、木立を3本だけにする。波でにじんで見分けられず、描く量だけが増えるので（52-frame-render.js）
 G.groveLod = (refl) => {
@@ -151,10 +172,10 @@ function cardForest(kind, list, hgt, wid, near, far, shadow, tint, grove, rule =
   // 区画（00-head.js の CHUNK）ごとに分けて、画面の外の区画を描かないようにする。形と材質は区画どうしで共有
   const geo = cardTreeGeom(hgt, wid, grove?.n),
     mat = cardTreeMat(kind, near, far, grove),
-    dep = shadow ? treeDepthMat(kind) : null,
+    dep = shadow ? treeDepthMat(mat.userData.row) : null,
     byChunk = new Map();
   for (const p of list) {
-    const k = chunkOf(p[0], p[1], grove?.chunk);
+    const k = chunkOf(p[0], p[1]);
     if (!byChunk.has(k)) byChunk.set(k, []);
     byChunk.get(k).push(p);
   }
@@ -165,20 +186,17 @@ function cardForest(kind, list, hgt, wid, near, far, shadow, tint, grove, rule =
     for (const k in geo.attributes) g2.setAttribute(k, geo.attributes[k]);
     g2.setAttribute("aGdy", new THREE.InstancedBufferAttribute(Float32Array.from(sel, ([x, y]) => gdy(x, y)), 1));
     if (grove) {
-      // 木立の中の木を斜面に沿って立てるための、地面の傾きと丸み（作品の単位）。尾根では、離れた木ほど低く
-      const q = 6,
+      // 木立の中の木を地面に沿って立てるための、東・西・南・北それぞれへの上り坂（作品の単位）。1つの傾きだけで決めると、
+      // 斜面から尾根を越えた先の木が、宙に持ち上がる。測る距離は木立の広がりほど
+      const q = 9,
         d = q / S;
-      for (const [name, at] of [["aGr", landY], ["aGc", meshY]]) {
-        const gr = new Float32Array(sel.length * 3);
+      for (const [name, at] of [["aGr", grove.at || landY], ["aGc", grove.at || meshY]]) {
+        const gr = new Float32Array(sel.length * 4);
         sel.forEach(([x, y], i) => {
-          const h = at(x, y),
-            e = at(x + d, y),
-            w = at(x - d, y),
-            n = at(x, y + d),
-            s_ = at(x, y - d);
-          gr.set([(e - w) / (2 * q), (n - s_) / (2 * q), Math.min(0, (e + w + n + s_ - 4 * h) / (4 * q * q))], i * 3);
+          const h = at(x, y);
+          gr.set([(at(x + d, y) - h) / q, (at(x - d, y) - h) / q, (at(x, y + d) - h) / q, (at(x, y - d) - h) / q], i * 4);
         });
-        g2.setAttribute(name, new THREE.InstancedBufferAttribute(gr, 3));
+        g2.setAttribute(name, new THREE.InstancedBufferAttribute(gr, 4));
       }
       g2.setAttribute("aSp", new THREE.InstancedBufferAttribute(Float32Array.from(sel, (p) => p[5] ?? 1), 1));
     }
@@ -203,7 +221,6 @@ function cardForest(kind, list, hgt, wid, near, far, shadow, tint, grove, rule =
     I.userData.far = grove ? grove.far : far; // これより遠い区画は描かない（53-frame.js。木は far までに薄れて消えている）
     I.computeBoundingSphere();
     if (grove) (I.boundingSphere.radius += 30), (I.userData.grove = true); // 木立の広がりの分
-    if (grove?.noRefl) I.userData.noRefl = true;
     scene.add(I);
     G.chunks.push(I);
     (G.forest = G.forest || []).push(I);

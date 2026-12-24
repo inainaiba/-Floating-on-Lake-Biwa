@@ -8,7 +8,7 @@
   ・湖西線の高架：桁が地面にめり込んでいないか、本湖の上を渡っていないか
   ・置き場所の記録（placeLog）：木（森・集落・岸・島・竹林）・松並木・ススキ・桜・ヨシの束・港や湖の上の景物が、決まった側（湖の上・陸・岸の近く）にあるか
   ・地面との高さ合わせ（中画質と低画質）：家の足もとが、遠くで描かれる粗い網目の地面から浮いていないか。
-    高さ合わせ（src/js/16-terrain-2b-fit.js）を付けた物に、数の抜けがないか
+    高さ合わせ（src/js/16-terrain-2b-fit.js）を付けた物に、数の抜けがないか。近くの細かい地形の縁に立つ木が、描かれている地面に乗っているか
   ・代表の場面ごとの処理時間の内訳（移動・空と光・景物・描画）と、描画の回数・三角形の数（中画質。上限 BUDGET を超えたら失敗）
 この環境はソフトウェア描画なので、時間の絶対値は実機よりずっと遅い。場面どうし・部分どうしの比較に使う。
 """
@@ -73,6 +73,18 @@ GROUND = r"""()=>{
  return {'家の足もと（浮き・埋まり）':[n,bad.length,bad.slice(0,8)],'高さ合わせの数の抜け':[f,miss.length,miss.slice(0,5)]}}"""
 
 
+# 近くの細かい地形の縁：地面が粗い地形へなだらかにつながる帯に立つ木の根元を、描かれている網目の三角形と比べる
+# （地面はなだらかに、物の高さは境目で急に切り替わっていて、尾根の木が宙に浮いていた。2026年12月）
+RIM_AT = [[136.08, 35.25, 6683, -24815, 1.2, 0.06, 60], [136.08, 35.25, 9371, -26695, -0.86, 0.35, 30], [136.08, 35.25, -6140, -2498, 0.07, 0.35, 90]]
+RIM = r"""()=>{
+ const G=__floating,P=G.nearPatch,u=P.at,m=P.mesh,p=m.geometry.attributes.position.array,ix=m.geometry.index.array,N=Math.round(Math.sqrt(p.length/3))-1,st=p[3]-p[0],h=N/2*st;
+ const at=(x,z)=>{const a=(x-m.position.x+h)/st,b=(z-m.position.z+h)/st,i=Math.floor(a),j=Math.floor(b);if(i<0||j<0||i>=N||j>=N)return null;const s=a-i,t=b-j,y=(i,j)=>p[(j*(N+1)+i)*3+1];
+  return s+t<=1?y(i,j)+(y(i+1,j)-y(i,j))*s+(y(i,j+1)-y(i,j))*t:y(i+1,j+1)+(y(i,j+1)-y(i+1,j+1))*(1-s)+(y(i+1,j)-y(i+1,j+1))*(1-t)};
+ let n=0;const bad=[];for(const I of G.forest){if(!I.userData.grove)continue;const M=I.instanceMatrix.array,g=I.geometry.attributes.aGdy.array;for(let i=0;i<I.count;i++){const x=M[i*16+12],z=M[i*16+14],q=u.z-Math.max(Math.abs(x-u.x),Math.abs(z-u.y));if(q<=0||q>P.blend)continue;
+  const t=q/P.blend,k=t*t*(3-2*t),y=at(x,z);if(y===null)continue;n++;const d=M[i*16+13]+g[i]*(1-k)-y;if(d>3||d<-6)bad.push([Math.round(x/G.S),Math.round(z/G.S),+d.toFixed(1)])}}
+ return [n,bad.length,bad.slice(0,6)]}"""
+
+
 def ground_check(pg, q):
     n = 0
     for k, v in pg.evaluate(GROUND).items():
@@ -81,9 +93,17 @@ def ground_check(pg, q):
     return n
 
 
+# シェーダーの文字を書き換える所（材質の onBeforeCompile など）で、書き換え先が見つからなかったものを記録する。
+# replace は見つからなくても誤りにならないので、組み立てで空白が詰められたり three.js の版が変わったりすると、黙って効かなくなる
+MISS = r"""{const r0=String.prototype.replace;window.__miss=new Map();
+String.prototype.replace=function(a,b){
+  if(typeof a==='string'&&this.length>40&&!this.includes(a)){const s=String(this);if(/gl_Position|gl_FragColor|#include|varying |uniform /.test(s)){const k=a.slice(0,90);window.__miss.set(k,(window.__miss.get(k)||0)+1)}}
+  return r0.call(this,a,b)}}"""
+
 def main():
     import subprocess
-    subprocess.run([sys.executable, str(check.R / 'build.py')], cwd=check.R, check=True, capture_output=True)
+    if '--nobuild' not in sys.argv:
+        subprocess.run([sys.executable, str(check.R / 'build.py')], cwd=check.R, check=True, capture_output=True)
     srv = check.serve()
     port = srv.server_address[1]
     errs = []
@@ -94,6 +114,7 @@ def main():
         pg = b.new_page(viewport={'width': 640, 'height': 400})
         pg.on('pageerror', lambda e: errs.append(str(e)))
         pg.on('console', lambda m: check.gl_error(m, errs))
+        pg.add_init_script(MISS)
         pg.goto(f'http://127.0.0.1:{port}/docs/index.html?debug&q=mid')  # 重さの上限は中画質で測る（スマートフォンの既定）
         ready(pg)
         pg.evaluate("()=>{try{localStorage.setItem('floating.hint2','1')}catch(e){}}")
@@ -119,6 +140,17 @@ def main():
                   f"　描画回数 {pr['calls']}　三角形 {pr['triangles']/1e6:.2f}M" + ('　★上限を超えています' if over else ''))
             if over:
                 heavy.append(name)
+        miss = pg.evaluate('()=>[...window.__miss]')
+        bad_total += len(miss)
+        print('■ 書き換え先が見つからないシェーダー：' + (f'{len(miss)} 種類' if miss else 'なし'))
+        for k, n in miss: print(f'  {n} 回　{k!r}')
+        print('■ 近くの細かい地形の縁に立つ木立（全数／浮き・埋まり／例）')
+        for v in RIM_AT:
+            pg.evaluate('a=>{__scene(a[0]);__set(...a[1])}', [SCENES[0][1], v])
+            pg.evaluate('()=>__frames(2)')
+            r = pg.evaluate(RIM)
+            print(f'  {v[2]}, {v[3]}：{r[0]} か所中 {r[1]} か所', r[2] if r[1] else '')
+            bad_total += r[1]
         pg.close()
         pg = b.new_page(viewport={'width': 200, 'height': 200})
         pg.on('pageerror', lambda e: errs.append(str(e)))

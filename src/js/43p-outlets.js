@@ -55,6 +55,7 @@ function canalBuild(P, HW, g, stoneM, rise) {
     geo.setIndex(idx);
     geo.computeVertexNormals();
     const m = new THREE.Mesh(geo, water.material);
+    m.renderOrder = water.renderOrder;
     scene.add(m);
     G.innerMeshes.push(m); // 映り込みを描く間は隠す
   }

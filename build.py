@@ -345,6 +345,8 @@ def build():
             js.append(f'globalThis.__mod = {p.stem!r};')
             if i == 1:
                 js.append('{const a=THREE.Object3D.prototype.add;THREE.Object3D.prototype.add=function(...o){for(const c of o)if(c&&c.userData&&!c.userData.__mod)c.userData.__mod=globalThis.__mod;return a.apply(this,o)}}')
+        if i:  # 乱数の種は部品ごと（00-head.js の seedPart）。1つの部品を直しても、ほかの部品の配置は変わらない
+            js.append(f'seedPart({p.stem!r});')
         js.append(glsl_comments(p.read_text()))
         if os.environ.get('PROFILE'):  # 計測用（PROFILE=1 python3 build.py）：部品ごとの終わりに印。tools/.profile.html へ書き、公開ファイルは変えない
             js.append(f'performance.mark({p.name!r});')
@@ -445,6 +447,11 @@ if (!ok) await import(U("c-{hc}.js").href);
         if not (r / 'docs' / k).exists() or (r / 'docs' / k).read_bytes() != v:
             (r / 'docs' / k).write_bytes(v)
     (r / 'docs/index.html').write_text(html)
+    # どの src から組み立てたかの印。撮影の道具が、組み立ての失敗や忘れに気づけるように（tools/check.py の serve）
+    sys.path.insert(0, str(r / 'tools'))
+    from stamp import stamp
+    (r / 'check/now').mkdir(parents=True, exist_ok=True)
+    (r / 'check/now/build.stamp').write_text(stamp(r))
     print(f'built docs/index.html（{len(html.encode()) // 1024}KB）＋ c-{hc}.lz（{len(z) // 1024}KB）・d-{hd}.json（{len(data_json) // 1024}KB）・{relf}（{len(rel) // 1024}KB）  部品 {len(parts)} 個 / ブイ {len(B)} 個')
 
 

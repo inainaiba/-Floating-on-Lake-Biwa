@@ -287,7 +287,6 @@ if (LOOK.show.zeze) {
   const sakT = noRnd(() =>
     ownColorTrees(cardForest("broad", sak.map(([x, y]) => [x, y, landY(x, y) - 0.2, 0.62 + R() * 0.22, R()]), 10, 14, QUALITY.nearTrees[0], QUALITY.nearTrees[1], QUALITY.treeShadow), "sakura"),
   );
-  skipRnd(24);
   mergeStatic(grp);
   grp.traverse((o) => o.isMesh && ((o.castShadow = QUALITY.treeShadow), (o.receiveShadow = true)));
   scene.add(grp);
@@ -297,6 +296,9 @@ if (LOOK.show.zeze) {
   const SAK_COL = [0x75685c, 0x75685c, 0x8a7468, null, 0x74904e, 0x668344, 0x617d40, 0x668042, 0x707f44, 0xa8653a, 0x935436, 0x75685c];
   onFrame(134, (f) => {
     const c = SAK_COL[f.c.month];
-    for (const I of sakT) c === null ? I.material.color.setRGB(...SAKURA) : I.material.color.setHex(c);
+    for (const I of sakT) {
+      c === null ? I.material.color.setRGB(...SAKURA) : I.material.color.setHex(c);
+      I.material.userData.row.uBr.value = Math.ceil(TREE_BARE[f.c.month]); // 冬は枝ばかり
+    }
   });
 }
