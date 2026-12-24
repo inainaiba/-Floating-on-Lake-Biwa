@@ -269,14 +269,14 @@
   - 16-terrain-2-mesh.js：`NEAR_U`、`terrMat`
 
 ## 17-trees-0-bake.js
-- 作る：`SAKURA`、`TREE_KIND`、`TREE_PX`、`TREE_ROWS`、`TREE_U`、`TREE_VIEWS`、`bakeTrees`、`growTree`
+- 作る：`SAKURA`、`TREE_BARE`、`TREE_KIND`、`TREE_PX`、`TREE_ROWS`、`TREE_U`、`TREE_VIEWS`、`bakeTrees`、`growTree`
 - 使う：
   - 00-head.js：`G`、`noRnd`
   - 10-start.js：`rnd`
   - 12-renderer.js：`QUAL`、`renderer`
 
 ## 17-trees-1-cards.js
-- 作る：`GROVE_VERT`、`TREE_FRAG`、`TREE_VARY`、`TREE_VERT`、`cardForest`、`cardTreeGeom`、`cardTreeMat`、`ownColorTrees`、`treeDepthMat`、`treeHue`
+- 作る：`BARE_FRAG`、`GROVE_VERT`、`TREE_FRAG`、`TREE_VARY`、`TREE_VERT`、`cardForest`、`cardTreeGeom`、`cardTreeMat`、`ownColorTrees`、`treeDepthMat`、`treeHue`
 - 使う：
   - 00-head.js：`G`、`chunkOf`、`placeLog`
   - 01-settings.js：`S`
@@ -1276,6 +1276,7 @@
   - 10-start.js：`rnd`、`rndFor`
   - 12-renderer.js：`QUALITY`、`scene`
   - 14-water-3-mesh.js：`water`
+  - 17-trees-0-bake.js：`TREE_BARE`
   - 17-trees-1-cards.js：`cardForest`、`ownColorTrees`
   - 20-ground.js：`landY`
   - 20b-house-shapes.js：`cvTex`
@@ -1604,7 +1605,7 @@
   - 16-terrain-2-mesh.js：`SNOW`、`terrMat`
   - 16-terrain-4-reeds-0-look.js：`REED_CUT`、`REED_MONTH`、`REED_TEX`、`reedU`
   - 16-terrain-4-reeds-1-beds.js：`REED_BED_COL`、`innerReeds`、`reedBed`、`reeds`
-  - 17-trees-0-bake.js：`TREE_U`
+  - 17-trees-0-bake.js：`TREE_BARE`、`TREE_U`
   - 17-trees-1-cards.js：`treeHue`
   - 18-buildings-0-common.js：`glassMats`、`thinU`
   - 18-buildings-3-build.js：`CUST`、`LIGHT_COLORS`、`house`、`wetU`

@@ -300,9 +300,10 @@ def main():
         sys.exit(1 if tap_check() else 0)
     if '--accept' in a:
         BASE.mkdir(parents=True, exist_ok=True)
-        for f in OUT.glob('*.png'):
+        fs = [f for f in OUT.glob('*.png') if f.stem.isdigit()]  # look.py などの絵は入れない
+        for f in fs:
             shutil.copy(f, BASE / f.name)
-        print('基準を更新しました：', len(list(OUT.glob('*.png'))), '場面')
+        print('基準を更新しました：', len(fs), '場面')
         return
     build()
     idx = QUICK if '--quick' in a else list(range(len(SCENES)))

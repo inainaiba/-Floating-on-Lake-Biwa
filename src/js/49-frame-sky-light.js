@@ -399,6 +399,8 @@ function updateSkyLight(dt, t, c, W) {
         cc = new THREE.Color(),
         cg = new THREE.Color();
       I.material.userData.uAu.value = au ? 1 : 0;
+      I.material.userData.row.uBr.value = tint ? 1 : I.userData.grove ? TREE_BARE[c.month] : Math.ceil(TREE_BARE[c.month]); // 冬は葉を落とした木に、常緑の木が混ざる
+      if (!tint && TREE_BARE[c.month]) I.material.userData.uEg.value.set(...FOREST_TINT[c.month].map((q, k) => [0.5, 0.56, 0.72][k] / q));
       if (au) I.material.color.setScalar(1);
       else I.material.color.setRGB(...FOREST_TINT[tint ? 6 : c.month]);
       for (let i = 0; i < I.count; i++) {

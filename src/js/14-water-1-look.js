@@ -255,11 +255,11 @@ float mb_=.25+.75*(1.-abs(uMp2-.5)*2.); // 月の明るさ（満ち欠け）
 // 曇りの日（uLead）は、雲の向こうの日が広くにじむので、道もぼけて広がり、きらめきの粒は出ない
 // 太陽のきらめきは、日が沈んだら消す（uSun は影のために高さを 0.05 より下げない）
 float sp=0.;if(uMnt<1.)sp=glint(uSun,V,sl,vr+.0012+uLead*.05)*mix(.32,.12,smoothstep(.3,.02,uSun.y))*(1.-uMnt);
-if(uMnt>0.&&uMoonD.y>0.)sp+=glint(uMoonD,V,sl,vr+.0008)*.16*mb_*uMnt*smoothstep(0.,.1,uMoonD.y);
+if(uMnt>0.&&uMoonD.y>0.)sp+=glint(uMoonD,V,sl,vr*.7+.0009)*.05*mb_*uMnt*smoothstep(0.,.1,uMoonD.y);
 sp*=${glf(LOOK.waterGlitter)}*(1.-.35*V.y)*sunSeen(vP.xz); // 太陽が山に隠れていれば、光の道も無い
-{float dn=1.-exp(-sp*1.3),gk=dn>.02&&uLead<.95?spk(rp,dn*.8)*(1.-uLead):0.,cr_=clamp(.5+dot(sl,-normalize(uSun.xz+1e-4))*3.,0.,1.);
+{float dn=1.-exp(-sp*1.3),gk=dn>.02&&uLead<.95?spk(rp,dn*.8)*(1.-uLead):0.,cr_=clamp(.5+dot(sl,-normalize((uMnt<.5?uSun:uMoonD).xz+1e-4))*mix(3.,5.,uMnt),0.,1.);
 // 道の中でも、日の側を向いた波の面だけを明るく（一面の白に塗りつぶさず、波の形を残す）
-sp=.74*(1.-exp(-sp/.74))*mix(1.,.55,smoothstep(20.,120.,dc))*mix(mix(.25,.7,uMnt),1.,cr_)+gk*2.4*dn*smoothstep(3200.,300.,dc);}
+float cap_=mix(.74,.56,uMnt);sp=cap_*(1.-exp(-sp/cap_))*mix(1.,.55,smoothstep(20.,120.,dc))*mix(mix(.25,.3,uMnt),1.,cr_)+gk*2.4*dn*smoothstep(3200.,300.,dc);}
 vec3 skyR=mix(uMnt<1.?skyC(R):vec3(0.),mix(uSky*1.12,uSky*.78,pow(clamp(R.y,0.,1.),.5)),uMnt)+vec3(1.,.6,.35)*exp(-max(R.y,0.)*12.)*uMnt*.3+vec3(.8,.85,1.)*step(.996,fract(sin(dot(floor(R.xz/(R.y+.25)*300.),vec2(12.9,78.2)))*43758.5))*uMnt*smoothstep(.05,.25,R.y)*.6+vec3(.02,.03,.05)*uMnt;
 float lowR=smoothstep(.09,.0,R.y);
 skyR+=vec3(.25,.16,.06)*lowR*uMnt*.25*(.5+.5*sin(vP.x*.9+sin(vP.z*.3)*3.));

@@ -1,5 +1,5 @@
 /* ---------- 木：立体の木の姿絵 ----------
-   読み込みのときに、枝と葉を立体に組んだ木（5種類×2本）を、まわりの8方向から1度だけ描いて1枚の絵（姿絵）にまとめる。
+   読み込みのときに、枝と葉を立体に組んだ木（6種類×2本）を、まわりの8方向から1度だけ描いて1枚の絵（姿絵）にまとめる。
    景色の中の木は、いつもこちらを向く板1枚。見る向きに近い2方向の姿絵を混ぜて使うので、回り込むと姿が少しずつ変わる。
    姿絵には色でなく「面の向き・暗がり・抜け」を入れ、山や家と同じ光（13b-lite.js）と季節の色を、描くときに当てる。
    遠くでは1本ずつ低く縮んで、山肌の樹冠の絵（16-terrain-1b-relief.js）につながる */
@@ -10,7 +10,10 @@ const TREE_KIND = {
   cedar: { row: 2, w: 7, h: 12, base: [0.072, 0.104, 0.052], wood: [0.13, 0.085, 0.062] },
   bamboo: { row: 3, w: 8.5, h: 14, base: [0.138, 0.196, 0.08], wood: [0.105, 0.125, 0.06] },
   willow: { row: 4, w: 10, h: 10, base: [0.2, 0.26, 0.085], wood: [0.15, 0.13, 0.1] },
+  bare: { row: 5, w: 11, h: 10, base: [0.165, 0.235, 0.078], wood: [0.12, 0.1, 0.08] }, // 葉を落とした広葉樹（冬の broad と、竹生島の枯れ木 → TREE_BARE）
 };
+// 冬に葉を落としている広葉樹の割合（山の森。月ごと）。残りは常緑の木（タブ・シイ・カシ）で、冬も深い緑。1本で立つ木は、冬はみな葉を落とす
+const TREE_BARE = [0.78, 0.78, 0.74, 0, 0, 0, 0, 0, 0, 0, 0, 0.72];
 const SAKURA = [0.6, 0.4, 0.45]; // 桜の花の色（光を受ける前の色）
 const TREE_VIEWS = 8,
   TREE_ROWS = Object.keys(TREE_KIND).length * 2,
@@ -152,6 +155,35 @@ function growTree(kind, seed) {
         }
       }
     }
+  } else if (kind === "bare") {
+    // 葉を落とした木：幹から分かれた枝が、分かれるたびに細くなって斜め上へ伸び、先は細かな小枝の煙るような広がりになる
+    const o = [0, 4.6, 0],
+      grow = (p, d, L, w, lv) => {
+        const e = [0, 1, 2].map((k) => p[k] + d[k] * L),
+          dir = (sp) => {
+            const v = [d[0] + r2(sp), d[1] + r2(sp) * 0.7 + 0.2, d[2] + r2(sp)],
+              l = Math.hypot(...v);
+            return v.map((q) => q / l);
+          };
+        wood(p, e, w, w * 0.66, lv > 1 ? r2(0.12) : 0);
+        if (lv < 3) {
+          // 小枝：枝の先と途中から、外へ向かって扇のように
+          for (let k = 0; k < (lv ? 2 : 3); k++) {
+            const t = 0.35 + 0.65 * R(),
+              q = dir(0.75),
+              c = [0, 1, 2].map((j) => p[j] + (e[j] - p[j]) * t + q[j] * 0.3),
+              far = Math.min(1, Math.hypot(c[0] - o[0], c[1] - o[1], c[2] - o[2]) / 4);
+            A.push([...c, 0.34 + R() * 0.3, ...q, (0.2 + 0.4 * far) * (0.75 + R() * 0.25), 0, R()]);
+          }
+        }
+        if (!lv) return;
+        const n = lv > 3 ? 5 : 2 + Math.floor(R() * 1.6);
+        for (let i = 0; i < n; i++) {
+          const v = dir(lv > 3 ? 0.95 : 0.8);
+          grow(e, v, L * (0.66 + R() * 0.24), w * (n > 2 ? 0.56 : 0.64), lv - 1);
+        }
+      };
+    grow([0, -0.1, 0], [r2(0.06), 1, r2(0.06)], 2.3 + R() * 0.5, 0.24, 5);
   } else if (kind === "willow") {
     // ヤナギ：低い所で分かれた枝が弓なりに広がり、枝先から細い枝が何本も、水面へ向かって垂れる
     const n = 9 + Math.floor(R() * 3),
@@ -229,7 +261,7 @@ function growTree(kind, seed) {
   for (const q of A) (q[0] *= sx), (q[2] *= sx), (q[1] *= sy);
   return A;
 }
-// 姿絵を描く：縦に5種類×2本、横に8方向。1列ずつ、なめらかな縁で小さな画面に描いてから写す
+// 姿絵を描く：縦に6種類×2本、横に8方向。1列ずつ、なめらかな縁で小さな画面に描いてから写す
 function bakeTrees() {
   const P = TREE_PX,
     W = P * TREE_VIEWS,
@@ -279,10 +311,11 @@ function bakeTrees() {
       blendDstAlpha: THREE.ZeroFactor,
       vertexShader: `uniform highp sampler2D t0,t1,t2;uniform float uA;varying vec2 vP;varying vec3 vN;varying vec3 vS;varying float vY;varying float vW;
 void main(){int id=gl_VertexID/6,cr=gl_VertexID-id*6;ivec2 at=ivec2(id%${TW},id/${TW});vec4 a0=texelFetch(t0,at,0),a1=texelFetch(t1,at,0),a2=texelFetch(t2,at,0);
-vec2 corner=vec2(cr==0||cr==3||cr==5?-1.:1.,cr<2||cr==3?-1.:1.);vec2 WH[5]=vec2[5](${wh});float s=sin(uA),c=cos(uA);vec2 wh=WH[int(a2.x*.5)];
+vec2 corner=vec2(cr==0||cr==3||cr==5?-1.:1.,cr<2||cr==3?-1.:1.);vec2 WH[${kinds.length}]=vec2[${kinds.length}](${wh});float s=sin(uA),c=cos(uA);vec2 wh=WH[int(a2.x*.5)];
 vec3 p=vec3(a0.x*c-a0.z*s,a0.y,a0.x*s+a0.z*c);vN=vec3(a1.x*c-a1.z*s,a1.y,a1.x*s+a1.z*c);
 float r=a2.z*6.283;vec2 q=corner;vP=q;q=a2.y<0.?q:mat2(cos(r),sin(r),-sin(r),cos(r))*q;
 if(a2.y>.5&&a2.y<2.5)vP=corner; // 松と杉は、葉の向きをそろえる（下の絵で）
+if(a2.y>4.5){r=atan(vN.y,vN.x)-1.5708;q=mat2(cos(r),sin(r),-sin(r),cos(r))*corner;} // 小枝は、伸びる向きに
 p.xy+=(a2.y>.5&&a2.y<2.5?corner:q)*a0.w;vS=vec3(a1.w,a2.y,a2.z);vY=p.y/wh.y;vW=wh.x/(${glf(P)}*a0.w);
 gl_Position=vec4(p.x/wh.x*2.,(a2.x+p.y/wh.y)/${TREE_ROWS}.*2.-1.,-p.z*.05,1.);}`,
       // 葉の形は、扇や星の並びのうち、いちばん近い向きの1枚だけを調べる。縁は画素の大きさ（vW）でなめらかに抜く
@@ -292,7 +325,8 @@ float fan(vec2 p,float n,float st,float t0){return clamp(floor((atan(p.y,p.x)-t0
 void main(){if(vY<.004||vY>.99)discard; // 隣の段へはみ出さない
 vec3 n=vN;float z=vS.z,a;
 if(vS.y<-.5){float r=length(vP);n=normalize(vec3(vP.x,.15,sqrt(max(0.,1.-r*r))));gl_FragColor=vec4(n.xy*.5+.5,.04+.17*vS.x,clamp((1.-r)/vW+.5,0.,1.));return;}
-if(vS.y<.5||vS.y>3.5){float st=1.0472,i=floor((atan(vP.y,vP.x)-z*3.)/st+.5);a=lf(vP,i*st+z*3.,.62+.36*fract(z*7.+mod(i,6.)*.37),.2);}
+if(vS.y>4.5){vec2 p=vP+vec2(0.,.95);float i=fan(p,5.,.24,1.09+z*.02);a=lf(p,1.09+i*.24+(fract(z*9.+i*.37)-.5)*.16,1.15+.75*fract(z*5.+i*.43),.018);a=clamp(a/vW+.5,0.,1.)*(.7+.3*fract(z*31.));if(a<.1)discard;n.z=max(n.z,.05);n=normalize(n);gl_FragColor=vec4(n.xy*.5+.5,.3+.7*clamp(vS.x,0.,1.),a);return;}
+else if(vS.y<.5||vS.y>3.5){float st=1.0472,i=floor((atan(vP.y,vP.x)-z*3.)/st+.5);a=lf(vP,i*st+z*3.,.62+.36*fract(z*7.+mod(i,6.)*.37),.2);}
 else if(vS.y<1.5){vec2 p=vP+vec2(0.,.35);float t0=.25+z*.3,i=fan(p,9.,.33,t0);a=lf(p,t0+i*.33,.75+.5*fract(z*5.+i*.43),.075);}
 else if(vS.y<2.5){float sg=sign(vN.x+.001),t0=-1.57+sg*.95+z*.5-.25-(sg>0.?1.65:0.);vec2 p=vP-vec2(-sg*.25,.45);float i=fan(p,6.,.33,t0);a=lf(p,t0+i*.33,.85+.4*fract(z*5.+i*.43),.12);}
 else{vec2 p=vP-vec2(0.,.4);float t0=-2.83+z,i=fan(p,7.,.42,t0);a=lf(p,t0+i*.42,.9+.4*fract(z*5.+i*.43),.085);}

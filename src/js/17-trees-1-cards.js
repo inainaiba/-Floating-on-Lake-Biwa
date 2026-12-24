@@ -4,7 +4,7 @@ float sx_=length(im_[0]),sy_=length(im_[1]),td=length(tc.xz);vec2 th=tc.xz/max(t
 float el=clamp(atan(tc.y,td),0.,.9)*.55; // 見下ろすときは、板を少し寝かせる
 vRg=vec3(th.y,0.,-th.x);vUp=vec3(-th.x*sin(el),cos(el),-th.y*sin(el));
 float az=atan(th.x,th.y)-atan(-im_[0].z,im_[0].x);vA=fract(az/6.2832+1.)*${TREE_VIEWS}.;
-float h1=fract(sin(dot(floor(tw.xz*7.),vec2(12.9898,78.233)))*43758.5);vRow=uRow*2.+step(.5,h1);vMi=fract(h1*13.7)<.5?1.:-1.;vA=vMi>0.?vA:mod(${TREE_VIEWS}.-vA,${TREE_VIEWS}.);vTu=vec2(.5+(uv.x-.5)*vMi,uv.y); // 半分の木は左右を裏返して、同じ姿が並ばないように
+float h1=fract(sin(dot(floor(tw.xz*7.),vec2(12.9898,78.233)))*43758.5);float br_=step(fract(h1*23.17),uBr);vRow=mix(uRow,5.,br_)*2.+step(.5,h1);vMi=fract(h1*13.7)<.5?1.:-1.;vA=vMi>0.?vA:mod(${TREE_VIEWS}.-vA,${TREE_VIEWS}.);vTu=vec2(.5+(uv.x-.5)*vMi,uv.y); // 半分の木は左右を裏返して、同じ姿が並ばないように
 
 vec3 of_=vRg*position.x*sx_+vUp*position.y*sy_;
 of_.xz+=vec2(cos(h1*57.),sin(h1*57.))*position.y*sy_*(abs(uRow-1.)<.5?.04+.17*fract(h1*31.7):.05*fract(h1*31.7));`,
@@ -20,6 +20,11 @@ if(kv>.5){i0+=1.;kv=1.-kv;}float i1=i0+(vA>i0?1.:-1.);
 vec4 ts=texture2D(tTree,vec2(mod(i0,8.)/8.,0.)+tq);
 if(kv>.02)ts=mix(ts,texture2D(tTree,vec2(mod(i1+8.,8.)/8.,0.)+tq),kv); // ほぼ正面の木は1枚の読み取りで済ませる
 `;
+// 葉を落とした木の小枝：姿絵では細すぎて薄い面になるので、近くでは、3つの枝元から広がる細い線（l_）で枝の重なりを描く。
+// 線が画素より細くなる遠さでは、向こうが半分透ける煙のような濃さに戻す
+const BARE_FRAG = `if(vRow>9.5){vec2 q_=(vTu-vec2(.5,.08))*vec2(11.,10.);float w_=sin(q_.x*1.7+vRow)*sin(q_.y*1.3)*1.6;
+vec3 l_=vec3(atan(q_.x,q_.y+.5)*30.,atan(q_.x+2.4,q_.y-1.6)*17.,atan(q_.x-2.4,q_.y-1.6)*17.)+w_,e_=fwidth(l_);l_=abs(fract(l_)-.5)*2.;l_=mix(l_,vec3(.5),smoothstep(.15,.6,e_));
+diffuseColor.a=clamp(mix(ts.a*1.5-.1,ts.a*1.9-.05,smoothstep(.3,1.6,ml_))+(max(l_.x,max(l_.y,l_.z))-.7)*1.1*step(.06,ts.a)*(1.-smoothstep(.75,.95,ts.a)),0.,1.);}`;
 // n：木立の本数（1なら1本の木）
 function cardTreeGeom(h, w, n = 1) {
   const g = new THREE.BufferGeometry(),
@@ -33,14 +38,14 @@ function cardTreeGeom(h, w, n = 1) {
   return g;
 }
 // 影：光のほうを向けた板で落とす（高画質だけ）
-function treeDepthMat(kind) {
+function treeDepthMat(row) {
   const m = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking, side: THREE.DoubleSide });
   m.customProgramCacheKey = () => "treeDepth";
   m.onBeforeCompile = (sh) => {
     sh.uniforms.tTree = TREE_U.tTree;
-    sh.uniforms.uRow = { value: TREE_KIND[kind].row };
+    Object.assign(sh.uniforms, row);
     sh.vertexShader = sh.vertexShader
-      .replace("#include <common>", "#include <common>\nuniform float uRow;" + TREE_VARY)
+      .replace("#include <common>", "#include <common>\nuniform float uRow,uBr;" + TREE_VARY)
       .replace("#include <begin_vertex>", "vec3 tc=vec3(viewMatrix[0][2],viewMatrix[1][2],viewMatrix[2][2]);" + TREE_VERT + "vec3 transformed=inverse(im_)*of_;");
     sh.fragmentShader = sh.fragmentShader
       .replace("#include <common>", "#include <common>\nuniform sampler2D tTree;" + TREE_VARY)
@@ -59,12 +64,14 @@ function cardTreeMat(kind, near, far, grove) {
   m.userData.uAu = uAu;
   // 種類・色・消える距離は値で渡す。描き方（シェーダー）は「1本の木」と「木立」の2つだけで済む
   const own = {
-    uRow: { value: K.row },
+    ...(m.userData.row = { uRow: { value: K.row }, uBr: { value: 0 } }), // 絵の段・葉を落とした木の割合（影と共通。季節は 49-frame-sky-light.js）
+    uEg: { value: new THREE.Vector3(1, 1, 1) }, // 冬も葉のある木の色（材質の色は裸木の灰茶なので、緑へ戻す倍率）
     uWood: { value: new THREE.Vector3(...K.wood) },
     uBase: { value: new THREE.Vector3(...K.base) },
     uTk: { value: grove ? new THREE.Vector4(near, far * 0.86, grove.far * 0.7, grove.far * 0.86) : new THREE.Vector4(near, far * 0.86, 0, 0) },
     uTg: { value: grove ? new THREE.Vector4(grove.keep, grove.grow, grove.size, grove.r / Math.sqrt(grove.n)) : new THREE.Vector4() }, // 残す割合・大きくする割合・1本の大きさ・広がり
   };
+  m.userData.uEg = own.uEg;
   m.customProgramCacheKey = () => "card|" + !!grove;
   m.onBeforeCompile = (sh) => {
     sh.uniforms.uT = reedU.uT;
@@ -82,7 +89,7 @@ function cardTreeMat(kind, near, far, grove) {
           (grove ? "varying float vGs;varying vec3 vGn;varying vec2 vFr;" : "") +
           LITE_GLSL +
           TREE_VARY +
-          "uniform float uRow;uniform vec4 uTk,uTg;" +
+          "uniform float uRow,uBr;uniform vec3 uEg;uniform vec4 uTk,uTg;" +
           (grove ? "attribute float aQ,aSp;attribute vec4 aGr,aGc;" : ""),
       )
       // 板の奥行きは、幹の立つ所の1点にそろえる。並んだ板どうしが斜めに切り合って、葉の中にまっすぐな線が出るのを防ぐ
@@ -102,7 +109,7 @@ vFd=(1.-smoothstep(fd_,fd_*1.16,td))${grove ? "*step(.9,tw.y)" : ""};of_*=vFd;if
 float hh=position.y/10.;of_.xz+=uW*.25*hh*hh*sin(uT*1.1+tw.x*.2+tw.z*.17);${grove ? "of_+=gv_;" : ""}
 vec3 transformed=inverse(im_)*of_;
 float cs_=smoothstep(.35,.8,.5+.5*sin((tw.x+uCS.x*2.6)*.0045+sin(tw.z*.0031)*2.)*sin((tw.z+uCS.x*1.3)*.0038+sin(tw.x*.0027)*1.7));
-vColor*=(1.-cs_*${glf(LOOK.cloudShadowLand)}*uCS.y)*(1.+(1.-cs_)*${glf(LOOK.sunlitBoost)}*uCS.y);
+if(br_<.5)vColor*=uEg;vColor*=(1.-cs_*${glf(LOOK.cloudShadowLand)}*uCS.y)*(1.+(1.-cs_)*${glf(LOOK.sunlitBoost)}*uCS.y);
 vLm=lamp(tw.xyz+vec3(0.,of_.y,0.))*.5;
 ${grove ? `vec2 bk_=-normalize(tc.xz);vGs=.85*smoothstep(60.,200.,td)*smoothstep(.02,.2,dot(g4_,max(vec4(bk_.x,-bk_.x,bk_.y,-bk_.y),0.))+min(tc.y/td,0.));vFr=vec2(smoothstep(200.,900.,td),smoothstep(${glf(LOOK.farDarkFrom)},${glf(LOOK.farDarkTo)},td));vColor*=1.-.2*smoothstep(200.,800.,td);vGn=normalize(vec3(-gs_.x,1.,-gs_.y))*1.6*smoothstep(150.,900.,td);` : ""}vHz=(1.-exp(-td/${glf(LOOK.hazeDist)}))*(.55+.45*smoothstep(5.,160.,tw.y))*${glf(LOOK.hazeAmount)};vHz=1.-(1.-vHz)*(1.-(1.-smoothstep(8.,90.,tw.y))*smoothstep(40.,350.,td)*(.06+.16*uMist));`,
       );
@@ -121,7 +128,8 @@ diffuseColor.a=clamp((ts.a*(1.+.12*ml_)-.42)/clamp(fwidth(ts.a),.08,.8)+.5,0.,1.
             ? `
 diffuseColor.a=edgeDither(mix(diffuseColor.a,clamp(ts.a*(1.2+.26*min(ml_,5.))-.05-.03*min(ml_,5.),0.,1.),smoothstep(.2,1.6,ml_)));`
             : ""
-        }${
+        }
+${BARE_FRAG}${
           grove
             ? `
 // 森の中では、木の裾を後ろの木に溶け込ませる（1本ずつの輪郭が、うろこのように並んで見えないよう）。後ろに斜面が続く所だけ（vGs）：
@@ -164,7 +172,7 @@ function cardForest(kind, list, hgt, wid, near, far, shadow, tint, grove, rule =
   // 区画（00-head.js の CHUNK）ごとに分けて、画面の外の区画を描かないようにする。形と材質は区画どうしで共有
   const geo = cardTreeGeom(hgt, wid, grove?.n),
     mat = cardTreeMat(kind, near, far, grove),
-    dep = shadow ? treeDepthMat(kind) : null,
+    dep = shadow ? treeDepthMat(mat.userData.row) : null,
     byChunk = new Map();
   for (const p of list) {
     const k = chunkOf(p[0], p[1]);
