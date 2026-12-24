@@ -216,7 +216,7 @@ function renderFrame(c, W, wxNow, day, sunAngle) {
     G.shTick = (G.shTick || 0) + 1;
     if (G.shTick % every === 0) renderer.shadowMap.needsUpdate = true;
   }
-  // 立体的な入道雲のパノラマ（13-sky-dome.js の G.skyCu）：毎コマ、縦の短冊をひとつずつ描き直す（一回りで全体が新しくなる）。
+  // 立体的な入道雲のパノラマ（13-sky-1-clouds.js の G.skyCu）：毎コマ、縦の短冊をひとつずつ描き直す（一回りで全体が新しくなる）。
   // 時刻が飛んだとき・雲の量や日の向きが急に変わったとき・雲が出はじめたときは、全体を描き直す。入道雲のない空では描かない
   if (G.skyCu) {
     const K = G.skyCu,

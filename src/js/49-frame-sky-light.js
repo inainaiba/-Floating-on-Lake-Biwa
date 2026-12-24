@@ -94,7 +94,9 @@ function updateSkyLight(dt, t, c, W) {
     skyU.uCi.value = SEASON.cirrus[c.month] * (1 - wxNow.gray * 0.6);
     skyU.uRay.value =
       wxNow.gray > 0.25 && wxNow.gray < 0.8 && wxNow.rain < 0.3
-        ? Math.max(Math.max(0, 1 - Math.abs(Math.sin(sunAngle)) * 3), day > 0.3 ? 0.55 * (1 - Math.abs(wxNow.gray - 0.5) * 3) : 0)
+        ? Math.max(Math.max(0, 1 - Math.abs(Math.sin(sunAngle)) * 3), day > 0.3 ? 0.55 * (1 - Math.abs(wxNow.gray - 0.5) * 3) : 0) *
+          (1 - wxNow.snow) *
+          Math.min(1, Math.max(0, (sunDirSky.y + 0.03) / 0.08)) // 日の出の前と、日が沈んだ後は出さない
         : 0;
     {
       const dn = Math.floor(c.t / DAY),
@@ -119,7 +121,8 @@ function updateSkyLight(dt, t, c, W) {
     }
     skyU.uShaft.value = (c.month >= 5 && c.month <= 7 && c.phase > 0.55 && c.phase < 0.72 ? 1 : 0) * Math.min(1, skyU.uCu.value * 1.4) * (wxNow.rain > 0.2 ? 1.4 : 0.6);
     waterU.uGap.value = wxNow.gray > 0.45 && wxNow.rain < 0.3 ? Math.min(1, day * 3) * wxNow.gray : 0;
-    skyU.uStar.value = SEASON.stars[c.month] * (1 - wxNow.gray * 0.8);
+    skyU.uClr.value = Math.max(0, 1 - wxNow.gray * 1.6); // 曇りや雪の夜は、星も月も雲に隠れる
+    skyU.uStar.value = SEASON.stars[c.month] * skyU.uClr.value;
     skyU.uHzS.value = SEASON.springHaze[c.month] * Math.max(0, 1 - Math.abs(Math.sin(sunAngle)) * 3.5);
     skyU.uOb.value = SEASON.springHaze[c.month] * (1 - wxNow.gray); // 朧月（春の霞の夜。曇れば月そのものが隠れる）
     waterU.uLowSun.value = (c.month >= 8 && c.month <= 11 ? 1 : 0.75) * Math.max(0, 1 - Math.abs(Math.sin(sunAngle)) * 3) * (day > 0 ? 1 : 0) * (1 - wxNow.gray);
@@ -290,7 +293,7 @@ function updateSkyLight(dt, t, c, W) {
     LITE.uLT.value = LOOK.hazeDusk * tw;
   }
   liteUp(); // 木とヨシの板にも、同じ光を（13b-lite.js）
-  waterU.uSunC.value.copy(sun.color).multiplyScalar((day > 0 ? 0.9 : 0.35) * (1 - wxNow.gray));
+  waterU.uSunC.value.copy(sun.color).multiplyScalar((day > 0 ? 0.9 : 0.35) * (1 - wxNow.gray) ** 2.2); // 曇るほど、照り返しは急に弱まる（晴れ1・曇り約0.13）
   if (terrMat.userData.haze)
     terrMat.userData.haze.value
       .copy(skyU.uHor.value)
@@ -341,7 +344,7 @@ function updateSkyLight(dt, t, c, W) {
   {
     const hp = house.lamp.getWorldPosition(TV[4]),
       lc = TC[7].set(LIGHT_COLORS[CUST.light]);
-    waterU.uHL.value.set(hp.x, hp.y, hp.z, CUST.bright * lit * flick);
+    waterU.uHL.value.set(hp.x, hp.y, hp.z, CUST.bright * lit * flick * (1 - 0.5 * Math.min(1, Math.max(0, (G.sunY + 0.12) / 0.17)))); // 空がまだ明るい夕暮れは、水を染める灯りを淡く
     LITE.uLP.value.set(hp.x, hp.y, hp.z, CUST.bright * lit * flick * LOOK.lanternShore);
     LITE.uLPc.value.copy(lc);
     waterU.uHLc.value.set(lc.r, lc.g, lc.b);

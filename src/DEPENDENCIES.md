@@ -95,19 +95,30 @@
 - 使う：
   - 01-settings.js：`CFG`、`Q`
 
-## 13-sky-dome.js
-- 作る：`CU_HI`、`CU_MAX`、`CU_MIN`、`CU_PW`、`SKY_FS_BASE`、`SKY_FS_CLOUDS`、`SKY_FS_CUMULUS`、`SKY_FS_CUMULUS_FLAT`、`SKY_FS_CUMULUS_VOL`、`SKY_FS_FINISH`、`SKY_FS_HEAD`、`SKY_FS_MOON`、`SKY_FS_NIGHT`、`SKY_FS_OBJECTS`、`SKY_FS_RAINBOW`、`SKY_FS_RAYS`、`SKY_FS_SUN`、`SKY_FS_TWILIGHT`、`SKY_FS_WEATHER`、`SKY_HAZE`、`SKY_ORDER`、`hemi`、`skyDome`、`skyU`、`sun`
+## 13-sky-0-colors.js
+- 作る：`SKY_FS_BASE`、`SKY_FS_FINISH`、`SKY_FS_HEAD`、`SKY_FS_MOON`、`SKY_FS_SUN`、`SKY_FS_TWILIGHT`、`SKY_HAZE`、`skyU`
+
+## 13-sky-1-clouds.js
+- 作る：`CU_HI`、`CU_MAX`、`CU_MIN`、`CU_PW`、`SKY_FS_CLOUDS`、`SKY_FS_CUMULUS`、`SKY_FS_CUMULUS_FLAT`、`SKY_FS_CUMULUS_VOL`
 - 使う：
   - 00-head.js：`G`
-  - 12-renderer.js：`QUALITY`、`scene`
+  - 12-renderer.js：`QUALITY`
+  - 13-sky-0-colors.js：`SKY_HAZE`、`skyU`
   - 31-ui.js（後ろの部品・要注意）：`$`
+
+## 13-sky-2-dome.js
+- 作る：`SKY_FS_NIGHT`、`SKY_FS_OBJECTS`、`SKY_FS_RAINBOW`、`SKY_FS_RAYS`、`SKY_FS_WEATHER`、`SKY_ORDER`、`hemi`、`skyDome`、`sun`
+- 使う：
+  - 12-renderer.js：`QUALITY`、`scene`
+  - 13-sky-0-colors.js：`SKY_FS_FINISH`、`SKY_FS_MOON`、`SKY_FS_TWILIGHT`、`skyU`
+  - 13-sky-1-clouds.js：`SKY_FS_CUMULUS`
 
 ## 13b-lite.js
 - 作る：`FOG_AIR`、`FOG_LOW`、`LITE`、`LITE_GLSL`、`airUp`、`liteUp`、`patchChunk`
 - 使う：
   - 00-head.js：`G`
   - 02-season.js：`LOOK`
-  - 13-sky-dome.js：`hemi`、`sun`
+  - 13-sky-2-dome.js：`hemi`、`sun`
 
 ## 13c-soft-edge.js
 - 作る：`SOFT_EDGE_END`、`SOFT_EDGE_GLSL`、`mipLevel`、`softEdge`
@@ -131,7 +142,7 @@
   - 02-season.js：`PALETTE`
   - 06-inner-lakes.js：`maxX`、`maxY`、`minX`、`minY`
   - 07-depth.js：`CELL`、`GH`、`GW`、`depthG`
-  - 13-sky-dome.js：`skyU`
+  - 13-sky-0-colors.js：`skyU`
   - 14-water-0-waves.js：`NW`、`WVF`
 
 ## 14-water-2-blend.js
@@ -149,7 +160,7 @@
   - 00-head.js：`onFrame`
   - 01-settings.js：`S`
   - 12-renderer.js：`camera`
-  - 13-sky-dome.js：`skyU`
+  - 13-sky-0-colors.js：`skyU`
   - 14-water-1-look.js：`waterU`
   - 20-ground.js（後ろの部品・関数なので可）：`groundH`
 
@@ -190,7 +201,7 @@
   - 02-season.js：`SEASON`
   - 06-inner-lakes.js：`maxX`、`maxY`、`minX`、`minY`
   - 12-renderer.js：`QUALITY`、`scene`
-  - 13-sky-dome.js：`skyU`
+  - 13-sky-0-colors.js：`skyU`
   - 13b-lite.js：`LITE`
   - 16-terrain-0-ground.js：`NEAR`、`TH`、`TW`、`VEX`、`nearAt`、`nearBlk`、`tdx`、`tdy`、`terrColor`、`terrGeo`、`terrGrid`、`terrHD`、`tx0`、`ty0`
   - 16-terrain-1-colors.js：`LAND_GLSL`、`LAND_U`、`TERR_FS_BOSETSU`、`TERR_FS_LIT`、`TERR_FS_NIGHT`
@@ -982,7 +993,7 @@
   - 06-inner-lakes.js：`inLake`
   - 10-start.js：`rndFor`
   - 12-renderer.js：`camera`、`scene`
-  - 13-sky-dome.js：`skyU`
+  - 13-sky-0-colors.js：`skyU`
   - 14-water-3-mesh.js：`water`
   - 20-ground.js：`landY`
   - 20b-house-shapes.js：`cvTex`
@@ -1088,7 +1099,7 @@
   - 07-depth.js：`distShore`
   - 10-start.js：`rndFor`
   - 12-renderer.js：`camera`、`scene`
-  - 13-sky-dome.js：`skyU`
+  - 13-sky-0-colors.js：`skyU`
   - 14-water-3-mesh.js：`water`
   - 16-terrain-3-isles.js：`isleH`
   - 18-buildings-3-build.js：`inReeds`
@@ -1119,7 +1130,7 @@
   - 06-inner-lakes.js：`inLake`
   - 07-depth.js：`depth`、`distShore`
   - 12-renderer.js：`scene`
-  - 13-sky-dome.js：`skyU`
+  - 13-sky-0-colors.js：`skyU`
   - 16-terrain-3-isles.js：`isleH`
   - 18-buildings-3-build.js：`inReeds`
   - 29-controls.js：`isFar`
@@ -1539,7 +1550,7 @@
   - 07-depth.js：`distShore`
   - 10-start.js：`rnd`
   - 12-renderer.js：`scene`
-  - 13-sky-dome.js：`skyU`
+  - 13-sky-0-colors.js：`skyU`
   - 20-ground.js：`landY`
   - 20b-house-shapes.js：`cvTex`
 
@@ -1569,7 +1580,8 @@
   - 09-wind.js：`flow`
   - 11-state.js：`B`
   - 12-renderer.js：`PX_U`、`VIEW`、`camera`、`renderer`、`scene`
-  - 13-sky-dome.js：`hemi`、`skyDome`、`skyU`、`sun`
+  - 13-sky-0-colors.js：`skyU`
+  - 13-sky-2-dome.js：`hemi`、`skyDome`、`sun`
   - 13b-lite.js：`LITE`、`airUp`、`liteUp`
   - 14-water-0-waves.js：`WV`、`setWaves`、`waves`
   - 14-water-1-look.js：`waterU`
@@ -1633,7 +1645,8 @@
   - 07-depth.js：`distShore`
   - 11-state.js：`B`
   - 12-renderer.js：`QUALITY`、`VIEW`、`camera`、`renderer`、`scene`
-  - 13-sky-dome.js：`skyDome`、`skyU`
+  - 13-sky-0-colors.js：`skyU`
+  - 13-sky-2-dome.js：`skyDome`
   - 14-water-0-waves.js：`WVF`
   - 14-water-1-look.js：`waterU`
   - 14-water-3-mesh.js：`trailBound`、`water`
@@ -1647,7 +1660,8 @@
 - 使う：
   - 00-head.js：`G`
   - 12-renderer.js：`QUALITY`、`VIEW`、`camera`、`renderer`
-  - 13-sky-dome.js：`skyU`、`sun`
+  - 13-sky-0-colors.js：`skyU`
+  - 13-sky-2-dome.js：`sun`
   - 18-buildings-3-build.js：`house`
   - 33-resize.js：`setRes`
 
@@ -1841,7 +1855,7 @@
 - `G.shore`：46-shore-life.js
 - `G.showers`：43c-showers.js
 - `G.simT`：53-frame.js
-- `G.skyCu`：13-sky-dome.js
+- `G.skyCu`：13-sky-1-clouds.js
 - `G.slowHk`：53-frame.js
 - `G.smoke`：22c-village-smoke.js
 - `G.snapNow`：32-photo.js

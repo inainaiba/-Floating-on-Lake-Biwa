@@ -49,12 +49,12 @@
 - 葉の板（木・ヨシ・草花・松の房・ヨシ垣）の縁は `13c-soft-edge.js` の `softEdge(材質)` でなめらかにする（`onBeforeCompile` を書いた後、`fitGround`・`leafCard` の外側に付ける。`leafCard` は中で付けている）。three.js 0.160 は透けない材質の濃さを最後に 1 へ書き換えるので、`alphaToCoverage` を指定するだけでは効かない
 - 木は `17-trees-0-bake`（立体の木を組み、8方向の姿絵を1枚に焼く。葉はひと続きの描画で焼く。葉の色の基準 `TREE_KIND`。種類は broad・pine・cedar・bamboo・willow）と `-1-cards`（こちらを向く板・影・`cardForest`。板の奥行きは幹の1点にそろえる：板どうしが切り合って線が出ない。種類や距離は uniform で渡し、描き方は1つを使い回す）と `-2-tufts`（名所の松の葉の房 `tuftPad`）。桜や柳など自分で色を決める木は `ownColorTrees`。稜線の木立は 26b-ridge-trees.js（`thin` で遠くほど薄く。遠い木立のかすみは、山肌と同じ式 `hz_`：斜面の向きの光で。別の式にすると、朝夕に黒い粒に見える）。季節の色は 49-frame-sky-light.js
 - 山の森は「木立」（`cardForest` の grove。1つの置き場所に4〜7本。数・大きさ・見える距離は `QUALITY.grove`）。木の雲の影とかすみは山肌と同じ決まり（17-trees-1-cards.js）。森の裾の低い木は 26-forests.js の foot-thicket
-- ヨシの色は、板の絵 `reedTex`（16-terrain-4-reeds.js）と近くの株（43e-reed-near.js）の2か所を同じ割合で変える。群落の端の株は、細くするが低くしすぎない（低いと丸い茂みに見える）
+- ヨシの色は、板の絵 `reedTex`（16-terrain-4-reeds.js）と近くの株（43e-reed-near.js）の2か所を同じ割合で変える。群落の端の株は、細くするが低くしすぎない（低いと丸い茂みに見える）。春の絵は茎と葉を減らして、まばらに立たせる（`n`・`lv`。同じ理由）
 - ヨシは見下ろすとき（`vTp`）穂先を寝かせ、足もとの暗がり `reedBed` で群落をつなぐ。水への映り込みから外す小さな物は、置いた大きさ（`instScale`）で決める（52-frame-render.js。区画に分けた後の空の入れ物は数えない：隠すと中身ごと水に映らない）。映り込みでは、近くの株の代わりに板のヨシを残す（`G.reedLod`）。群落の沖の縁は、岸からの幅 `lim` をゆるやかに変えて作る（点々と散らすと藁束に見える）
 - 自分が乗る建物は `18-buildings-0-common`（材質・形の道具）・`-1-list-a`・`-2-list-b`（10種類の形）・`-3-build`（組み立て・色と灯り）。形を変えたら `tools/float.mjs`（tools/test.py から動く）が、浮いて安定するか（喫水・傾き・風）を確かめる。灯りの強さは `LOOK.lantern*`、まわりを照らす灯りは `uLP`・`uLPc`（13b-lite.js の `lamp()`）
 - 大きな船は `19a-ship-kit.js` の道具（`shipAtlas` 1枚の絵・`shipKit` 板や筒や船体）で組む。長さは m、+x が舳先、y=0 が水面。1隻は1つの形・1つの材質（ミシガンの外輪としぶきだけ別）。竹生島めぐりの観光船は `19d-ship-cruise.js`（`benten` は長浜の便）。うみのこの道 `UMI_LEGS` は竹生島めぐりの船の道を使い回す（`ROUTES` に足すと、琵琶湖大橋の橋脚と花噴水の位置が変わる）
 - 屋根の形の高さは `ROOF_H`・`roofSag`（20b-house-shapes.js）。棟・妻壁もこれに合わせる。草や花の十字の板には `leafCard`（26-forests.js。裏から見ても黒くならない）を、`onBeforeCompile` を書いた後に付ける（`fitGround` も同じ）
-- 空は 13-sky-dome.js：立体の雲は大きさ `FQ`・高さ `tall`・底の色 `amb`。朝夕の色の層は `SKY_FS_TWILIGHT`（強さ `uTw` は曇りや雨で淡く。水に映る空も同じ式を使うので、使う値は水の uniform にも要る）。山にかかる雲は `44a-mountain-clouds.js`（板が山に刺さる所は、地面からの高さで薄くする）。画面全体の朝夕の色味（52a-post.js の `uWarm`）は薄く（強いと灰桃色に濁る）
+- 空は `13-sky-0-colors`（色・月・太陽）・`-1-clouds`（雲）・`-2-dome`（天気・星・組み立て）。夜の星・月・天の川は、晴れぐあい `uClr`（曇りや雪で0）で隠れる。立体の雲は大きさ `FQ`・高さ `tall`・底の色 `amb`。朝夕の色の層は `SKY_FS_TWILIGHT`（強さ `uTw` は曇りや雨で淡く。水に映る空も同じ式を使うので、使う値は水の uniform にも要る）。山にかかる雲は `44a-mountain-clouds.js`（板が山に刺さる所は、地面からの高さで薄くする）。画面全体の朝夕の色味（52a-post.js の `uWarm`）は薄く（強いと灰桃色に濁る）
 - 内陸の家は `data/inland.json`（60m の升に1ビット）と `21d-inland.js`。山腹の家は梢の形に下を抜いて、木立に半分隠す（`hill`）。窓口は `inlandAt`・`inlandX`・`inlandY`（20-villages-layout.js）。画質ごとの距離は `QUALITY.inland`
 - 夜の町明かり（22b-town-glow.js）のにじみと粒は、升目や「何軒に1つ」で置かない（遠くで列がそろい、等間隔の帯や格子に見える）。升ごとの一覧 `list` は、雲の明かりの方角と浜選びだけに使う。月の大きさは `LOOK.moonSize`
 - 岸の石・コンクリート・板は `23c-stone-skin.js`：`stoneGeo`・`stoneMat`（角の取れた石。水際は濡れ色）、`solidSkin`（目地・板目・濡れ色。向きを使うので `userData.keep` で束ねから外す）

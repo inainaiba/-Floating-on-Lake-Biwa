@@ -27,7 +27,7 @@ const W_FS_FOAM = `// ── 泡：白波・岸の波打ち際・雨の波紋・
 float wfoam=wf<.12?0.:smoothstep(.12,.8,wf)*(.3+1.1*smoothstep(.3,.75,nzF4(vP0.xz*3.4+vec2(uT2*.2,uT2*.13))));
 // 強い風の白波：くずれる波頭（fb_。1つずつ wcap で描く）と、風下に伸びる細い泡の筋（fs_）
 float fb_=0.,fs_=0.;if(uFoam>.01){float wy=wq.y+1.7*sin(wq.x*.043+wq.y*.02)+.8*sin(wq.x*.117+1.3+wq.y*.05); // 列は、波の式でなめらかに曲げる（模様の格子で曲げると、筋が角ばって折れる）
-fb_=wcap(wq,17.,0.,uFoam,fwR)+wcap(vec2(wq.x*.97+wq.y*.24,wq.y*.97-wq.x*.24)+31.,9.5,5.,uFoam,fwR)*.85;fb_*=.55+.6*smoothstep(-.35,.45,cre);
+fb_=wcap(wq,17.,0.,uFoam,fwR)+wcap(vec2(wq.x*.97+wq.y*.24,wq.y*.97-wq.x*.24)+31.,9.5,5.,uFoam,fwR)*.85;fb_*=(.55+.6*smoothstep(-.35,.45,cre))*mix(.2,1.,smoothstep(8.,42.,dc)); // 目の前では淡く（近すぎると、白い雲のような塊に見える）
 float bn=smoothstep(.42,1.,nzN(vec2(wq.x*.034-t2*.06,wy*.14)+5.));
 fs_=bn*bn*1.5*mix(.25,smoothstep(.5,.95,nzN(vec2(wq.x*.7-t2*.6,wy*1.9))*.5+nzN(vec2(wq.x*2.3-t2*1.2,wy*4.1)+3.)*.5)*1.15,smoothstep(110.,20.,dc))*smoothstep(700.,60.,dc);}
 float foam=wfoam*.55+uFoam*(fb_+fs_*.12);

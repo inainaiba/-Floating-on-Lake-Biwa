@@ -60,13 +60,13 @@ function reedTex(kind) {
     R = rnd(kind.length * 31 + 7),
     P = {
       summer: { stem: [96, 112, 76], leaf: [107, 126, 83], h: 1 },
-      spring: { stem: [134, 160, 92], leaf: [146, 174, 98], h: 0.55 },
+      spring: { stem: [134, 160, 92], leaf: [146, 174, 98], h: 0.6, n: 27, lv: 5 }, // 若い茎がまばらに立つ（茎と葉が多いと、丈が低いぶん丸い茂みに見える）
       autumn: { stem: [164, 142, 96], leaf: [152, 140, 86], plume: [156, 130, 108], h: 1 },
       winter: { stem: [182, 160, 119], leaf: [186, 166, 125], few: 1, plume: [198, 180, 146], h: 1 }, // 枯れたヨシは、金色でなく、白っぽいわら色
       cut: { stem: [156, 138, 102], h: 0.2 },
       burnt: { stem: [106, 90, 72], h: 0.14 },
     }[kind],
-    NS = P.h < 0.3 ? 64 : 42,
+    NS = P.n || (P.h < 0.3 ? 64 : 42),
     col = (a, k) => `rgb(${a.map((v) => Math.min(255, v * k) | 0)})`;
   g.lineCap = "round";
   for (let f = 0; f < 4; f++)
@@ -75,7 +75,7 @@ function reedTex(kind) {
       const z = i / NS,
         u = (R() + R() + R()) / 1.5 - 1,
         x = Q * (f + 0.5) + u * 84,
-        top = H - (230 + 260 * Math.sqrt(R())) * P.h * (1 - 0.2 * u * u),
+        top = H - (P.n ? 130 + 370 * R() : 230 + 260 * Math.sqrt(R())) * P.h * (1 - 0.2 * u * u),
         bend = (u * 26 + (R() - 0.4) * 58) * P.h, // 先ほど、思い思いにしなる
         k = (0.76 + 0.28 * z) * (0.86 + R() * 0.28),
         at = (y) => x + bend * ((H - y) / (H - top)) ** 1.8;
@@ -89,7 +89,7 @@ function reedTex(kind) {
         g.stroke();
       }
       if (P.leaf)
-        for (let q = 0; q < (P.few ? 3 : 8); q++) {
+        for (let q = 0; q < (P.lv || (P.few ? 3 : 8)); q++) {
           // 葉：付け根から斜め上へ出て、弧を描いて先が垂れる
           const t = 0.25 + R() * 0.7,
             y = H - (H - top) * t,

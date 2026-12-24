@@ -140,7 +140,7 @@ uniform float uT;
 ${GLSL_SWELL}uniform vec3 uTop,uHor,uSunD;uniform float uDark,uHzS,uTw;
 varying vec3 vP;
 varying vec3 vP0;
-// 空の色：空のドーム（13-sky-dome.js）と同じ式
+// 空の色：空のドーム（13-sky-0-colors.js）と同じ式
 vec3 skyC(vec3 vD){${SKY_FS_BASE}${SKY_FS_TWILIGHT}${SKY_FS_FINISH}return c;}
 // 光（太陽・月・灯り）の照り返し：波の傾きのばらつき vr のうち、ちょうど光を目へ返す傾きの波がどれだけあるか。
 // 静かな水では小さくくっきり、波があると手前へ長くのびた光の道になる
@@ -256,7 +256,7 @@ if(uMnt>0.&&uMoonD.y>0.)sp+=glint(uMoonD,V,sl,vr+.0008)*.16*mb_*uMnt*smoothstep(
 sp*=${glf(LOOK.waterGlitter)}*(1.-.35*V.y)*sunSeen(vP.xz); // 太陽が山に隠れていれば、光の道も無い
 {float dn=1.-exp(-sp*1.3),gk=dn>.02?spk(rp,dn*.8):0.,cr_=clamp(.5+dot(sl,-normalize(uSun.xz+1e-4))*3.,0.,1.);
 // 道の中でも、日の側を向いた波の面だけを明るく（一面の白に塗りつぶさず、波の形を残す）
-sp=.9*(1.-exp(-sp/.9))*mix(1.,.55,smoothstep(20.,120.,dc))*mix(mix(.25,.7,uMnt),1.,cr_)+gk*2.4*dn*smoothstep(3200.,300.,dc);}
+sp=.74*(1.-exp(-sp/.74))*mix(1.,.55,smoothstep(20.,120.,dc))*mix(mix(.25,.7,uMnt),1.,cr_)+gk*2.4*dn*smoothstep(3200.,300.,dc);}
 vec3 skyR=mix(uMnt<1.?skyC(R):vec3(0.),mix(uSky*1.12,uSky*.78,pow(clamp(R.y,0.,1.),.5)),uMnt)+vec3(1.,.6,.35)*exp(-max(R.y,0.)*12.)*uMnt*.3+vec3(.8,.85,1.)*step(.996,fract(sin(dot(floor(R.xz/(R.y+.25)*300.),vec2(12.9,78.2)))*43758.5))*uMnt*smoothstep(.05,.25,R.y)*.6+vec3(.02,.03,.05)*uMnt;
 float lowR=smoothstep(.09,.0,R.y);
 skyR+=vec3(.25,.16,.06)*lowR*uMnt*.25*(.5+.5*sin(vP.x*.9+sin(vP.z*.3)*3.));

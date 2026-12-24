@@ -1,6 +1,6 @@
 /* ---------- 共通の光 ----------
    山・家（光を計算する材質）と、木・ヨシ（板に描いた絵）を、同じ日差し・空の明るさ・地面の照り返しで描くための値。
-   値は 49-frame-sky-light.js が毎コマ、sun と hemi（13-sky-dome.js）を決めたすぐ後に liteUp で写す。
+   値は 49-frame-sky-light.js が毎コマ、sun と hemi（13-sky-2-dome.js）を決めたすぐ後に liteUp で写す。
    板の材質では LITE_GLSL を入れて「絵の色 × lite(向き, 光の回り込み)」とする（向きは作品の座標で）。
    lamp(位置) は、夜の建物の灯りが届く分 */
 const LITE = {
