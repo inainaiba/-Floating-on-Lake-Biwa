@@ -294,7 +294,7 @@
   - 31-ui.js（後ろの部品・要注意）：`$`
 
 ## 17-trees-2-tufts.js
-- 作る：`TUFT_MAT`、`TUFT_TEX`、`tuftPad`
+- 作る：`TUFT_MAT`、`TUFT_TEX`、`limbGeo`、`tuftPad`
 - 使う：
   - 00-head.js：`noRnd`
   - 10-start.js：`rnd`
@@ -1242,9 +1242,10 @@
   - 01-settings.js：`S`
   - 02-season.js：`LOOK`
   - 03b-meisho-sites.js：`OWASHI`
+  - 10-start.js：`rnd`
   - 12-renderer.js：`scene`
   - 13c-soft-edge.js：`softEdge`
-  - 17-trees-2-tufts.js：`tuftPad`
+  - 17-trees-2-tufts.js：`limbGeo`、`tuftPad`
   - 20-ground.js：`landY`
   - 29-controls.js：`isFar`
 

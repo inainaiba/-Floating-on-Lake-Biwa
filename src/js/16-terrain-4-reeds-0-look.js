@@ -142,7 +142,7 @@ function reedGeom() {
 }
 // 近くの形のヨシと板のヨシの境目：この距離（uReedN）より近い板は畳み、同じ所に形の株を立てる。板ごとに少しずらして、一斉に替わらないように
 // 曇りや雨の日のヨシの色（板と近くの株で同じ）：空ぜんたいの光が茎の間へ回って奥まで明るくなり、日の色が抜けて、藁の黄色は灰みを帯びる（uBack は晴れで1、曇りで0）
-const REED_SKY = "uniform float uBack;vec3 reedSky(vec3 c){return mix(dot(c,vec3(.3,.59,.11))*vec3(1.07,1.,.86),c,.68+.32*uBack)*(1.48-.48*uBack);}\n";
+const REED_SKY = "uniform float uBack;vec3 reedSky(vec3 c){float g_=clamp((c.g/max(c.r,1e-3)-1.)*4.,0.,1.);return mix(dot(c,vec3(.3,.59,.11))*vec3(1.07,1.,.86),c,mix(.68+.12*g_,1.,uBack))*mix(1.48-.36*g_,1.,uBack);}\n";
 const REED_SWAP =
   "uniform float uReedN;float reedNear(vec2 c){float d=distance(c,cameraPosition.xz);return step(d,uReedN*(.72+.28*fract(sin(dot(floor(c*3.),vec2(12.9898,78.233)))*43758.5)));}\n";
 const REED_CUT = [0.22, 0.4, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]; // 刈り取られた所の割合の目安（1・2月）
