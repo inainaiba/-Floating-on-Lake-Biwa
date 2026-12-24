@@ -9,7 +9,7 @@
 
 ## 進め方（変更のたび）
 1. 変更する（`src/`・`data/`。`docs/` の出力は手で直さない）
-2. `python3 build.py`
+2. `python3 build.py`（失敗や忘れは、撮影の道具が「★注意」と知らせる → tools/stamp.py）
 3. `python3 tools/test.py`
 4. `python3 tools/local.py --accept`（全体の確認、約4分）。写しの上で、撮影・全体点検・ボタン・開始地点を同時に走らせる（待つ間に src/ を直してよい）。画面に出るのは「まとめ」だけで、詳しい記録は `check/now/log_….txt`
    - 通ったら `python3 tools/check.py --top`：コミット済みの基準と違いの大きい6場面だけを `check/now/top.png` に並べる（思わぬ場面に効いていないかを1枚で見る。コミットの前に）

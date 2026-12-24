@@ -100,6 +100,12 @@ def snap(pg, path):
 
 
 def serve(root=None):
+    # 今の src から組み立てた docs かを確かめる（組み立てに失敗したまま前の版を撮って、直っていないと思い込んだことがある）
+    st = pathlib.Path(root or R) / 'check/now/build.stamp'
+    if st.exists() and pathlib.Path(root or R).resolve() == R:
+        from stamp import stamp
+        if st.read_text() != stamp(R):
+            print('★注意：src が変わっているのに、組み立て直していません（python3 build.py が失敗したか、忘れています）', flush=True)
     class Q(http.server.SimpleHTTPRequestHandler):
         def log_message(self, *a):
             pass
