@@ -231,7 +231,7 @@
   - 16-terrain-2-mesh.js：`terrPart`
 
 ## 16-terrain-4-reeds-0-look.js
-- 作る：`FISH_SHAKE`、`REED_CARDS`、`REED_CUT`、`REED_MONTH`、`REED_SKY`、`REED_SWAP`、`REED_TEX`、`reedGeom`、`reedMat`、`reedTex`、`reedU`
+- 作る：`FISH_SHAKE`、`REED_CARDS`、`REED_CUT`、`REED_MONTH`、`REED_RN`、`REED_SKY`、`REED_SWAP`、`REED_TEX`、`reedGeom`、`reedMat`、`reedTex`、`reedU`
 - 使う：
   - 00-head.js：`LATE`
   - 04-clock.js：`clock`
@@ -257,7 +257,7 @@
   - 13b-lite.js：`LITE`、`LITE_GLSL`
   - 14-water-3-mesh.js：`water`
   - 16-terrain-0-ground.js：`vnoise`
-  - 16-terrain-4-reeds-0-look.js：`reedGeom`、`reedMat`、`reedU`
+  - 16-terrain-4-reeds-0-look.js：`REED_RN`、`reedGeom`、`reedMat`、`reedU`
   - 20b-house-shapes.js（後ろの部品・要注意）：`roofSnowU`
 
 ## 16-terrain-5-shore.js

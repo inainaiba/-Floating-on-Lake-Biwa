@@ -136,18 +136,21 @@ const reedBed = (() => {
   const L = reedPts.filter(([x, y]) => inLake(x, y)),
     m = new THREE.MeshBasicMaterial({ color: REED_BED_COL.summer, transparent: true, depthWrite: false });
   m.onBeforeCompile = (sh) => {
-    Object.assign(sh.uniforms, LITE, { uRS: roofSnowU });
+    Object.assign(sh.uniforms, LITE, { uRS: roofSnowU, uCutT: reedU.uCutT });
     sh.vertexShader = sh.vertexShader
-      .replace("#include <common>", "#include <common>\nvarying vec2 vBu;varying float vBa;")
+      .replace("#include <common>", "#include <common>\nvarying vec2 vBu,vBw;varying float vBa;")
       .replace(
         "#include <project_vertex>",
-        `vec4 wp=modelMatrix*instanceMatrix*vec4(transformed,1.);vBu=position.xz;vec3 tb_=cameraPosition-wp.xyz;float bd_=length(tb_);
+        `vec4 wp=modelMatrix*instanceMatrix*vec4(transformed,1.);vBu=position.xz;vBw=wp.xz;vec3 tb_=cameraPosition-wp.xyz;float bd_=length(tb_);
 vBa=smoothstep(.02,.22,tb_.y/max(length(tb_.xz),1.));vec4 mvPosition=viewMatrix*wp;gl_Position=projectionMatrix*mvPosition;
 vec4 bz_=projectionMatrix*viewMatrix*vec4(wp.xyz+tb_/bd_*min(min(3.,bd_*.3),.3*bd_/max(tb_.y,.1)),1.);gl_Position.z=bz_.z/bz_.w*gl_Position.w; // 小さな波（高さ0.3ほど）に隠れないだけ、奥行きを手前に。ずらしすぎると、見下ろすとき茎の下のほうまで塗りつぶして、横一線に切れて見える`,
       );
     sh.fragmentShader = sh.fragmentShader
-      .replace("#include <common>", "#include <common>\nuniform float uRS;varying vec2 vBu;varying float vBa;" + LITE_GLSL)
-      .replace("#include <map_fragment>", "float br_=length(vBu);if(br_>1.)discard;diffuseColor.a=.5*vBa*pow(1.-br_*br_,1.5);diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.42,.45,.5),uRS*.6)*lite(vec3(0.,1.,0.),.3);");
+      .replace("#include <common>", "#include <common>\nuniform float uRS,uCutT;varying vec2 vBu,vBw;varying float vBa;" + REED_RN + LITE_GLSL)
+      .replace("#include <map_fragment>", `float br_=length(vBu);if(br_>1.)discard;diffuseColor.a=.5*vBa*pow(1.-br_*br_,1.5);
+// 刈り取った所（株の板の keep と同じ式）は、日が届いて明るい：枯れ葉の敷いた淡い色を、薄く
+if(uCutT>0.){float kp_=smoothstep(uCutT-.04,uCutT+.04,rn_(vBw*.03)*.65+rn_(vBw*.11)*.35);diffuseColor.rgb=mix(vec3(.3,.25,.165),diffuseColor.rgb,kp_);diffuseColor.a*=mix(.42,1.,kp_);}
+diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.42,.45,.5),uRS*.6)*lite(vec3(0.,1.,0.),.3);`);
   };
   const I = new THREE.InstancedMesh(new THREE.PlaneGeometry(2, 2).rotateX(-Math.PI / 2), m, L.length),
     M = new THREE.Matrix4();

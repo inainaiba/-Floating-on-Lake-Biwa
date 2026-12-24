@@ -142,7 +142,9 @@ function reedGeom() {
 }
 // 近くの形のヨシと板のヨシの境目：この距離（uReedN）より近い板は畳み、同じ所に形の株を立てる。板ごとに少しずらして、一斉に替わらないように
 // 曇りや雨の日のヨシの色（板と近くの株で同じ）：空ぜんたいの光が茎の間へ回って奥まで明るくなり、日の色が抜けて、藁の黄色は灰みを帯びる（uBack は晴れで1、曇りで0）
-const REED_SKY = "uniform float uBack;vec3 reedSky(vec3 c){float g_=clamp((c.g/max(c.r,1e-3)-1.)*4.,0.,1.);return mix(dot(c,vec3(.3,.59,.11))*vec3(1.07,1.,.86),c,mix(.68+.2*g_,1.,uBack))*mix(1.48+.1*g_,1.,uBack);}\n";
+// 群落のむら（刈り取り・焼け跡の形にも使う）。足もとの暗がり（reedBed）と共通
+const REED_RN = "float rh_(vec2 p){return fract(sin(dot(p,vec2(12.9898,78.233)))*43758.5);}float rn_(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(rh_(i),rh_(i+vec2(1,0)),f.x),mix(rh_(i+vec2(0,1)),rh_(i+1.),f.x),f.y);}";
+const REED_SKY = "uniform float uBack;vec3 reedSky(vec3 c){float g_=clamp((c.g/max(c.r,1e-3)-1.)*4.,0.,1.);return mix(dot(c,vec3(.3,.59,.11))*vec3(1.07,1.,.86),c,mix(.68+.2*g_,1.,uBack))*mix(1.48+.1*g_-.55*g_*smoothstep(.2,.42,dot(c,vec3(.3,.59,.11))),1.,uBack);}\n";
 const REED_SWAP =
   "uniform float uReedN;float reedNear(vec2 c){float d=distance(c,cameraPosition.xz);return step(d,uReedN*(.72+.28*fract(sin(dot(floor(c*3.),vec2(12.9898,78.233)))*43758.5)));}\n";
 const REED_CUT = [0.22, 0.4, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]; // 刈り取られた所の割合の目安（1・2月）
@@ -201,7 +203,7 @@ function reedMat(near) {
       );
     // 刈り取り後のヨシ原・焼け跡：刈り残し（焼け残り）の立ったヨシの群れ、株の高さのむら、まばらな所と水の見える すき間
     sh.fragmentShader = sh.fragmentShader
-      .replace("#include <common>", "#include <common>\nuniform float uT;" + LITE_GLSL + FISH_SHAKE + "uniform float uCutT;uniform float uBurnOn;uniform vec4 uBurn[8];uniform float uGold;" + REED_SKY + "uniform vec3 uSunD;uniform sampler2D tAlt;uniform float uNt,uRS;uniform vec3 uHaze;varying vec2 vRW;varying float vRH;varying float vRY;varying float vGust;varying float vTp;float rh_(vec2 p){return fract(sin(dot(p,vec2(12.9898,78.233)))*43758.5);}float rn_(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(rh_(i),rh_(i+vec2(1,0)),f.x),mix(rh_(i+vec2(0,1)),rh_(i+1.),f.x),f.y);}")
+      .replace("#include <common>", "#include <common>\nuniform float uT;" + LITE_GLSL + FISH_SHAKE + "uniform float uCutT;uniform float uBurnOn;uniform vec4 uBurn[8];uniform float uGold;" + REED_SKY + "uniform vec3 uSunD;uniform sampler2D tAlt;uniform float uNt,uRS;uniform vec3 uHaze;varying vec2 vRW;varying float vRH;varying float vRY;varying float vGust;varying float vTp;" + REED_RN)
       .replace(
         "#include <map_fragment>",
         `// 板は幅が広く、角の点を動かすと株ごと揺れてしまうので、絵のほうを画素ごとに横へずらす（先ほど大きく）
@@ -235,7 +237,9 @@ if(!alt||keep>.5){float fr_=smoothstep(.006,.03,fwidth(vMapUv.x)),rs_=mix(rh_(ve
 else{float col=rh_(floor(vRW*2.3)+floor(vMapUv.x*144.));
   diffuseColor.a*=step(vRH,(.08+.16*col)*(.55+.9*pn));
   diffuseColor.a*=smoothstep(.3,.42,pn+col*.1);
-  diffuseColor.rgb*=.8+.4*col;
+  // 刈り株：板の下のほうは絵が詰まっていて暗い板に見えるので、茎ごとにすき間を空け、切り口の淡いわら色に
+  diffuseColor.a*=mix(smoothstep(.45,.6,rh_(vec2(floor(vMapUv.x*300.),floor(dot(vRW,vec2(.7,.9)))))),.24,smoothstep(.004,.02,fwidth(vMapUv.x)));
+  diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.4,.325,.2)*lite(vec3(0.,1.,0.),.35),.75)*(.6+.55*col)*(.55+smoothstep(0.,.14,vRH)*.6);
   if(uBurnOn>0.)diffuseColor.rgb*=.32; // 焼け跡は黒く
   // 燃えている縁：焼け跡の株の根もとが赤く熾る
   diffuseColor.rgb+=vec3(1.,.38,.08)*emb*(.6+.4*sin(vRW.x*3.1+vRW.y*2.7))*1.4;}
