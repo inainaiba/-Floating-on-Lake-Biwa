@@ -19,7 +19,8 @@ const TREE_VIEWS = 8,
   TREE_ROWS = Object.keys(TREE_KIND).length * 2,
   TREE_PX = { high: 256, mid: 192, low: 128 }[QUAL] || 192, // 1つの姿絵の大きさ（点）
   TREE_U = { tTree: { value: null }, uSn: { value: 0 }, uCS: { value: new THREE.Vector2() } }; // uCS 雲の影（流れる時刻・濃さ）・ 姿絵・枝に積もる雪（49-frame-sky-light.js）
-// 立体の木を組む。葉（房）と枝の点を [x, y, z, 大きさ, 向き x, y, z, 明るさ, 種類（0 葉・1 枝）, 番号] で並べる
+// 立体の木を組む。葉（房）と枝の点を [x, y, z, 大きさ, 向き x, y, z, 明るさ, 種類（0 葉・1 枝）, 番号] で並べる。
+// 竹の稈は、番号を1にして、葉と同じ緑の仲間で塗る（枝の暗い色だと、葉との境目が黒い点線に見える）
 function growTree(kind, seed) {
   const R = rnd(seed),
     K = TREE_KIND[kind],
@@ -31,7 +32,7 @@ function growTree(kind, seed) {
       for (let i = 0; i <= n; i++) {
         const t = i / n,
           w = w0 + (w1 - w0) * t;
-        A.push([a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t + Math.sin(t * Math.PI) * bow, a[2] + (b[2] - a[2]) * t, w, 0, 0, 0, 0.75 + R() * 0.25, 1, 0]);
+        A.push([a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t + Math.sin(t * Math.PI) * bow, a[2] + (b[2] - a[2]) * t, w, 0, 0, 0, 0.75 + R() * 0.25, 1, kind === "bamboo" ? 1 : 0]);
       }
     },
     // 葉の房：中心 c・半径 r（横）と f（縦の比）。o は樹冠の中心：外を向く葉ほど明るい
@@ -324,7 +325,7 @@ float lf(vec2 p,float t,float l,float w){vec2 d=vec2(cos(t),sin(t));float k=clam
 float fan(vec2 p,float n,float st,float t0){return clamp(floor((atan(p.y,p.x)-t0)/st+.5),0.,n-1.);} // 扇に並ぶ n 枚の葉のうち、p に近いもの
 void main(){if(vY<.004||vY>.99)discard; // 隣の段へはみ出さない
 vec3 n=vN;float z=vS.z,a;
-if(vS.y<-.5){float r=length(vP);n=normalize(vec3(vP.x,.15,sqrt(max(0.,1.-r*r))));gl_FragColor=vec4(n.xy*.5+.5,.04+.17*vS.x,clamp((1.-r)/vW+.5,0.,1.));return;}
+if(vS.y<-.5){float r=length(vP);n=normalize(vec3(vP.x,.15,sqrt(max(0.,1.-r*r))));gl_FragColor=vec4(n.xy*.5+.5,mix(.04+.17*vS.x,.42+.3*vS.x,vS.z),clamp((1.-r)/vW+.5,0.,1.));return;}
 if(vS.y>4.5){vec2 p=vP+vec2(0.,.95);float i=fan(p,5.,.24,1.09+z*.02);a=lf(p,1.09+i*.24+(fract(z*9.+i*.37)-.5)*.16,1.15+.75*fract(z*5.+i*.43),.018);a=clamp(a/vW+.5,0.,1.)*(.7+.3*fract(z*31.));if(a<.1)discard;n.z=max(n.z,.05);n=normalize(n);gl_FragColor=vec4(n.xy*.5+.5,.3+.7*clamp(vS.x,0.,1.),a);return;}
 else if(vS.y<.5||vS.y>3.5){float st=1.0472,i=floor((atan(vP.y,vP.x)-z*3.)/st+.5);a=lf(vP,i*st+z*3.,.62+.36*fract(z*7.+mod(i,6.)*.37),.2);}
 else if(vS.y<1.5){vec2 p=vP+vec2(0.,.35);float t0=.25+z*.3,i=fan(p,9.,.33,t0);a=lf(p,t0+i*.33,.75+.5*fract(z*5.+i*.43),.075);}

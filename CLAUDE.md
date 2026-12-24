@@ -57,7 +57,7 @@
 - 自分が乗る建物は `18-buildings-0-common`（材質・形の道具）・`-1-list-a`・`-2-list-b`（10種類の形）・`-3-build`（組み立て・色と灯り）。形を変えたら `tools/float.mjs`（tools/test.py から動く）が、浮いて安定するか（喫水・傾き・風）を確かめる。灯りの強さは `LOOK.lantern*`、まわりを照らす灯りは `uLP`・`uLPc`（13b-lite.js の `lamp()`）
 - 大きな船は `19a-ship-kit.js` の道具（`shipAtlas` 1枚の絵・`shipKit` 板や筒や船体）で組む。長さは m、+x が舳先、y=0 が水面。1隻は1つの形・1つの材質（ミシガンの外輪としぶきだけ別）。竹生島めぐりの観光船は `19d-ship-cruise.js`（`benten` は長浜の便）。うみのこの道 `UMI_LEGS` は竹生島めぐりの船の道を使い回す（`ROUTES` に足すと、琵琶湖大橋の橋脚と花噴水の位置が変わる）
 - 屋根の形の高さは `ROOF_H`・`roofSag`（20b-house-shapes.js）。棟・妻壁もこれに合わせる。草や花の十字の板には `leafCard`（26-forests.js。裏から見ても黒くならない）を、`onBeforeCompile` を書いた後に付ける（`fitGround` も同じ）
-- 空は `13-sky-0-colors`（色・月・太陽）・`-1-clouds`（雲）・`-2-dome`（天気・星・組み立て）。夜の星・月・天の川は、晴れぐあい `uClr`（曇りや雪で0）で隠れる。立体の雲は大きさ `FQ`・高さ `tall`・底の色 `amb`。朝夕の色の層は `SKY_FS_TWILIGHT`（強さ `uTw` は曇りや雨で淡く。水に映る空も同じ式を使うので、使う値は水の uniform にも要る）。山にかかる雲は `44a-mountain-clouds.js`（板が山に刺さる所は、地面からの高さで薄くする）。画面全体の朝夕の色味（52a-post.js の `uWarm`）は薄く（強いと灰桃色に濁る）
+- 空は `13-sky-0-colors`（色・月・太陽）・`-1-clouds`（雲）・`-2-dome`（天気・星・組み立て）。夜の星・月・天の川は、晴れぐあい `uClr`（曇りや雪で0）で隠れる。立体の雲は大きさ `FQ`・高さ `tall`・底の色 `amb`。朝夕の色の層は `SKY_FS_TWILIGHT`（強さ `uTw` は曇りや雨で淡く。水に映る空も同じ式を使うので、使う値は水の uniform にも要る）。山にかかる雲は `44a-mountain-clouds.js`（板が山に刺さる所は、地面からの高さで薄くする）。画面全体の朝夕の色味（52a-post.js の `uWarm`）は薄く（強いと灰桃色に濁る）。曇り・霧・雨の昼の緑の鮮やかさも、仕上げの `uDull` がまとめて抑える（木・草・田ごとに足さない）
 - 内陸の家は `data/inland.json`（60m の升に1ビット）と `21d-inland.js`。山腹の家は梢の形に下を抜いて、木立に半分隠す（`hill`）。窓口は `inlandAt`・`inlandX`・`inlandY`（20-villages-layout.js）。画質ごとの距離は `QUALITY.inland`
 - 夜の町明かり（22b-town-glow.js）のにじみと粒は、升目や「何軒に1つ」で置かない（遠くで列がそろい、等間隔の帯や格子に見える）。升ごとの一覧 `list` は、雲の明かりの方角と浜選びだけに使う。月の大きさは `LOOK.moonSize`
 - 岸の石・コンクリート・板は `23c-stone-skin.js`：`stoneGeo`・`stoneMat`（角の取れた石。水際は濡れ色）、`solidSkin`（目地・板目・濡れ色。向きを使うので `userData.keep` で束ねから外す）

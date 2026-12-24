@@ -32,13 +32,14 @@ function initPost() {
       uWarm: { value: 0 },
       uDay: { value: 1 },
       uMorn: { value: 0 },
+      uDull: { value: 0 }, // 曇り・霧・雨の昼の、日の差さない緑
       uMoonL: { value: 1 },
       uVeil: { value: 0 },
       uDeep: { value: 0 },
     },
     `uniform sampler2D tD;uniform sampler2D tBl;uniform sampler2D tBl2;uniform vec4 uSc,uSb,uSb2;uniform float uAsp;uniform vec3 uSunS;uniform float uBlue;
 
-uniform float uWarm,uDay,uMorn,uTm,uMoonL,uVeil,uDeep;
+uniform float uWarm,uDay,uMorn,uDull,uTm,uMoonL,uVeil,uDeep;
 varying vec2 vU,vD;
    vec3 aces(vec3 x){return clamp((x*(2.51*x+.03))/(x*(2.43*x+.59)+.14),0.,1.);
 }
@@ -61,6 +62,8 @@ c=pow(c,vec3(1./2.2));
   c=mix(vec3(l),c,.86);
                                 // 彩度を抑えて淡く
   float lift=max(uDay*.7*(1.-uMorn*.6),uWarm*.9);
+// 曇りや雨の昼：日の差さない葉は、黄みが抜けて深く静かな緑になる（山・木・草・田・ヨシをまとめて、ここで）
+{float g_=max(0.,c.g-max(c.r,c.b)),y_=max(0.,min(c.r,c.g)-c.b);c+=vec3(-.1,-.34,.34)*g_*uDull+vec3(-.1,-.03,.22)*y_*uDull;}
 c*=mix(vec3(1.),${v3(PALETTE.gradeGolden)},uWarm*.6);
 c=c*(.9-.05*uWarm)+mix(vec3(.08,.09,.1),vec3(.086,.084,.102),uWarm)*lift+.012;
                                 // 影を持ち上げて明るい調子に
@@ -216,6 +219,7 @@ function renderPost(c, wxNow, day, sunAngle) {
   u.uDay.value = light;
   u.uMorn.value = Math.max(0, 1 - Math.abs(c.phase - 0.34) / 0.08) * (1 - wxNow.gray * 0.5);
   u.uWarm.value = warm;
+  u.uDull.value = Math.min(1, wxNow.gray * 1.3) * u.uDay.value;
   renderer.toneMapping = THREE.NoToneMapping;
   draw(G.brRT, G.brS);
   draw(G.blRT, G.blS);
