@@ -517,21 +517,23 @@ for (const o of [walls, walls2, roofs, roofs2, skirt]) {
       const q = 25 + R2() * 120,
         x = a[0] + ((b[0] - a[0]) * s) / L + nx * q,
         y = a[1] + ((b[1] - a[1]) * s) / L + ny * q;
-      if (!inLake(x, y) && !inReeds(x, y)) gs.push([x, y, R2()]);
+      if (!inLake(x, y) && !inReeds(x, y) && landY(x, y) > 0.75) gs.push([x, y, R2()]); // 波の寄せる所には生えない
     }
   }
   const grassTex = cvTex(64, 64, (g, w, h) => {
-    for (let i = 0; i < 40; i++) {
-      const x = 4 + Math.random() * 56;
-      g.strokeStyle = `rgba(${(110 + Math.random() * 40) | 0},${(135 + Math.random() * 35) | 0},70,1)`;
-      g.lineWidth = 1.5;
+    for (let i = 0; i < 46; i++) {
+      // 浜の草：灰みのある緑。中ほどが高く、両端は低くまばらに
+      const x = 32 + (Math.random() + Math.random() - 1) * 27,
+        k = 0.75 + (0.4 * i) / 46;
+      g.strokeStyle = `rgb(${[132 + Math.random() * 34, 142 + Math.random() * 26, 104 + Math.random() * 14].map((v) => (v * k) | 0)})`;
+      g.lineWidth = 1 + Math.random() * 0.9;
       g.beginPath();
       g.moveTo(x, 64);
       g.quadraticCurveTo(
         x + (Math.random() - 0.5) * 10,
         40,
         x + (Math.random() - 0.5) * 18,
-        10 + Math.random() * 30,
+        10 + Math.random() * 26 + Math.abs(x - 32) * 0.75,
       );
       g.stroke();
     }

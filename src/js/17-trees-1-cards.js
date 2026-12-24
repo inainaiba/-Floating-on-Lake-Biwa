@@ -105,7 +105,7 @@ vec3 transformed=inverse(im_)*of_;
 float cs_=smoothstep(.35,.8,.5+.5*sin((tw.x+uCS.x*2.6)*.0045+sin(tw.z*.0031)*2.)*sin((tw.z+uCS.x*1.3)*.0038+sin(tw.x*.0027)*1.7));
 vColor*=(1.-cs_*${glf(LOOK.cloudShadowLand)}*uCS.y)*(1.+(1.-cs_)*${glf(LOOK.sunlitBoost)}*uCS.y);
 vLm=lamp(tw.xyz+vec3(0.,of_.y,0.))*.5;
-${grove ? `vGs=.85*smoothstep(60.,200.,td);vFr=vec2(smoothstep(200.,900.,td),smoothstep(${glf(LOOK.farDarkFrom)},${glf(LOOK.farDarkTo)},td));vColor*=1.-.2*smoothstep(200.,800.,td);vGn=normalize(vec3(-gs_.x,1.,-gs_.y))*1.6*smoothstep(150.,900.,td);` : ""}vHz=(1.-exp(-td/${glf(LOOK.hazeDist)}))*(.55+.45*smoothstep(5.,160.,tw.y))*${glf(LOOK.hazeAmount)};vHz=1.-(1.-vHz)*(1.-(1.-smoothstep(8.,90.,tw.y))*smoothstep(40.,350.,td)*(.06+.16*uMist));`,
+${grove ? `vGs=.85*smoothstep(60.,200.,td)*smoothstep(.02,.2,dot(gs_.xy,-normalize(tc.xz))+min(tc.y/td,0.));vFr=vec2(smoothstep(200.,900.,td),smoothstep(${glf(LOOK.farDarkFrom)},${glf(LOOK.farDarkTo)},td));vColor*=1.-.2*smoothstep(200.,800.,td);vGn=normalize(vec3(-gs_.x,1.,-gs_.y))*1.6*smoothstep(150.,900.,td);` : ""}vHz=(1.-exp(-td/${glf(LOOK.hazeDist)}))*(.55+.45*smoothstep(5.,160.,tw.y))*${glf(LOOK.hazeAmount)};vHz=1.-(1.-vHz)*(1.-(1.-smoothstep(8.,90.,tw.y))*smoothstep(40.,350.,td)*(.06+.16*uMist));`,
       );
     sh.fragmentShader = sh.fragmentShader
       .replace("#include <common>", "#include <common>\n" + SOFT_EDGE_GLSL + "uniform sampler2D tTree;uniform float uSn,uAu;uniform vec3 uHaze,uWood,uBase;varying float vHz;varying vec3 vLm;" + (grove ? "uniform float uLT,uThin;uniform vec3 uAirN,uAirF;varying float vGs;varying vec3 vGn;varying vec2 vFr;" : "") + TREE_VARY + LITE_GLSL)
@@ -115,6 +115,8 @@ ${grove ? `vGs=.85*smoothstep(60.,200.,td);vFr=vec2(smoothstep(200.,900.,td),smo
 // 近くは葉のすき間を保ちながら縁をなめらかに。絵が縮むほど（木が小さく見えるほど）、しきい値で切らずに、覆っている割合のまま薄める。
 // 切り抜くと、遠い木が角ばった板に見える（→ 13c-soft-edge.js）
 vec2 mu_=dFdx(vTu)*${glf(TREE_PX)},mv_=dFdy(vTu)*${glf(TREE_PX)};float ml_=max(0.,.5*log2(max(max(dot(mu_,mu_),dot(mv_,mv_)),1e-4)));
+// 縮んだ絵では、姿絵の隣の段や隣の向きがにじんで、梢の上に小さな点線が出る。升の縁では消す
+vec2 eg_=vec2(.5-abs(vTu.x-.5),1.-vTu.y)*${glf(TREE_PX)}/exp2(ml_);ts.a*=clamp(min(eg_.x,eg_.y)-.4,0.,1.);if(ts.a<.05)discard;
 diffuseColor.a=clamp((ts.a*(1.+.12*ml_)-.42)/clamp(fwidth(ts.a),.08,.8)+.5,0.,1.);${
           QUALITY.msaa
             ? `
@@ -123,7 +125,8 @@ diffuseColor.a=edgeDither(mix(diffuseColor.a,clamp(ts.a*(1.2+.26*min(ml_,5.))-.0
         }${
           grove
             ? `
-// 森の中では、木の裾を後ろの木に溶け込ませる（1本ずつの輪郭が、うろこのように並んで見えないよう）
+// 森の中では、木の裾を後ろの木に溶け込ませる（1本ずつの輪郭が、うろこのように並んで見えないよう）。後ろに斜面が続く所だけ（vGs）：
+// 平らな所や尾根では、後ろの空が透けて、葉が宙に浮いて見える
 diffuseColor.a*=mix(1.,smoothstep(.2,.62,vTu.y+(ts.g-.5)*.25),vGs)*(1.-uThin*vFr.x);`
             : ""
         }
