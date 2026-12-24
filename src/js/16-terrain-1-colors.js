@@ -102,6 +102,11 @@ if(uAut>0.){float hq=clamp(vH/${(650 * S * VEX).toFixed(2)},0.,1.),au=smoothstep
 // 冬：葉を落とした広葉樹の林は、枝の灰茶色。杉とヒノキは暗い緑のまま残る
 wc=mix(wc,mix(vec3(.17,.14,.112),vec3(.24,.198,.15),clamp(sp*.6+k1.w*.4,0.,1.)),min(1.,uWin*1.7)*(1.-ced*.93)*.82);
 wc*=(.42+.8*k1.z)*(.74+.52*k2.z)*1.18; // 樹冠の間は暗く
+// すぐ近くの林の下：樹冠の絵を引き伸ばすと、芝生のようになめらかに見える。下草と落ち葉の細かなむらに替える
+float und=wood*smoothstep(150.,45.,length(cameraPosition.xz-vXZ))*(1.-min(1.,uSnow));if(und>0.&&uRf<.5){vec2 uq=vXZ+vec2(vH*.83,vH*-.61);vec4 u1=texture2D(tCrown,uq*.093+.21),u2=texture2D(tCrown,mat2(.6,.8,-.8,.6)*uq*.031+.57);
+ float uh=u1.z*.65+u2.z*.35;vec3 uc=mix(vec3(.1,.088,.05),mix(vec3(.12,.165,.062),vec3(.18,.235,.085),u1.w),smoothstep(.3,.62,uh+(u2.w-.5)*.3));
+ uc=mix(uc,mix(vec3(.15,.115,.075),vec3(.24,.185,.11),uh),max(clamp(uWin*1.5,0.,1.),uAut*.6))*(.55+.75*uh);
+ wc=mix(wc,uc,und*.85);kn_=mix(kn_,vec3(u1.x*2.-1.,0.,u1.y*2.-1.)*.8,und*.85);}
 diffuseColor.rgb=mix(diffuseColor.rgb,wc,wood*.96);
 TN=normalize(wn+kn_*wood);}
 // 山ひだの細部の陰影：森の色で塗り替えたあとに、沢の底を暗く、その間の尾根をわずかに明るく（上の rocc）

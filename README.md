@@ -102,7 +102,7 @@ GitHub に記録するたびに、GitHub の側で自動確認（`.github/workfl
    - 決まった場面では通らない所の描画の崩れを探すには `python3 tools/tour.py --seed N`（湖のあちこちを、季節・時刻・天気を変えて20か所撮り、`check/now/tour.png` に並べる。約1分半。気になる番号は `--only 5,12` で大きく撮り直す）
    - 1つの場面を大きく見るには `python3 tools/look.py`：`shot '#0' --old HEAD`（前の版と並べる）、`who '#32' .55,.93`（その所を描いている物を探す）、`try '#0' '' '元|||後'`（材質の式を差し替えて比べる）。絵は `check/now/look.png`
 4. 全体の点検は `python3 tools/audit.py`：集落・街並み・沖島の家が水にはみ出していないか、家の足もとが地面から浮いていないか（中画質・低画質）、湖西線の高架の桁が地面にめり込んだり本湖の上を渡ったりしていないか、木（森・集落・岸・島・竹林）・桜・ヨシの束などが決まった側（陸・湖の上・岸の近く）にあるかを数で調べ、代表の場面ごとの処理時間の内訳と描画の回数・三角形の数を出す
-5. 見た目を意図して変えたときは、`python3 tools/check.py` で全40場面（うち4つはスマートフォンの縦長・低画質）を撮り、あわせて開始地点を6回試して陸や島に埋まらないかを調べる（シェーダーや WebGL の誤り、three.js のシェーダー改造で置き換えの目印が見つからない場合も、ブラウザのコンソールから拾って失敗にする）。問題なければ `python3 tools/check.py --accept` で基準を更新して記録する
+5. 見た目を意図して変えたときは、`python3 tools/check.py` で全40場面（うち4つはスマートフォンの縦長・低画質）を撮り、あわせて開始地点を6回試して陸や島に埋まらないかを調べる（シェーダーや WebGL の誤り、three.js のシェーダー改造で置き換えの目印が見つからない場合も、ブラウザのコンソールから拾って失敗にする）。問題なければ `python3 tools/check.py --accept` で基準を更新して記録する`python3 tools/check.py --top` は、コミット済みの基準と違いの大きい6場面だけを並べる（`check/now/top.png`）。
 
 準備（初回だけ）：`npm install`（確認用に three.js を手元に置く）、`pip install -r tools/requirements.txt`（確認に使う `playwright`・`Pillow`・`openpyxl` と、データを作る道具に使う `numpy`・`mapbox-vector-tile`・`shapely`・`scipy`）
 

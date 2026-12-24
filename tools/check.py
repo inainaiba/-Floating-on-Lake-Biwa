@@ -7,6 +7,7 @@
   python3 tools/check.py --start    開始地点の検査だけ（10回開始して、陸や島に埋まらないか）
   python3 tools/check.py --tap      画面のボタンが別の部品に覆われていないかだけ
   python3 tools/check.py --shots    撮影と比較だけ（上の2つをしない）
+  python3 tools/check.py --top      コミット済みの基準と、今の基準（--accept の後）の違いが大きい6場面を check/now/top.png に並べる
   --nobuild を付けると、組み立てを省く（tools/local.py が、1回組み立ててから分けて走らせるときに使う）
   （撮影のあとには、画面のボタンが別の部品に覆われていないかも、パソコンとスマートフォンの大きさで調べる）
 
@@ -247,6 +248,31 @@ def sheet(idx):
     return report
 
 
+def top(n=6):
+    """コミット済みの基準（左）と今の基準（右）を、違いの大きい順に n 場面並べる。変更が思わぬ場面に効いていないかを1枚で見る"""
+    import subprocess, io
+    rows = []
+    for f in sorted(BASE.glob('*.png')):
+        old = subprocess.run(['git', 'show', f'HEAD:{f.relative_to(R).as_posix()}'], cwd=R, capture_output=True).stdout
+        if not old:
+            continue
+        a, b = Image.open(io.BytesIO(old)).convert('RGB'), Image.open(f).convert('RGB')
+        # 波や雨の細かい動きは毎回違うので、64×40 に均してから比べる
+        small = [q.resize((64, 40), Image.BOX) for q in (a, b)]
+        h = ImageChops.difference(*small).convert('L').histogram()
+        rows.append((sum(i * c for i, c in enumerate(h)) / (64 * 40), int(f.stem), a, b))
+    rows.sort(key=lambda t: -t[0])
+    print('違いの大きい順：', '、'.join(f'{i:02d} {SCENES[i][0]} {d:.1f}' for d, i, _, _ in rows[:n * 2]))
+    W, H = 480, 310
+    img = Image.new('RGB', (W * 4, H * -(-n // 2)), 'white')
+    for k, (d, i, a, b) in enumerate(rows[:n]):
+        for j, q in enumerate((a, b)):
+            q.thumbnail((W - 4, H - 4))
+            img.paste(q, (k % 2 * 2 * W + j * W, k // 2 * H))
+    OUT.mkdir(parents=True, exist_ok=True)
+    img.save(OUT / 'top.png')
+
+
 # 押せるかの検査：パソコンとスマートフォンの大きさで、画面のボタンの真ん中に別の部品が重なっていないかを調べる
 # （選ぶ画面の板が矢印を覆って「01しか選べない」ことがあった。撮影は内部の命令で操作するので、これでは見つからない）
 TAP_SELECT = ['prev', 'next', 'go', 'bright', 'ab']
@@ -295,6 +321,8 @@ def main():
         build()
         bad, errs = start_check(6 if '--nobuild' in a else 10)
         sys.exit(1 if bad or errs else 0)
+    if '--top' in a:
+        return top()
     if '--tap' in a:
         build()
         sys.exit(1 if tap_check() else 0)

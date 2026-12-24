@@ -4,7 +4,7 @@ float sx_=length(im_[0]),sy_=length(im_[1]),td=length(tc.xz);vec2 th=tc.xz/max(t
 float el=clamp(atan(tc.y,td),0.,.9)*.55; // 見下ろすときは、板を少し寝かせる
 vRg=vec3(th.y,0.,-th.x);vUp=vec3(-th.x*sin(el),cos(el),-th.y*sin(el));
 float az=atan(th.x,th.y)-atan(-im_[0].z,im_[0].x);vA=fract(az/6.2832+1.)*${TREE_VIEWS}.;
-float h1=fract(sin(dot(floor(tw.xz*7.),vec2(12.9898,78.233)))*43758.5);float br_=step(fract(h1*23.17),uBr);vRow=mix(uRow,5.,br_)*2.+step(.5,h1);vMi=fract(h1*13.7)<.5?1.:-1.;vA=vMi>0.?vA:mod(${TREE_VIEWS}.-vA,${TREE_VIEWS}.);vTu=vec2(.5+(uv.x-.5)*vMi,uv.y); // 半分の木は左右を裏返して、同じ姿が並ばないように
+float h1=fract(sin(dot(floor(tw.xz*7.),vec2(12.9898,78.233)))*43758.5);float br_=step(fract(h1*23.17)+.001,uBr);vRow=mix(uRow,5.,br_)*2.+step(.5,h1);vMi=fract(h1*13.7)<.5?1.:-1.;vA=vMi>0.?vA:mod(${TREE_VIEWS}.-vA,${TREE_VIEWS}.);vTu=vec2(.5+(uv.x-.5)*vMi,uv.y); // 半分の木は左右を裏返して、同じ姿が並ばないように
 
 vec3 of_=vRg*position.x*sx_+vUp*position.y*sy_;
 of_.xz+=vec2(cos(h1*57.),sin(h1*57.))*position.y*sy_*(abs(uRow-1.)<.5?.04+.17*fract(h1*31.7):.05*fract(h1*31.7));`,
