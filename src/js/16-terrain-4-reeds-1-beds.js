@@ -92,6 +92,7 @@ for (const p of [...innerPolys, ...innerChan]) {
   );
   m.frustumCulled = false;
   m.position.y = INNER_Y;
+  m.renderOrder = water.renderOrder;
   scene.add(m);
   G.innerMeshes.push(m);
 }

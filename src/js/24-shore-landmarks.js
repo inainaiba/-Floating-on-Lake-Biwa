@@ -111,6 +111,18 @@ function railLine(line, tunnels, stations, opt) {
     }
     return Math.max(s / n, gh[i] + opt.minLift);
   });
+  // 本物の鉄道は、ほとんど平らに走る（坂は 2.5% まで）。トンネルとトンネルの間で、地面から minLift を保ったまま、張った糸のようにならす
+  for (let pass = 0; pass < (opt.piers ? 60 : 4); pass++) {
+    // （盛土の琵琶湖線は、谷で宙に浮かないよう、少しだけ）
+    const h0 = ht.slice();
+    for (let i = 1; i < ht.length - 1; i++) {
+      if (tun[i] || dT[i] < 2) continue;
+      let sum = 0,
+        n = 0;
+      for (let k = -3; k <= 3; k++) if (h0[i + k] !== undefined && !tun[i + k]) (sum += h0[i + k]), n++;
+      ht[i] = Math.max(sum / n, gh[i] + opt.minLift);
+    }
+  }
   // 橋桁：隣り合う点どうしを、すき間なくつなぐ（向きと傾きを合わせる）
   const D = new THREE.InstancedMesh(
       new THREE.BoxGeometry(1, opt.deck, 4).translate(0, 0.45 - opt.deck / 2, 0),

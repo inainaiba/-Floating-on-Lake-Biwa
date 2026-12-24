@@ -3,33 +3,37 @@ const NEAR_U = { value: new THREE.Vector4(0, 0, 0, 0) }; // 細かい網目の�
 const TERR_RF = { value: 0 }; // 水面の映り込みを描いている間だけ 1（52-frame-render.js）。波でにじんで見分けられない細かい模様（細い沢の筋・樹冠のふくらみ）の計算を省く
 const MIST_U = { value: 0 }; // 朝の霧の濃さ（42b-mist.js が毎フレーム決める）。谷にたまる霞に使う
 const terrMat = new THREE.MeshLambertMaterial({ vertexColors: true });
-terrMat.onBeforeCompile = (sh) => {
-  sh.uniforms.uHaze = { value: new THREE.Color(0x9fb4c8) };
-  sh.uniforms.uLow = { value: 0 };
-  sh.uniforms.uLT = LITE.uLT; // 薄明の霞（13b-lite.js）
-  sh.uniforms.uAirN = LITE.uAirN;
-  sh.uniforms.uAirF = LITE.uAirF;
-  sh.uniforms.uTopT = skyU.uTop; // 水を張った田に映る空の色
-  sh.uniforms.uHorT = skyU.uHor;
-  Object.assign(sh.uniforms, NZ_U, REL_UNI, LAND_U); // 山ひだと樹冠の絵（16-terrain-1b-relief.js）・平地の道と田の絵（23b-land-picture.js）
-  terrMat.userData.low = sh.uniforms.uLow;
-  terrMat.userData.haze = sh.uniforms.uHaze;
-  sh.uniforms.uSnow = { value: 0 };
-  sh.uniforms.uSpr = { value: 0 };
-  sh.uniforms.uSea = { value: new THREE.Vector3(0, 0, 0) }; // 山肌の季節のむら：山桜・新緑・薄雪（49-frame-sky-light.js）
-  sh.uniforms.uCT = { value: 0 };
-  sh.uniforms.uCSh = { value: 1 };
-  sh.uniforms.uSunT = { value: new THREE.Vector3(0, 1, 0) };
-  sh.uniforms.uMoonT = { value: new THREE.Vector3(0, 1, 0) };
-  sh.uniforms.uNear = NEAR_U;
-  sh.uniforms.uMist = MIST_U;
-  sh.uniforms.uMoonL = { value: 0 };
-  sh.uniforms.uNt = { value: 0 };
-  sh.uniforms.uRf = TERR_RF; // 映り込みを描いている間は 1（細かい模様を省く）
-  sh.uniforms.uSL = { value: 0 };
-  sh.uniforms.uWin = { value: 0 };
-  sh.uniforms.uAut = { value: 0 };
-  terrMat.userData.sh = sh;
+// 地形の材質の値：稜線のふち（26b-ridge-line.js）も、同じ値を使う
+const TERR_UNI = {
+  uHaze: { value: new THREE.Color(0x9fb4c8) },
+  uLow: { value: 0 },
+  uLT: LITE.uLT, // 薄明の霞（13b-lite.js）
+  uAirN: LITE.uAirN,
+  uAirF: LITE.uAirF,
+  uTopT: skyU.uTop, // 水を張った田に映る空の色
+  uHorT: skyU.uHor,
+  ...NZ_U,
+  ...REL_UNI, // 山ひだと樹冠の絵（16-terrain-1b-relief.js）
+  ...LAND_U, // 平地の道と田の絵（23b-land-picture.js）
+  uSnow: { value: 0 },
+  uSpr: { value: 0 },
+  uSea: { value: new THREE.Vector3(0, 0, 0) }, // 山肌の季節のむら：山桜・新緑・薄雪（49-frame-sky-light.js）
+  uCT: { value: 0 },
+  uCSh: { value: 1 },
+  uSunT: { value: new THREE.Vector3(0, 1, 0) },
+  uMoonT: { value: new THREE.Vector3(0, 1, 0) },
+  uNear: NEAR_U,
+  uMist: MIST_U,
+  uMoonL: { value: 0 },
+  uNt: { value: 0 },
+  uRf: TERR_RF, // 映り込みを描いている間は 1（細かい模様を省く）
+  uSL: { value: 0 },
+  uWin: { value: 0 },
+  uAut: { value: 0 },
+};
+Object.assign(terrMat.userData, { low: TERR_UNI.uLow, haze: TERR_UNI.uHaze, sh: { uniforms: TERR_UNI } });
+const terrShader = (sh) => {
+  Object.assign(sh.uniforms, TERR_UNI);
   sh.vertexShader = sh.vertexShader
     .replace("#include <common>", "#include <common>\nvarying float vH;varying vec2 vXZ;attribute float aCv;varying float vCv;varying vec3 vWN;attribute float aNear;varying float vNear;uniform vec4 uNear;attribute float aSink;attribute float aCell;")
     .replace(
@@ -55,6 +59,7 @@ ${TERR_FS_SLOPE}${TERR_FS_ROCK}${TERR_FS_SHORE}${TERR_FS_FOREST}${TERR_FS_WINTER
     .replace("#include <opaque_fragment>", TERR_FS_LIT + "#include <opaque_fragment>")
     .replace("#include <fog_fragment>", TERR_FS_BOSETSU + "#include <fog_fragment>\n" + TERR_FS_NIGHT);
 };
+terrMat.onBeforeCompile = terrShader;
 terrGeo.setAttribute("aNear", new THREE.BufferAttribute(new Float32Array(terrGeo.attributes.position.count), 1));
 // 粗い網目の1マスの大きさ（作品の中の長さ）：カメラのまわりの細かい網目の縁で、どこまで内側を沈めるかに使う
 const TERR_CELL = Math.max(tdx, tdy) * S * 1.05;

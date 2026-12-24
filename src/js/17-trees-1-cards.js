@@ -48,7 +48,7 @@ function treeDepthMat(kind) {
   };
   return m;
 }
-// grove：山の森（木立）だけ。{ n 木立の本数, size 1本の大きさ, r 広がり, far どこまで描くか, keep 残す割合, grow 大きくする割合, chunk 区画の大きさ, noRefl 水に映さない, at 地面の高さの式（島など、陸でない所） }。
+// grove：山の森（木立）だけ。{ n 木立の本数, size 1本の大きさ, r 広がり, far どこまで描くか, keep 残す割合, grow 大きくする割合, at 地面の高さの式（島など、陸でない所） }。
 // far から先は、木の一部だけを残し、その分ひとまわり大きくして森を保つ。まばらな所の木（aSp が小さい）は早めに消して、山肌の樹冠の絵に任せる
 function cardTreeMat(kind, near, far, grove) {
   const K = TREE_KIND[kind],
@@ -65,7 +65,6 @@ function cardTreeMat(kind, near, far, grove) {
     uTk: { value: grove ? new THREE.Vector4(near, far * 0.86, grove.far * 0.7, grove.far * 0.86) : new THREE.Vector4(near, far * 0.86, 0, 0) },
     uTg: { value: grove ? new THREE.Vector4(grove.keep, grove.grow, grove.size, grove.r / Math.sqrt(grove.n)) : new THREE.Vector4() }, // 残す割合・大きくする割合・1本の大きさ・広がり
   };
-  if (grove) own.uThin = grove.thin || { value: 0 }; // 遠くで薄くする割合（稜線の木立：空との境をけば立たせるだけで、黒い粒に見えないように）
   m.customProgramCacheKey = () => "card|" + !!grove;
   m.onBeforeCompile = (sh) => {
     sh.uniforms.uT = reedU.uT;
@@ -108,7 +107,7 @@ vLm=lamp(tw.xyz+vec3(0.,of_.y,0.))*.5;
 ${grove ? `vec2 bk_=-normalize(tc.xz);vGs=.85*smoothstep(60.,200.,td)*smoothstep(.02,.2,dot(g4_,max(vec4(bk_.x,-bk_.x,bk_.y,-bk_.y),0.))+min(tc.y/td,0.));vFr=vec2(smoothstep(200.,900.,td),smoothstep(${glf(LOOK.farDarkFrom)},${glf(LOOK.farDarkTo)},td));vColor*=1.-.2*smoothstep(200.,800.,td);vGn=normalize(vec3(-gs_.x,1.,-gs_.y))*1.6*smoothstep(150.,900.,td);` : ""}vHz=(1.-exp(-td/${glf(LOOK.hazeDist)}))*(.55+.45*smoothstep(5.,160.,tw.y))*${glf(LOOK.hazeAmount)};vHz=1.-(1.-vHz)*(1.-(1.-smoothstep(8.,90.,tw.y))*smoothstep(40.,350.,td)*(.06+.16*uMist));`,
       );
     sh.fragmentShader = sh.fragmentShader
-      .replace("#include <common>", "#include <common>\n" + SOFT_EDGE_GLSL + "uniform sampler2D tTree;uniform float uSn,uAu;uniform vec3 uHaze,uWood,uBase;varying float vHz;varying vec3 vLm;" + (grove ? "uniform float uLT,uThin;uniform vec3 uAirN,uAirF;varying float vGs;varying vec3 vGn;varying vec2 vFr;" : "") + TREE_VARY + LITE_GLSL)
+      .replace("#include <common>", "#include <common>\n" + SOFT_EDGE_GLSL + "uniform sampler2D tTree;uniform float uSn,uAu;uniform vec3 uHaze,uWood,uBase;varying float vHz;varying vec3 vLm;" + (grove ? "uniform float uLT;uniform vec3 uAirN,uAirF;varying float vGs;varying vec3 vGn;varying vec2 vFr;" : "") + TREE_VARY + LITE_GLSL)
       .replace(
         "#include <alphatest_fragment>",
         `{${TREE_FRAG}if(ts.a<.1)discard;vec3 tv=ts.rgb/ts.a;
@@ -127,7 +126,7 @@ diffuseColor.a=edgeDither(mix(diffuseColor.a,clamp(ts.a*(1.2+.26*min(ml_,5.))-.0
             ? `
 // 森の中では、木の裾を後ろの木に溶け込ませる（1本ずつの輪郭が、うろこのように並んで見えないよう）。後ろに斜面が続く所だけ（vGs）：
 // 平らな所や尾根では、後ろの空が透けて、葉が宙に浮いて見える
-diffuseColor.a*=mix(1.,smoothstep(.2,.62,vTu.y+(ts.g-.5)*.25),vGs)*(1.-uThin*vFr.x);`
+diffuseColor.a*=mix(1.,smoothstep(.2,.62,vTu.y+(ts.g-.5)*.25),vGs);`
             : ""
         }
 vec3 n_=vec3(tv.xy*2.-1.,0.);n_.x*=vMi;n_.z=sqrt(max(0.,1.-dot(n_.xy,n_.xy)));vec3 fw_=cross(vRg,vUp),wn_=normalize(vRg*n_.x+vUp*n_.y+fw_*(n_.z+.12));
@@ -168,7 +167,7 @@ function cardForest(kind, list, hgt, wid, near, far, shadow, tint, grove, rule =
     dep = shadow ? treeDepthMat(kind) : null,
     byChunk = new Map();
   for (const p of list) {
-    const k = chunkOf(p[0], p[1], grove?.chunk);
+    const k = chunkOf(p[0], p[1]);
     if (!byChunk.has(k)) byChunk.set(k, []);
     byChunk.get(k).push(p);
   }
@@ -214,7 +213,6 @@ function cardForest(kind, list, hgt, wid, near, far, shadow, tint, grove, rule =
     I.userData.far = grove ? grove.far : far; // これより遠い区画は描かない（53-frame.js。木は far までに薄れて消えている）
     I.computeBoundingSphere();
     if (grove) (I.boundingSphere.radius += 30), (I.userData.grove = true); // 木立の広がりの分
-    if (grove?.noRefl) I.userData.noRefl = true;
     scene.add(I);
     G.chunks.push(I);
     (G.forest = G.forest || []).push(I);

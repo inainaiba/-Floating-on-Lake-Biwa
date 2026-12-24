@@ -72,4 +72,5 @@ ${W_FS_FINISH}
   }),
 );
 water.frustumCulled = false;
+water.renderOrder = 40; // 陸や建物のあとに描く：それらに隠れる画素では、いちばん重い水の計算をしない（空は 50 で、さらにあと）
 scene.add(water);

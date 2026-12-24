@@ -194,9 +194,9 @@
   - 16-terrain-0-ground.js：`DEM`、`DEM_D`
 
 ## 16-terrain-2-mesh.js
-- 作る：`FOREST_TINT`、`MIST_U`、`NEAR_BL`、`NEAR_K`、`NEAR_U`、`SNOW`、`TERR_CELL`、`TERR_RF`、`terr`、`terrMat`
+- 作る：`FOREST_TINT`、`MIST_U`、`NEAR_BL`、`NEAR_K`、`NEAR_U`、`SNOW`、`TERR_CELL`、`TERR_RF`、`TERR_UNI`、`terr`、`terrMat`、`terrShader`
 - 使う：
-  - 00-head.js：`G`、`GLSL_NOISE`、`NZ_U`
+  - 00-head.js：`G`、`GLSL_NOISE`
   - 01-settings.js：`S`
   - 02-season.js：`SEASON`
   - 06-inner-lakes.js：`maxX`、`maxY`、`minX`、`minY`
@@ -204,8 +204,7 @@
   - 13-sky-0-colors.js：`skyU`
   - 13b-lite.js：`LITE`
   - 16-terrain-0-ground.js：`NEAR`、`TH`、`TW`、`VEX`、`nearAt`、`nearBlk`、`tdx`、`tdy`、`terrColor`、`terrGeo`、`terrGrid`、`terrHD`、`tx0`、`ty0`
-  - 16-terrain-1-colors.js：`LAND_GLSL`、`LAND_U`、`TERR_FS_BOSETSU`、`TERR_FS_LIT`、`TERR_FS_NIGHT`
-  - 16-terrain-1b-relief.js：`REL_UNI`
+  - 16-terrain-1-colors.js：`LAND_GLSL`、`TERR_FS_BOSETSU`、`TERR_FS_LIT`、`TERR_FS_NIGHT`
   - 16-terrain-2b-fit.js（後ろの部品・関数なので可）：`meshM`
 
 ## 16-terrain-2b-fit.js
@@ -615,16 +614,16 @@
   - 20-ground.js：`landY`、`luNearest`、`luPts`、`terrainAt`
   - 20-villages-layout.js：`houseNear`、`streets`
 
-## 26b-ridge-trees.js
-- 作る：`RIDGE_THIN`
+## 26b-ridge-line.js
+- 作る：`RIDGE`
 - 使う：
   - 00-head.js：`G`、`noRnd`、`onFrame`
-  - 06-inner-lakes.js：`inLake`、`maxX`、`maxY`、`minX`、`minY`
-  - 10-start.js：`rndFor`
-  - 12-renderer.js：`QUAL`
-  - 16-terrain-0-ground.js：`TH`、`TW`、`tdx`、`tdy`、`terrH`、`tx0`、`ty0`
-  - 17-trees-1-cards.js：`cardForest`
-  - 20-ground.js：`landY`、`terrainAt`
+  - 01-settings.js：`S`
+  - 06-inner-lakes.js：`maxX`、`maxY`、`minX`、`minY`
+  - 12-renderer.js：`QUAL`、`QUALITY`、`camera`、`scene`
+  - 13c-soft-edge.js：`SOFT_EDGE_END`、`SOFT_EDGE_GLSL`
+  - 16-terrain-0-ground.js：`TH`、`TW`、`VEX`、`tdx`、`tdy`、`terrGeo`、`tx0`、`ty0`
+  - 16-terrain-2-mesh.js：`TERR_CELL`、`TERR_RF`、`terr`、`terrShader`
 
 ## 27-sky-day.js
 - 作る：`SKY`、`SKY_C`、`SKY_C2`、`skyAt`
@@ -1856,7 +1855,7 @@
 - `G.resetTrail`：50-frame-float.js
 - `G.rf`：52-frame-render.js
 - `G.rfEmpty`：52-frame-render.js
-- `G.ridgeTrees`：26b-ridge-trees.js
+- `G.ridgeLine`：26b-ridge-line.js
 - `G.ringBell`：43g-prayer.js
 - `G.riverCount`：23a-rivers.js
 - `G.rocks`：40-shore-rocks.js
