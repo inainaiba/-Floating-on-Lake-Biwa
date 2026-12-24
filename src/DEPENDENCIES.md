@@ -436,7 +436,6 @@
 - 使う：
   - 00-head.js：`G`、`onFrame`
   - 01-settings.js：`S`
-  - 10-start.js：`rnd`
   - 12-renderer.js：`QUALITY`、`scene`
   - 16-terrain-0-ground.js：`VEX`
   - 16-terrain-2b-fit.js：`fitGround`

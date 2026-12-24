@@ -1,7 +1,7 @@
 /* ---------- 町の灯り：遠くから見た夜の家並み。近くでは家の窓の灯り（22-village-lights-roads.js）が見えるので、少し離れてから現れる
    ・灯りの粒：実際の家の位置（data/towns.json の全部・内陸の家 data/inland.json の5軒に1つ・集落の家）に、小さな光の点を1つずつ。家並みの形どおりの細かい光の帯になる
    ・にじみ：地面に沿った横長のうすい光。置く所は家の集まり方から選び、間隔も大きさも明るさもまちまちにする
-     （升目ごとに1つずつ置くと、奥へ向かう列がそろって、光の帯が等間隔に並んで見える）。遠いほど霞む
+     （升目ごとに1つずつ置くと、奥へ向かう列がそろって、光の帯が等間隔に並んで見える）。遠いほど淡く（いくつも重なって、地平が白い帯にならないように）
    家の集まる所の一覧（list）は、雲に映る街明かりの方角にも使う（49-frame-sky-light.js） ---------- */
 G.towns = (() => {
   // 家の位置：data/towns.json は品質による数の上限（QUALITY.towns）を気にせず全部、集落の家は重ならないものだけ
@@ -103,9 +103,9 @@ void main(){float a=texture2D(tDot,gl_PointCoord).a;gl_FragColor=vec4(vC*a*vA*uO
 void main(){vec3 c=(instanceMatrix*vec4(0.,0.,0.,1.)).xyz;float w=length(instanceMatrix[0].xyz);c.y+=fitY(c.xz);
 vec4 mv=modelViewMatrix*vec4(c,1.);mv.xy+=position.xy*vec2(w,w*.22);gl_Position=projectionMatrix*mv;
 float d=-mv.z;vU=position.xy*2.;
-vA=aN*smoothstep(250.,900.,d)*mix(1.,.4,smoothstep(1500.,7000.,d))*(1.-smoothstep(8000.,12000.,d));}`,
+vA=aN*smoothstep(250.,900.,d)*mix(1.,.2,smoothstep(1200.,5500.,d))*(1.-smoothstep(8000.,12000.,d));}`,
     fragmentShader: `uniform float uOp;varying vec2 vU;varying float vA;
-void main(){float r=dot(vU,vU);float a=exp(-r*3.2)*(1.-smoothstep(.8,1.,r));gl_FragColor=vec4(vec3(1.,.64,.34)*a*vA*uOp*.3,1.);}`,
+void main(){float r=dot(vU,vU);float a=exp(-r*3.2)*(1.-smoothstep(.8,1.,r));gl_FragColor=vec4(vec3(1.,.56,.25)*a*vA*uOp*.27,1.);}`,
   }));
   // 置く所：家を250mごとにまとめ、順不同に見て、近くにまだ無ければそこを中心にする。間隔は 450m〜1.5km でまちまち。
   // 残りはいちばん近い中心に入れる

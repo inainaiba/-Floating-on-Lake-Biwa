@@ -241,7 +241,7 @@ if(alt)diffuseColor.a*=step(rh_(vec2(floor(vMapUv.x*192.),floor(vRW.x*.2+vRW.y*.
       // 一色の布にならないよう、根もとは暗く穂先は明るく、群落の濃淡と茎ごとの違いを残す
       .replace(
         "#include <fog_fragment>",
-        "#include <fog_fragment>\nif(uNt>0.){float dn_=length(cameraPosition.xz-vRW);float ns_=(.28+.72*smoothstep(.12,.95,vRH))*(.62+.76*rn_(vRW*.045))*(.72+.56*rh_(vec2(floor(vMapUv.x*110.),floor(dot(vRW,vec2(.31,.23))))));gl_FragColor.rgb=mix(gl_FragColor.rgb,linearToOutputTexel(vec4(uHaze*mix(ns_,.62,.45*smoothstep(500.,2500.,dn_)),1.)).rgb,uNt*(.3+.52*smoothstep(30.,700.,dn_)));}",
+        "#include <fog_fragment>\nif(uNt>0.){float dn_=length(cameraPosition.xz-vRW);float ns_=(.28+.72*smoothstep(.12,.95,vRH))*(.62+.76*rn_(vRW*.045))*(.72+.56*rh_(vec2(floor(vMapUv.x*110.),floor(dot(vRW,vec2(.31,.23))))));gl_FragColor.rgb=mix(gl_FragColor.rgb,linearToOutputTexel(vec4(uHaze*mix(ns_,.62,.45*smoothstep(500.,2500.,dn_)),1.)).rgb,uNt*(.17+.4*smoothstep(30.,1100.,dn_)));}",
       );
   };
   return softEdge(m, 1.3, "ml_");

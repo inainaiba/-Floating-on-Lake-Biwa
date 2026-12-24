@@ -182,6 +182,8 @@ wq+=(vec2(nzN(wq*.0061+3.),nzN(wq.yx*.0073+17.))-.5)*46.;} // 波の列をゆる
 // 遠くや高い所からは、1つ1つの波は見えない。画面の1点が大きくなるほど傾きを薄め、その分を粗さ vr へ回す（同じ絵のくり返しが格子に見えるのを防ぐ）
 float mn=min(length(jx),length(jy)),fA=1.-smoothstep(.006,.03,mn/${glf(WVF.tile.A)}),fB=1.-smoothstep(.005,.02,mn/${glf(WVF.tile.B)}),fC=1.-smoothstep(.006,.03,mn/${glf(WVF.tile.A * 3.3)});
 vec4 a=texture2D(uWA,wq/${glf(WVF.tile.A)}),b=texture2D(uWB,wq/${glf(WVF.tile.B)}+a.xy*.014),c=texture2D(uWA,vec2(wq.x*.5+wq.y*.866+t2*3.,wq.y*.5-wq.x*.866)/${glf(WVF.tile.A * 3.3)}); // c：同じ絵を大きく、向きを60°変えて重ねる。くり返しと、長くそろった波頭を目立たなくする
+// 近くの短い波：場所ごとに強さを変え、斜めに回した同じ絵と入れ替える（1枚の絵のくり返しが、布の編み目に見えないように）
+if(fB>.01){sB*=.4+1.2*nzN(wq*.12+5.);vec4 h_=texture2D(uWB,vec2(wq.x+wq.y,wq.y-wq.x)*${glf(0.587 / WVF.tile.B)}+.37);h_.xy=vec2(h_.x-h_.y,h_.x+h_.y)*.707;b=mix(b,h_,smoothstep(.36,.64,nzN(wq*.055+31.)));}
 vec2 s=a.xy*sA*fA+b.xy*sB*fB+vec2(c.x*.5-c.y*.866,c.x*.866+c.y*.5)*sA*.6*fC;
 // ごく近くだけの、指ほどの長さのさざ波（短い波の絵を、小さく・斜めに）
 float nr_=smoothstep(70.,12.,dc);if(nr_>0.){vec4 e=texture2D(uWB,vec2(wq.x*.82-wq.y*.57,wq.y*.82+wq.x*.57)*3.1/${glf(WVF.tile.B)}+a.xy*.02);s+=vec2(e.x*.82+e.y*.57,e.y*.82-e.x*.57)*sB*.55*nr_;vr+=.5*max(dot(e.zw-e.xy*e.xy,vec2(1.)),0.)*sB*sB*.3*nr_;}

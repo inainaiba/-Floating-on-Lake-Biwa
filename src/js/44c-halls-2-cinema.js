@@ -27,7 +27,7 @@
   HALL.cinSites = cinSites;
   setCur("cin");
   let placeScreen = null;
-  const screenU = { uT: { value: 0 }, uOn: { value: 0 } };
+  const screenU = { uT: { value: 0 }, uOn: { value: 0 }, uSky: { value: new THREE.Color(0.7, 0.78, 0.85) } }; // uSky：空の色（上映していない幕は、空の明るさで見える。夜は暗い）
   let beam = null;
   {
     const scrM = new THREE.ShaderMaterial({
@@ -35,7 +35,7 @@
       side: THREE.DoubleSide,
       vertexShader: `varying vec2 vU;void main(){vU=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
       // 古い湖の映像：ゆっくり流れる山並みと水面の明暗、ちらつき、縦の傷、ぼんやりした縁
-      fragmentShader: `uniform float uT;uniform float uOn;varying vec2 vU;
+      fragmentShader: `uniform float uT;uniform float uOn;uniform vec3 uSky;varying vec2 vU;
 float h(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5);}
 float n(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+1.),f.x),f.y);}
 void main(){vec2 u=vU;float t=uT;float sc=floor(t/14.);
@@ -45,8 +45,8 @@ img*=1.-smoothstep(.0,.06,abs(u.y-hz))*.3;
 img*=.9+.1*h(vec2(floor(t*18.),0.));
 img-=step(.997,h(vec2(floor(u.x*300.),floor(t*6.))))*.4;
 img*=smoothstep(0.,.08,u.x)*smoothstep(0.,.08,1.-u.x)*smoothstep(0.,.1,u.y)*smoothstep(0.,.1,1.-u.y);
-vec3 off=vec3(.9,.9,.86);vec3 on=vec3(1.,.93,.8)*img*1.25;
-gl_FragColor=vec4(mix(off*.75,on,uOn),1.);}`,
+vec3 off=vec3(.95,.93,.86)*uSky;vec3 on=vec3(1.,.9,.72)*img*.95;
+gl_FragColor=vec4(mix(off*.9,on,uOn),1.);}`,
     });
     // 幕の舟：細長い浮き床（20m×6m）に、白い大きな幕（16m×9m）を細い枠で立てる。幕の表は岸（-Z）へ
     const g = new THREE.Group();

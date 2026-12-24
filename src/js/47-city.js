@@ -139,12 +139,12 @@ G.city = (() => {
           const x0 = b * 16;
           if (lit) {
             const on = Rr() < (ty === "office" ? 0.55 : 0.4),
-              warm = ty === "office" ? "#dfe8f0" : Rr() < 0.75 ? "#ffd9a0" : "#fff1d8",
+              warm = ty === "office" ? "#f4ead6" : Rr() < 0.75 ? "#ffd9a0" : "#fff1d8",
               q = LIT[ty];
             if (ty === "school") {
-              if (f === 1 && Rr() < 0.25) box("#e8f0f4", x0, y0 + 9, 16, 13);
+              if (f === 1 && Rr() < 0.25) fade("#ffe8c6", "#d9b98c", x0 + 0.6, y0 + 9, 14.6, 13);
             } else if (ty === "mall" || (ty === "shop" && f === 0)) {
-              if (f === 0) box("#fff0d0", x0 + 1, y0 + 5, 14, 17);
+              if (f === 0) fade("#ffe2b4", "#c79a62", x0 + 1, y0 + 5, 14, 17);
             } else if (on || (ty === "hotel" && Rr() < 0.25)) fade(warm, "#c89a62", x0 + q[0], y0 + q[1], q[2], q[3]);
             if (ty === "apt" && Rr() < 0.5) box("#fff4dc", x0 + 1, y0 + 22, 14, 1.5); // 廊下の灯り
             if (ty === "shop" && Rr() < 0.35) box(["#ffb070", "#a0d8ff", "#ff9aa8", "#c8ff9a"][Math.floor(Rr() * 4)], x0 + 2, y0 + 25, 12, 3);
@@ -275,13 +275,13 @@ float sx_=length(instanceMatrix[0].xyz),sy_=length(instanceMatrix[1].xyz),sz_=le
 vec2 cu_=abs(normal.y)>.5?vec2(.02,.02):vec2(uv.x*(abs(normal.x)>.5?sz_:sx_)/${(T.bay * 4).toFixed(2)},uv.y*sy_/${(T.fl * 2).toFixed(2)});
 vMapUv=cu_;vEmissiveMapUv=cu_;vSd_=floor(instanceMatrix[3].xz);
 vTop_=vec3(position.x*sx_,position.z*sz_,step(.5,normal.y));vHb_=vec3(sx_,sz_,position.y*sy_);`,
-      ).replace("#include <common>", "#include <common>\nvarying vec2 vSd_;varying vec3 vTop_,vHb_;");
+      ).replace("#include <common>", "#include <common>\nflat varying vec2 vSd_;varying vec3 vTop_,vHb_;");
       sh.uniforms.uOn = WIN_ON;
       sh.uniforms.uNk = CITY_NK;
       sh.uniforms.uSkyC = skyU.uHor;
       // 灯る窓の割合（WIN_ON）：窓ひとつ（柱の間×階）ごとに、建物の位置から決まる乱数で灯すかを決める（夕方はまばら、宵に多く、夜更けに減る）
       sh.fragmentShader = sh.fragmentShader
-        .replace("#include <common>", "#include <common>\nvarying vec2 vSd_;varying vec3 vTop_,vHb_;uniform float uOn;" + CITY_U)
+        .replace("#include <common>", "#include <common>\nflat varying vec2 vSd_;varying vec3 vTop_,vHb_;uniform float uOn;" + CITY_U)
         .replace(
           "#include <color_fragment>",
           // 屋上：明るい縁と、その内側の影、雨じみのむらのある灰色の床。壁：足もとほど暗く、上ほど空の光で明るい
@@ -293,7 +293,7 @@ else diffuseColor.rgb*=mix(.7,1.,smoothstep(0.,9.,vHb_.z))*(.94+.08*smoothstep(8
         )
         .replace(
           "#include <emissivemap_fragment>",
-          "#include <emissivemap_fragment>\n{float r_=fract(sin(dot(floor(vEmissiveMapUv*vec2(4.,2.))+vSd_*1.37,vec2(12.9898,78.233)))*43758.5);totalEmissiveRadiance*=step(r_,uOn)*(.45+.55*fract(r_*7.13))*mix(vec3(1.),vec3(.92,.97,1.08),step(.8,fract(r_*3.7)));}\n" + CITY_FILL,
+          "#include <emissivemap_fragment>\n{float r_=fract(sin(dot(floor(vEmissiveMapUv*vec2(4.,2.))+vSd_*1.37,vec2(12.9898,78.233)))*43758.5);totalEmissiveRadiance*=step(r_,uOn)*(.45+.55*fract(r_*7.13))*mix(vec3(1.,.9,.74),vec3(1.,.97,.92),step(.8,fract(r_*3.7)));}\n" + CITY_FILL,
         );
     };
     m.customProgramCacheKey = () => "city-" + ty;
