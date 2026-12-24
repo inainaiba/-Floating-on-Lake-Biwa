@@ -167,7 +167,7 @@ float dz=9.,ds_=.1;vec2 sd_=vec2(0.);{vec2 su=(vP.xz-uShB.xy)*uShB.z;float e=max
 if(a<.4){vec2 q=vec2(texture2D(uShT,su+vec2(h,0.)).r-texture2D(uShT,su-vec2(h,0.)).r,texture2D(uShT,su+vec2(0.,h)).r-texture2D(uShT,su-vec2(0.,h)).r);ds_=clamp(length(q)*4.*uShB.z/(2.*h),.03,.5);sd_=q/(length(q)+1e-5);
 dz=mix(max(a*4.+vP.y-uWy,0.),9.,smoothstep(.42,.49,e));}}}
 float sh=exp(-dep/1.6); // 湖底が透けるのは、ごく浅い所だけ（空から見ると、岸のすぐ先から濃い青緑になる）
-vec2 sl=vec2(0.);float vr=0.,cre=0.,brk=0.; // sl：波の傾き、vr：1点の中に隠れて見分けられない波の傾きのばらつき（＝水面の粗さ）、cre：うねりの高さ（-1〜1）
+vec2 sl=vec2(0.),fin_=vec2(0.);float vr=0.,cre=0.,brk=0.; // sl：波の傾き（fin_ はそのうち、短いさざ波の分）、vr：1点の中に隠れて見分けられない波の傾きのばらつき（＝水面の粗さ）、cre：うねりの高さ（-1〜1）
 for(int i=0;i<${NW};i++){float A,f;swell(i,rp,A,f);vec2 d=uW[i].xy;float k=uW[i].z,s=k*A*1.3*(.5+nzN(rp*(.034+.009*float(i))+float(i)*7.3)),at=1.-smoothstep(.2,.6,(abs(dot(d,jx))+abs(dot(d,jy)))*k*.159);
 sl+=d*(s*cos(f)*at);vr+=s*s*.25*(1.-at*at);cre+=sin(f)*at*(i==0?.5:.25);}
 // 風の足：風の当たる所だけさざ波が立ち、間には鏡のような凪の面が残る。まだらは風下へ流れる
@@ -181,7 +181,7 @@ vec4 a=texture2D(uWA,wq/${glf(WVF.tile.A)}),b=texture2D(uWB,wq/${glf(WVF.tile.B)
 vec2 s=a.xy*sA*fA+b.xy*sB*fB+vec2(c.x*.5-c.y*.866,c.x*.866+c.y*.5)*sA*.6*fC;
 // ごく近くだけの、指ほどの長さのさざ波（短い波の絵を、小さく・斜めに）
 float nr_=smoothstep(70.,12.,dc);if(nr_>0.){vec4 e=texture2D(uWB,vec2(wq.x*.82-wq.y*.57,wq.y*.82+wq.x*.57)*3.1/${glf(WVF.tile.B)}+a.xy*.02);s+=vec2(e.x*.82+e.y*.57,e.y*.82-e.x*.57)*sB*.55*nr_;vr+=.5*max(dot(e.zw-e.xy*e.xy,vec2(1.)),0.)*sB*sB*.3*nr_;}
-sl+=wd*s.x+wx_*s.y;brk=-a.x*fA; // brk：波の前の面（白波は、ここからくずれる）
+sl+=wd*s.x+wx_*s.y;fin_=(wd*b.x+wx_*b.y)*sB*fB;brk=-a.x*fA; // brk：波の前の面（白波は、ここからくずれる）
 vr+=.5*max(dot(a.zw-a.xy*a.xy*fA*fA,vec2(1.)),0.)*sA*sA+.5*max(dot(b.zw-b.xy*b.xy*fB*fB,vec2(1.)),0.)*sB*sB+.5*max(dot(c.zw-c.xy*c.xy*fC*fC,vec2(1.)),0.)*sA*sA*.36+.0002+.0001*uWs*ga*ga;}
 // 岸へ寄せる波：浅い所ほど波は遅くなるので、どの向きから来た波も、岸に沿うように向きを変えて寄せてくる（波の列は、底の深さの等しい線に沿う）
 float swp=0.,swa=0.;if(dz<1.6){float q=sqrt(max(dz,.004));swp=q*19.+t2*1.5+nzN(rp*.045)*6.9+nzN(rp*.17+3.)*2.6;

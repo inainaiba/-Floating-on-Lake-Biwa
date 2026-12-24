@@ -358,7 +358,7 @@ function bird(x, z, kind, vol) {
   } // カモのような短い声
   o.connect(g).connect(pan(x, z)).connect(SND.master);
 }
-// ガンの鳴き声（43b-birds.js から）：鼻にかかった短い声が2つ3つ続く
+// ガンの鳴き声（43b-birds-1-flocks.js から）：鼻にかかった短い声が2つ3つ続く
 // low：オオヒシクイ（湖北）。ガンより低く太い「グワァ」を、少し長く
 function gooseCall(x, z, vol, low) {
   vol *= LOOK.voiceVol; // 生き物の声は控えめに（02-season.js）
@@ -389,7 +389,7 @@ function gooseCall(x, z, vol, low) {
     o.stop(t + L + 0.03);
   }
 }
-// ユリカモメの声（43b-birds.js から）：「ギュイ」「キュー」と少しかすれた短い声
+// ユリカモメの声（43b-birds-1-flocks.js から）：「ギュイ」「キュー」と少しかすれた短い声
 function gullCall(x, z, vol) {
   vol *= LOOK.voiceVol; // 生き物の声は控えめに（02-season.js）
   const ac = SND.ctx,
@@ -412,7 +412,7 @@ function gullCall(x, z, vol) {
   o.start(t);
   o.stop(t + 0.35);
 }
-// トビの声（43b-birds.js から）：高い空から「ピーヒョロロロ」
+// トビの声（43b-birds-1-flocks.js から）：高い空から「ピーヒョロロロ」
 function kiteCall(x, z, vol) {
   vol *= LOOK.voiceVol; // 生き物の声は控えめに（02-season.js）
   const ac = SND.ctx,

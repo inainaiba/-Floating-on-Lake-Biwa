@@ -83,7 +83,8 @@ def ground_check(pg, q):
 
 def main():
     import subprocess
-    subprocess.run([sys.executable, str(check.R / 'build.py')], cwd=check.R, check=True, capture_output=True)
+    if '--nobuild' not in sys.argv:
+        subprocess.run([sys.executable, str(check.R / 'build.py')], cwd=check.R, check=True, capture_output=True)
     srv = check.serve()
     port = srv.server_address[1]
     errs = []

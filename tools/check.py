@@ -5,6 +5,9 @@
   python3 tools/check.py --quick    代表の7場面だけ撮る
   python3 tools/check.py --accept   今回の撮影を新しい基準にする
   python3 tools/check.py --start    開始地点の検査だけ（10回開始して、陸や島に埋まらないか）
+  python3 tools/check.py --tap      画面のボタンが別の部品に覆われていないかだけ
+  python3 tools/check.py --shots    撮影と比較だけ（上の2つをしない）
+  --nobuild を付けると、組み立てを省く（tools/local.py が、1回組み立ててから分けて走らせるときに使う）
   （撮影のあとには、画面のボタンが別の部品に覆われていないかも、パソコンとスマートフォンの大きさで調べる）
 
 結果
@@ -281,20 +284,27 @@ def tap_check():
 
 
 def main():
+    import subprocess
     a = sys.argv[1:]
+
+    def build():
+        if '--nobuild' not in a:
+            subprocess.run([sys.executable, str(R / 'build.py')], cwd=R, check=True)
+
     if '--start' in a:
-        import subprocess
-        subprocess.run([sys.executable, str(R / 'build.py')], cwd=R, check=True)
-        bad, errs = start_check()
+        build()
+        bad, errs = start_check(6 if '--nobuild' in a else 10)
         sys.exit(1 if bad or errs else 0)
+    if '--tap' in a:
+        build()
+        sys.exit(1 if tap_check() else 0)
     if '--accept' in a:
         BASE.mkdir(parents=True, exist_ok=True)
         for f in OUT.glob('*.png'):
             shutil.copy(f, BASE / f.name)
         print('基準を更新しました：', len(list(OUT.glob('*.png'))), '場面')
         return
-    import subprocess
-    subprocess.run([sys.executable, str(R / 'build.py')], cwd=R, check=True)
+    build()
     idx = QUICK if '--quick' in a else list(range(len(SCENES)))
     print('撮影中…')
     # 場面は1枚のページで順に撮る。並べて同時に撮ると、前の場面の状態（雨上がりの澄んだ空気など）が
@@ -303,7 +313,7 @@ def main():
     for line in sheet(idx):
         print(line)
     print('比較画像：check/sheet.png')
-    if True:
+    if '--shots' not in a:
         bad, e2 = start_check(3 if '--quick' in a else 6)
         errs += e2 + [f'開始地点が陸や島に近すぎ：{r}' for r in bad]
         errs += [f'ボタンが覆われて押せない：{x}' for x in tap_check()]

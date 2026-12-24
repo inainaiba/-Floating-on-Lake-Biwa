@@ -895,7 +895,13 @@
   - 29-controls.js：`isFar`
   - 30-audio.js：`SND`、`panV`
 
-## 43b-birds.js
+## 43b-birds-0-shapes.js
+- 作る：`BIRD`
+- 使う：
+  - 12-renderer.js：`camera`、`scene`
+  - 14-water-0-waves.js：`waveH`
+
+## 43b-birds-1-flocks.js
 - 作る：（なし）
 - 使う：
   - 00-head.js：`G`、`onFrame`、`uploadTo`
@@ -907,14 +913,14 @@
   - 06-inner-lakes.js：`inLake`
   - 07-depth.js：`depth`、`distShore`
   - 10-start.js：`rndFor`
-  - 11-state.js：`B`
-  - 12-renderer.js：`camera`、`scene`
-  - 14-water-0-waves.js：`waveH`
+  - 11-state.js：`B`、`VIS`
+  - 12-renderer.js：`camera`
   - 14-water-3-mesh.js：`water`
   - 16-terrain-3-isles.js：`ISLES`、`isleH`
   - 20-villages-layout.js：`groundH`、`landY`、`paddies`
   - 29-controls.js：`isFar`
   - 30-audio.js：`SND`、`gooseCall`、`gullCall`、`kiteCall`
+  - 43b-birds-0-shapes.js：`BIRD`
 
 ## 43c-showers.js
 - 作る：（なし）
@@ -1636,7 +1642,7 @@
 - `G.bass`：44b-bass.js
 - `G.bellQ`：43g-prayer.js
 - `G.birdman`：38b-birdman.js
-- `G.birds`：43b-birds.js
+- `G.birds`：43b-birds-1-flocks.js
 - `G.biwako`：24-shore-landmarks.js
 - `G.bkinds`：21b-building-kinds.js
 - `G.bl2Q`：52-frame-render.js
