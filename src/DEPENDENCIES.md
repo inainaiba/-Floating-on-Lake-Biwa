@@ -231,8 +231,21 @@
   - 16-terrain-0-ground.js：`VEX`
   - 16-terrain-2-mesh.js：`terrMat`
 
-## 16-terrain-4-reeds.js
-- 作る：`FISH_SHAKE`、`INNER_Y`、`REED_BED_COL`、`REED_CARDS`、`REED_CUT`、`REED_MONTH`、`REED_SITES`、`REED_SWAP`、`REED_TEX`、`innerMat`、`innerReedPts`、`innerReeds`、`reedBed`、`reedGeo`、`reedGeom`、`reedMat`、`reedN0`、`reedPts`、`reedTex`、`reedU`、`reeds`
+## 16-terrain-4-reeds-0-look.js
+- 作る：`FISH_SHAKE`、`REED_CARDS`、`REED_CUT`、`REED_MONTH`、`REED_SWAP`、`REED_TEX`、`reedGeom`、`reedMat`、`reedTex`、`reedU`
+- 使う：
+  - 00-head.js：`LATE`
+  - 04-clock.js：`clock`
+  - 10-start.js：`rnd`
+  - 12-renderer.js：`QUALITY`
+  - 13b-lite.js：`LITE`、`LITE_GLSL`
+  - 13c-soft-edge.js：`softEdge`
+  - 16-terrain-2-mesh.js：`NEAR_U`
+  - 16-terrain-2b-fit.js：`FIT_GLSL`、`FIT_MATS`
+  - 20b-house-shapes.js（後ろの部品・要注意）：`roofSnowU`
+
+## 16-terrain-4-reeds-1-beds.js
+- 作る：`INNER_Y`、`REED_BED_COL`、`REED_SITES`、`innerMat`、`innerReedPts`、`innerReeds`、`reedBed`、`reedGeo`、`reedN0`、`reedPts`、`reeds`
 - 使う：
   - 00-head.js：`G`、`chunkCenter`
   - 01-settings.js：`S`
@@ -243,11 +256,9 @@
   - 10-start.js：`rnd`、`rndFor`
   - 12-renderer.js：`QUALITY`、`camera`、`scene`
   - 13b-lite.js：`LITE`、`LITE_GLSL`
-  - 13c-soft-edge.js：`softEdge`
   - 14-water-3-mesh.js：`water`
   - 16-terrain-0-ground.js：`vnoise`
-  - 16-terrain-2-mesh.js：`NEAR_U`
-  - 16-terrain-2b-fit.js：`FIT_GLSL`、`FIT_MATS`
+  - 16-terrain-4-reeds-0-look.js：`reedGeom`、`reedMat`、`reedU`
   - 20b-house-shapes.js（後ろの部品・要注意）：`roofSnowU`
 
 ## 16-terrain-5-shore.js
@@ -278,7 +289,7 @@
   - 13c-soft-edge.js：`SOFT_EDGE_GLSL`
   - 16-terrain-2-mesh.js：`MIST_U`、`TERR_RF`
   - 16-terrain-2b-fit.js：`fitGround`、`gdy`、`meshY`
-  - 16-terrain-4-reeds.js：`reedU`
+  - 16-terrain-4-reeds-0-look.js：`reedU`
   - 17-trees-0-bake.js：`TREE_KIND`、`TREE_U`、`TREE_VIEWS`
   - 20-ground.js（後ろの部品・関数なので可）：`landY`
   - 31-ui.js（後ろの部品・要注意）：`$`
@@ -311,7 +322,7 @@
   - 00-head.js：`mergeStatic`、`noRnd`
   - 01-settings.js：`Q`
   - 12-renderer.js：`scene`
-  - 16-terrain-4-reeds.js：`reedPts`
+  - 16-terrain-4-reeds-1-beds.js：`reedPts`
   - 18-buildings-0-common.js：`BOAT_TX`、`BUILDINGS`、`HOUSE_SEASON`、`glassMats`、`thinMat`
 
 ## 19-boats.js
@@ -455,7 +466,7 @@
   - 12-renderer.js：`QUALITY`、`scene`
   - 16-terrain-2-mesh.js：`MIST_U`
   - 16-terrain-2b-fit.js：`fitShader`、`gdy`
-  - 16-terrain-4-reeds.js：`reedU`
+  - 16-terrain-4-reeds-0-look.js：`reedU`
   - 20-ground.js：`landY`
   - 20-villages-layout.js：`INLAND`、`bHash`、`inlandAt`、`inlandR`、`townRest`
   - 20b-house-shapes.js：`roofSnowU`
@@ -629,7 +640,7 @@
   - 07-depth.js：`CELL`、`GH`、`GW`、`depthG`
   - 11-state.js：`B`、`VIS`
   - 16-terrain-0-ground.js：`PK`、`TH`、`TW`、`tdx`、`tdy`、`terrH`、`tx0`、`ty0`
-  - 16-terrain-4-reeds.js：`innerReedPts`、`reedPts`
+  - 16-terrain-4-reeds-1-beds.js：`innerReedPts`、`reedPts`
   - 20-villages-layout.js：`INLAND`、`houses`、`inlandAt`
 
 ## 29-controls.js
@@ -783,7 +794,8 @@
   - 05-lake.js：`outer`
   - 06-inner-lakes.js：`inLake`
   - 12-renderer.js：`QUALITY`、`camera`、`scene`
-  - 16-terrain-4-reeds.js：`REED_SITES`、`reedPts`、`reedU`
+  - 16-terrain-4-reeds-0-look.js：`reedU`
+  - 16-terrain-4-reeds-1-beds.js：`REED_SITES`、`reedPts`
   - 17-trees-1-cards.js：`cardForest`、`ownColorTrees`
   - 20-ground.js：`landY`
   - 30-audio.js：`SND`、`nburst`
@@ -949,7 +961,7 @@
   - 12-renderer.js：`QUALITY`、`camera`、`scene`
   - 14-water-0-waves.js：`waveH`
   - 16-terrain-2b-fit.js：`fitGround`
-  - 16-terrain-4-reeds.js：`reedPts`
+  - 16-terrain-4-reeds-1-beds.js：`reedPts`
   - 17-trees-1-cards.js：`cardForest`
   - 20-ground.js：`landY`
   - 29-controls.js：`isFar`
@@ -1014,7 +1026,7 @@
   - 13c-soft-edge.js：`softEdge`
   - 16-terrain-0-ground.js：`VEX`
   - 16-terrain-2b-fit.js：`fitGround`
-  - 16-terrain-4-reeds.js：`REED_SITES`
+  - 16-terrain-4-reeds-1-beds.js：`REED_SITES`
   - 20-ground.js：`landY`
   - 20-villages-layout.js：`bHash`、`houses`
   - 20b-house-shapes.js：`cvTex`
@@ -1032,7 +1044,8 @@
   - 14-water-1-look.js：`waterU`
   - 14-water-3-mesh.js：`water`
   - 16-terrain-2b-fit.js：`fitGround`
-  - 16-terrain-4-reeds.js：`FISH_SHAKE`、`REED_CARDS`、`REED_CUT`、`REED_MONTH`、`REED_SWAP`、`reedPts`、`reedU`、`reeds`
+  - 16-terrain-4-reeds-0-look.js：`FISH_SHAKE`、`REED_CARDS`、`REED_CUT`、`REED_MONTH`、`REED_SWAP`、`reedU`
+  - 16-terrain-4-reeds-1-beds.js：`reedPts`、`reeds`
   - 20-ground.js：`landY`
   - 20-villages-layout.js：`bHash`、`houses`
   - 20b-house-shapes.js：`roofSnowU`
@@ -1050,7 +1063,7 @@
   - 12-renderer.js：`camera`、`scene`
   - 14-water-0-waves.js：`waveH`
   - 14-water-3-mesh.js：`water`
-  - 16-terrain-4-reeds.js：`reedPts`
+  - 16-terrain-4-reeds-1-beds.js：`reedPts`
   - 18-buildings-3-build.js：`house`
   - 20-ground.js：`landY`
   - 29-controls.js：`isFar`
@@ -1081,7 +1094,7 @@
   - 07-depth.js：`distShore`
   - 10-start.js：`rndFor`
   - 12-renderer.js：`scene`
-  - 16-terrain-4-reeds.js：`REED_SITES`
+  - 16-terrain-4-reeds-1-beds.js：`REED_SITES`
   - 18-buildings-3-build.js：`inReeds`
   - 20-ground.js：`landY`、`terrainAt`
   - 20-villages-layout.js：`houseNear`
@@ -1117,7 +1130,7 @@
   - 10-start.js：`rndFor`
   - 12-renderer.js：`camera`、`scene`
   - 14-water-3-mesh.js：`water`
-  - 16-terrain-4-reeds.js：`REED_SITES`、`reedPts`
+  - 16-terrain-4-reeds-1-beds.js：`REED_SITES`、`reedPts`
   - 29-controls.js：`isFar`
 
 ## 43k-ishiyama.js
@@ -1172,7 +1185,7 @@
   - 10-start.js：`rndFor`
   - 11-state.js：`B`
   - 12-renderer.js：`QUALITY`、`scene`
-  - 16-terrain-4-reeds.js：`reedPts`
+  - 16-terrain-4-reeds-1-beds.js：`reedPts`
   - 18-buildings-0-common.js：`box`、`gable`、`rod`
   - 20-ground.js：`landY`
   - 20b-house-shapes.js：`cvTex`
@@ -1217,7 +1230,7 @@
   - 10-start.js：`rndFor`
   - 11-state.js：`B`
   - 12-renderer.js：`QUALITY`、`scene`
-  - 16-terrain-4-reeds.js：`INNER_Y`
+  - 16-terrain-4-reeds-1-beds.js：`INNER_Y`
   - 18-buildings-0-common.js：`gable`
   - 20-ground.js：`landY`
   - 29-controls.js：`isFar`
@@ -1248,7 +1261,7 @@
   - 11-state.js：`B`
   - 12-renderer.js：`scene`
   - 14-water-3-mesh.js：`water`
-  - 16-terrain-4-reeds.js：`reedPts`
+  - 16-terrain-4-reeds-1-beds.js：`reedPts`
   - 29-controls.js：`isFar`
 
 ## 43t-meisho2.js
@@ -1280,7 +1293,8 @@
   - 06-inner-lakes.js：`inRiver`
   - 10-start.js：`rndFor`
   - 12-renderer.js：`scene`
-  - 16-terrain-4-reeds.js：`reedGeo`、`reedMat`
+  - 16-terrain-4-reeds-0-look.js：`reedMat`
+  - 16-terrain-4-reeds-1-beds.js：`reedGeo`
   - 20-ground.js：`landY`
   - 23a-rivers.js：`riverY`
   - 29-controls.js：`isFar`
@@ -1293,7 +1307,8 @@
   - 02-season.js：`LOOK`、`SEASON`
   - 06-inner-lakes.js：`inLake`
   - 12-renderer.js：`camera`
-  - 16-terrain-4-reeds.js：`reedPts`、`reedU`
+  - 16-terrain-4-reeds-0-look.js：`reedU`
+  - 16-terrain-4-reeds-1-beds.js：`reedPts`
   - 29-controls.js：`isFar`
   - 30-audio.js：`SND`
 
@@ -1325,7 +1340,7 @@
   - 12-renderer.js：`QUALITY`、`scene`
   - 13c-soft-edge.js：`softEdge`
   - 16-terrain-2b-fit.js：`fitGround`
-  - 16-terrain-4-reeds.js：`reedU`
+  - 16-terrain-4-reeds-0-look.js：`reedU`
   - 17-trees-1-cards.js：`cardForest`
   - 20-ground.js：`landY`
   - 20-villages-layout.js：`houses`
@@ -1345,7 +1360,7 @@
   - 12-renderer.js：`MOBILE`、`QUALITY`、`scene`
   - 16-terrain-0-ground.js：`VEX`
   - 16-terrain-2b-fit.js：`fitGround`
-  - 16-terrain-4-reeds.js：`reedPts`
+  - 16-terrain-4-reeds-1-beds.js：`reedPts`
   - 17-trees-1-cards.js：`cardForest`
   - 20-ground.js：`groundM`、`landY`
   - 20-villages-layout.js：`houses`、`paddies`
@@ -1488,7 +1503,7 @@
   - 14-water-0-waves.js：`waveH`
   - 14-water-1-look.js：`waterU`
   - 14-water-3-mesh.js：`water`
-  - 16-terrain-4-reeds.js：`reedPts`
+  - 16-terrain-4-reeds-1-beds.js：`reedPts`
 
 ## 45b-ohashi.js
 - 作る：`buildBridge`
@@ -1501,7 +1516,7 @@
   - 12-renderer.js：`scene`
   - 14-water-3-mesh.js：`water`
   - 16-terrain-2b-fit.js：`fitGround`
-  - 16-terrain-4-reeds.js：`reedPts`
+  - 16-terrain-4-reeds-1-beds.js：`reedPts`
   - 18-buildings-3-build.js：`inReeds`
   - 19-boats.js：`ROUTES`
   - 20-ground.js：`landY`
@@ -1519,7 +1534,7 @@
   - 10-start.js：`rndFor`
   - 12-renderer.js：`QUALITY`、`scene`
   - 16-terrain-2b-fit.js：`fitGround`
-  - 16-terrain-4-reeds.js：`REED_SITES`
+  - 16-terrain-4-reeds-1-beds.js：`REED_SITES`
   - 20-ground.js：`landY`
   - 20-villages-layout.js：`bHash`、`houses`
   - 20b-house-shapes.js：`cvTex`
@@ -1587,7 +1602,8 @@
   - 14-water-1-look.js：`waterU`
   - 14-water-3-mesh.js：`water`
   - 16-terrain-2-mesh.js：`SNOW`、`terrMat`
-  - 16-terrain-4-reeds.js：`REED_BED_COL`、`REED_CUT`、`REED_MONTH`、`REED_TEX`、`innerReeds`、`reedBed`、`reedU`、`reeds`
+  - 16-terrain-4-reeds-0-look.js：`REED_CUT`、`REED_MONTH`、`REED_TEX`、`reedU`
+  - 16-terrain-4-reeds-1-beds.js：`REED_BED_COL`、`innerReeds`、`reedBed`、`reeds`
   - 17-trees-0-bake.js：`TREE_U`
   - 17-trees-1-cards.js：`treeHue`
   - 18-buildings-0-common.js：`glassMats`、`thinU`
@@ -1611,7 +1627,7 @@
   - 14-water-0-waves.js：`waveH`、`waveTop`
   - 14-water-1-look.js：`waterU`
   - 14-water-3-mesh.js：`water`
-  - 16-terrain-4-reeds.js：`INNER_Y`
+  - 16-terrain-4-reeds-1-beds.js：`INNER_Y`
   - 18-buildings-3-build.js：`BP`、`house`
   - 19-boats.js：`wakeBob`
 
@@ -1789,7 +1805,7 @@
 - `G.horagai`：43o-hira-hakko.js
 - `G.humor`：44c-halls-8-frame.js
 - `G.inland`：21d-inland.js
-- `G.innerMeshes`：16-terrain-4-reeds.js
+- `G.innerMeshes`：16-terrain-4-reeds-1-beds.js
 - `G.ishiyama`：43k-ishiyama.js
 - `G.isl`：41-islands.js
 - `G.kaizu`：39-kaizu.js
@@ -1829,12 +1845,12 @@
 - `G.prof`：53-frame.js
 - `G.rainSnd`：30d-rain.js
 - `G.rc`：52-frame-render.js
-- `G.reedCells`：16-terrain-4-reeds.js
+- `G.reedCells`：16-terrain-4-reeds-1-beds.js
 - `G.reedCycle`：45c-reed-cycle.js
 - `G.reedExtra`：43u-meisho3.js
 - `G.reedFish`：43v-reed-fish.js
 - `G.reedLanterns`：43h-reed-lanterns.js
-- `G.reedLod`：16-terrain-4-reeds.js
+- `G.reedLod`：16-terrain-4-reeds-1-beds.js
 - `G.resUp`：53-frame.js
 - `G.resetSky`：49-frame-sky-light.js
 - `G.resetTrail`：50-frame-float.js

@@ -137,7 +137,7 @@ float dl=distance(vP.xz,uHL.xz);
 if(uHL.w>.001&&dl<200.){vec2 dh=vP.xz-uHL.xz;
 vec3 Lh=normalize(uHL.xyz-vP);
 // 提灯のように、仄かに：灯りの下がいちばん明るく、外へなめらかに薄れて闇に溶ける（縁も筋もない）。波の面が灯りを向いた所だけ、やわらかく揺れる
-float lg_=(exp(-dl*dl/170.)*.44+exp(-dl/17.)*.5+exp(-dl*dl/2400.)*.12)*(1.+clamp(dot(sl,-dh/(dl+1.))*3.,-.2,.3));
+float lg_=(exp(-dl*dl/170.)*.44+exp(-dl/17.)*.5+exp(-dl*dl/2400.)*.12)*(1.+clamp(dot(sl,-dh/(dl+1.))*1.1,-.1,.12));
 c=mix(c,c*vec3(1.08,.88,.62),min(1.,lg_*uHL.w*1.6)); // 灯りの下では、夜の水の青みが引いて、灯りの色に染まる
 c+=uHLc*uHL.w*(vec3(1.1,.93,.7)*lg_*${glf(LOOK.lanternWater)}*.62+vec3(1.1,.84,.56)*(1.-exp(-glint(Lh,V,sl*.7,vr+.012+9./(dl*dl+60.))*.012))*.42*exp(-dl/25.)); // 手前へのびる照り返しは、短く淡く（建物全体が光るので、点の灯りのような細い線にはならない）
 }c=mix(c,c*vec3(.42,.56,.56)+vec3(.0,.02,.025),uSD);

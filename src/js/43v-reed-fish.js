@@ -2,7 +2,7 @@
    春から初夏（4〜7月、5月がいちばん）、ニゴロブナがヨシ原の浅い水へ卵を産みに来る。
    魚の姿は描かない。風もないのに、ひとところのヨシだけがかさかさと震え、小さな水音がして、輪がひとつ広がる。
    ・朝に多く、雨のときと雨のあとは増える。多さは 02-season.js の SEASON.reedFish、入切は LOOK.show.reedFish
-   ・茎の震えは、ヨシの板（16-terrain-4-reeds.js。絵を画素ごとにずらす）と近くの細い茎（43e-reed-near.js）の両方（FISH_SHAKE）
+   ・茎の震えは、ヨシの板（16-terrain-4-reeds-0-look.js。絵を画素ごとにずらす）と近くの細い茎（43e-reed-near.js）の両方（FISH_SHAKE）
    ・音は生き物の声と同じ道具（30c-voices.js の G.voices）で、ごく小さく */
 if (LOOK.show.reedFish) {
   const ev = { at: -1, len: 0, x: 0, z: 0, n: 0, ring: 0 };

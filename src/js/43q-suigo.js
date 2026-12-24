@@ -132,7 +132,7 @@ if (LOOK.show.suigo) {
       pz = ey * S,
       ry = -Math.atan2(dy, dx);
     const s = new THREE.Group();
-    s.position.set(px, INNER_Y + 0.35, pz); // 内湖の水面（16-terrain-4-reeds.js）の少し上
+    s.position.set(px, INNER_Y + 0.35, pz); // 内湖の水面（16-terrain-4-reeds-1-beds.js）の少し上
     s.rotation.y = ry;
     box(s, 14, 0.2, 2.4, woodM, 7, 0, 0); // 岸から沖へ
     for (let k = 1; k <= 13; k += 3) for (const sg of [-1, 1]) box(s, 0.18, 1.6, 0.18, woodM, k, -0.6, sg * 1.1);

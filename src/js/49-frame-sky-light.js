@@ -238,8 +238,9 @@ function updateSkyLight(dt, t, c, W) {
     // 1・2月は刈り取りが少しずつ進み（刈り跡は短い株）、3月はヨシ焼き（焼け跡の円は 38-seasonal-events.js が広げる）
     reedU.uCutT.value = REED_CUT[c.month];
     reedU.uBurnOn.value = rk === "burnt" ? 1 : 0;
-    reedU.tAlt.value = REED_TEX.winter;
-    reedU.uGold.value = rk === "autumn" || rk === "winter" ? 1 : rk === "summer" ? 0.35 : 0;
+    if (REED_CUT[c.month] > 0 || rk === "burnt") reedU.tAlt.value = REED_TEX.winter; // 刈り残し・焼け残りの立ったヨシ
+    reedU.uGold.value = rk === "autumn" || rk === "winter" ? 1 : rk === "early" ? 0.6 : rk === "summer" ? 0.35 : 0;
+    reedU.uBack.value = Math.max(0, 1 - wxNow.gray * 1.5);
     for (const r of [reeds, innerReeds, ...(G.reedExtra || [])]) {
       r.material.map = REED_TEX[REED_CUT[c.month] > 0 ? "cut" : rk];
       r.position.y = r === reeds ? lvl * 1.2 : 0;
@@ -271,6 +272,7 @@ function updateSkyLight(dt, t, c, W) {
   sun.color.setRGB(1, 1 - 0.3 * warm - 0.04, 1 - 0.55 * warm - 0.1);
   sun.intensity = (0.3 + 1.25 * day) * (1 - wxNow.gray * 0.6) + fl * 2;
   hemi.intensity = (0.38 + LOOK.shadeDay * day) * (1 - wxNow.dark * 0.4) + fl;
+  hemi.intensity *= 1 + LOOK.shadeCloud * wxNow.gray * (1 - wxNow.dark) * Math.min(1, day * 3); // 雲は日差しを散らして、空ぜんたいから陰へ回す（曇りの岸が黒くつぶれない）
   {
     // 満月の夜は青白く明るく、新月の夜は暗い
     const nt = Math.max(0, 1 - day * 8);

@@ -1,5 +1,5 @@
 /* ---------- ヨシ原を近くで（2026年11月） ----------
-   ・すぐ近くのヨシ：カメラのすぐそばでは、板のヨシ（16-terrain-4-reeds.js）を畳み、同じ所に茎・葉・穂を1本ずつ形にした株を立てる
+   ・すぐ近くのヨシ：カメラのすぐそばでは、板のヨシ（16-terrain-4-reeds-0-look.js）を畳み、同じ所に茎・葉・穂を1本ずつ形にした株を立てる
    ・ヨシ原のそばの水：ヨシが水をきれいにするので、わずかに澄んで明るい青緑に見える（14-water-*.js の uReedC）
    ・小魚の波紋：ヨシ際の水面に、小さな輪がときどき広がって消える（ヨシ原は生き物のゆりかご）。朝夕に多い
    どれも言葉では説明しない */
@@ -166,6 +166,7 @@ if(aRd.x>.5)vRC+=b_*uLS*pow(max(dot(normalize(tc_),uLD),0.),3.)*.32*hh;`,
     LOOKS = {
       summer: [0x6e7e53, 0x788f5c, 0x7a6a50, 1, 0],
       spring: [0x869f5c, 0x92ae62, 0, 1, 0],
+      early: [0x7a804e, 0x7c864e, 0x866a64, 1, 0.8],
       autumn: [0xa48e60, 0x988c56, 0x9c826c, 1, 0.8],
       winter: [0xb6a078, 0xbca880, 0xc8b898, 0.35, 0.8],
     };
@@ -204,11 +205,11 @@ if(aRd.x>.5)vRC+=b_*uLS*pow(max(dot(normalize(tc_),uLD),0.),3.)*.32*hh;`,
       clumpU.uShow.value.set(L[3], L[4]);
       at = null;
     }
-    // 置き直す：カメラのそばのまとまり（16-terrain-4-reeds.js の G.reedCells）の、板の1枚ずつの所へ。近い順に数の上限まで
+    // 置き直す：カメラのそばのまとまり（16-terrain-4-reeds-1-beds.js の G.reedCells）の、板の1枚ずつの所へ。近い順に数の上限まで
     if (!at || Math.hypot(at[0] - cx, at[1] - cz) > 5) {
       at = [cx, cz];
       near = reedPts.filter(([x, y]) => Math.abs(x * S - cx) < 120 && Math.abs(y * S - cz) < 120); // 波紋にも使う
-      const hk = kind === "spring" ? 0.55 : 1,
+      const hk = kind === "spring" ? 0.6 : 1,
         L = [],
         lim = NEAR_R + 6;
       for (let a = Math.floor((cx - lim) / 32); a <= Math.floor((cx + lim) / 32); a++)
