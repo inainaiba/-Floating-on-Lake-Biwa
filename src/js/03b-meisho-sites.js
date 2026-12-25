@@ -66,7 +66,7 @@ const MEISHO = [
     anchor: [135.8769, 35.00706], // 打出浜の湖岸（県立芸術劇場びわ湖ホール）
     F: 1,
     isle: false,
-    parts: [{ k: "bhall", at: [135.87655, 35.00662], a: -148, w: 84, d: 72 }], // 実物の約0.8倍。正面は湖（北北東）。前庭の分だけ岸から離す
+    parts: [{ k: "bhall", at: [135.87636, 35.00624], a: -148, w: 84, d: 72 }], // 実物の約0.8倍。正面は湖（北北東）。前庭の分だけ岸から離す
   },
   {
     name: "浜大津",
@@ -234,6 +234,10 @@ const SHIRAISHI = ll(136.12404, 35.29351),
   NAGISA = shoreSnapLater(135.958, 35.114),
   HAYAZAKI = ll(136.2095, 35.417),
   KARAHASHI = ll(135.90618, 34.97309),
+  // 伊崎（43y-meisho4.js）：近江八幡の伊崎寺の棹飛び堂。湖へ突き出した岩の岬の上。航空写真の棹（真北へ13mほど）の根もとから
+  IZAKI = ll(136.09072, 35.20475),
+  // 新旭の風車：新旭の水辺の公園に残る、オランダ風の風車 [x, y, 大きさの倍率]。航空写真から
+  FUSHA = [[...ll(136.0677, 35.35048), 1], [...ll(136.06826, 35.34915), 0.6]],
   KATSURA = [ll(136.0405, 35.4312), ll(136.0445, 35.4252)]; // 桂浜（今津の北、貫川の口のあたり）：岸の北の端と南の端。彼岸花（43x-higanbana.js）
 // 桂浜の岸の沖か：実際の岸は松の浜で、ヨシ原ではない（16-terrain-4-reeds-1-beds.js が、ここだけヨシを空ける）
 const katsuraShore = (x, y) => LOOK.show.higanbana && y > KATSURA[0][1] && y < KATSURA[1][1] && Math.abs(x - KATSURA[0][0]) < 1200;
@@ -246,6 +250,8 @@ function shoreSnapLater(lon, lat) {
 // 家や木をどける丸（x, y, 半径。実寸m）。岩や橋脚のように、乗っている建物が当たる点は HIT_PTS（45b-ohashi.js が G.piers にまとめる）
 const HIT_PTS = [];
 function meisho2Clear(x, y) {
+  if (LOOK.show.izaki && (x - IZAKI[0]) ** 2 + (y - IZAKI[1]) ** 2 < 46 * 46) return true;
+  if (LOOK.show.fusha) for (const [fx, fy, k] of FUSHA) if ((x - fx) ** 2 + (y - fy) ** 2 < (70 * k) ** 2) return true;
   if (LOOK.show.zeze) {
     const [zx, zy] = ZEZE.at();
     if ((x - zx) ** 2 + (y - zy) ** 2 < 160 * 160) return true;

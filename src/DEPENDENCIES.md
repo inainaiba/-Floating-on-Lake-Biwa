@@ -26,7 +26,7 @@
 - 作る：`KX`、`KY`、`LAT0`、`LON0`、`ll`
 
 ## 03b-meisho-sites.js
-- 作る：`CANALS`、`HACHIMAN`、`HAYAZAKI`、`HIT_PTS`、`KARAHASHI`、`KATSURA`、`MEISHO`、`NAGISA`、`OHASHI_EXT`、`OHASHI_HW`、`OWASHI`、`SENZEKI`、`SHIRAISHI`、`SOSUI`、`ZEZE`、`canalClear`、`karasakiAt`、`karasakiSpot`、`katsuraShore`、`meisho2Clear`、`meishoBase`、`meishoClear`、`ohashiClear`、`ohashiLine`、`shoreSnapLater`
+- 作る：`CANALS`、`FUSHA`、`HACHIMAN`、`HAYAZAKI`、`HIT_PTS`、`IZAKI`、`KARAHASHI`、`KATSURA`、`MEISHO`、`NAGISA`、`OHASHI_EXT`、`OHASHI_HW`、`OWASHI`、`SENZEKI`、`SHIRAISHI`、`SOSUI`、`ZEZE`、`canalClear`、`karasakiAt`、`karasakiSpot`、`katsuraShore`、`meisho2Clear`、`meishoBase`、`meishoClear`、`ohashiClear`、`ohashiLine`、`shoreSnapLater`
 - 使う：
   - 01-settings.js：`LAKE`、`S`
   - 02-season.js：`LOOK`
@@ -34,6 +34,7 @@
   - 03d-sacred-sites.js（後ろの部品・関数なので可）：`sacredClear`
   - 03e-city-sites.js（後ろの部品・関数なので可）：`cityClear`
   - 07-depth.js（後ろの部品・関数なので可）：`depth`、`shoreSnap`
+  - 28-map.js（後ろの部品・要注意）：`fx`
 
 ## 03d-sacred-sites.js
 - 作る：`sacredClear`、`sacredG`、`sacredL`、`sacredSites`
@@ -1414,6 +1415,21 @@
   - 20b-house-shapes.js：`cvTex`
   - 29-controls.js：`isFar`
 
+## 43y-meisho4.js
+- 作る：（なし）
+- 使う：
+  - 00-head.js：`mergeStatic`、`noRnd`、`onFrame`、`placeLog`
+  - 01-settings.js：`S`
+  - 02-season.js：`LOOK`
+  - 03b-meisho-sites.js：`FUSHA`、`IZAKI`
+  - 06-inner-lakes.js：`inLake`
+  - 07-depth.js：`distShore`
+  - 10-start.js：`rndFor`
+  - 12-renderer.js：`QUALITY`、`camera`、`scene`
+  - 17-trees-1-cards.js：`cardForest`
+  - 20-ground.js：`landY`
+  - 23c-stone-skin.js：`stoneGeo`、`stoneMat`、`stoneTone`
+
 ## 44-life.js
 - 作る：（なし）
 - 使う：
@@ -1631,6 +1647,19 @@
   - 13-sky-0-colors.js：`skyU`
   - 20-ground.js：`landY`
   - 20b-house-shapes.js：`cvTex`
+
+## 47b-city-trees.js
+- 作る：（なし）
+- 使う：
+  - 00-head.js：`G`、`noRnd`、`placeLog`
+  - 01-settings.js：`S`
+  - 03e-city-sites.js：`cityClear`、`cityList`
+  - 06-inner-lakes.js：`inLake`、`inRiver`
+  - 07-depth.js：`distShore`
+  - 12-renderer.js：`QUALITY`
+  - 17-trees-1-cards.js：`cardForest`
+  - 20-ground.js：`landY`
+  - 20-villages-layout.js：`bHash`
 
 ## 48-frame-move.js
 - 作る：`moveHouse`
@@ -1851,6 +1880,7 @@
 - `G.cinParts`：44c-halls-2-cinema.js
 - `G.cinRig`：44c-halls-2-cinema.js
 - `G.city`：47-city.js
+- `G.cityTrees`：47b-city-trees.js
 - `G.dbg`：53-frame.js
 - `G.deepNight`：49-frame-sky-light.js
 - `G.dotTex`：00-head.js

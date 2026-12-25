@@ -21,7 +21,7 @@ from shapely.ops import nearest_points
 import gsi
 
 Z, BAND, S = 15, 1100, 0.25
-GAP, SHORE, PUSH, RURAL = 3.5, 4, 30, 600  # 建物どうしのすき間・岸からのすき間・岸から離すときの最大（作品の中の長さ）・街の外で使う広さ m²
+GAP, SHORE, PUSH, RURAL = 3.5, 13, 42, 600  # 建物どうしのすき間・岸からのすき間・岸から離すときの最大（作品の中の長さ）・街の外で使う広さ m²
 
 
 def read(fn):
