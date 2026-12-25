@@ -26,7 +26,7 @@
 - 作る：`KX`、`KY`、`LAT0`、`LON0`、`ll`
 
 ## 03b-meisho-sites.js
-- 作る：`CANALS`、`FUSHA`、`HACHIMAN`、`HAYAZAKI`、`HIT_PTS`、`IZAKI`、`KARAHASHI`、`KATSURA`、`MEISHO`、`NAGISA`、`OHASHI_EXT`、`OHASHI_HW`、`OWASHI`、`REED_GAPS`、`SENZEKI`、`SHIRAISHI`、`SOSUI`、`VALLEY`、`ZEZE`、`canalClear`、`karasakiAt`、`karasakiSpot`、`katsuraShore`、`meisho2Clear`、`meishoBase`、`meishoClear`、`ohashiClear`、`ohashiLine`、`reedGap`、`shoreSnapLater`、`valleyClear`
+- 作る：`CANALS`、`FUSHA`、`HACHIMAN`、`HAYAZAKI`、`HIT_PTS`、`IZAKI`、`KARAHASHI`、`KATSURA`、`KYOTEI`、`MEISHO`、`NAGISA`、`OHASHI_EXT`、`OHASHI_HW`、`OWASHI`、`REED_GAPS`、`SENZEKI`、`SHIRAISHI`、`SOSUI`、`VALLEY`、`ZEZE`、`canalClear`、`karasakiAt`、`karasakiSpot`、`katsuraShore`、`meisho2Clear`、`meishoBase`、`meishoClear`、`ohashiClear`、`ohashiLine`、`reedGap`、`shoreSnapLater`、`valleyClear`
 - 使う：
   - 01-settings.js：`LAKE`、`S`
   - 02-season.js：`LOOK`
@@ -301,7 +301,7 @@
   - 12-renderer.js：`QUAL`、`renderer`
 
 ## 17-trees-1-cards.js
-- 作る：`BARE_FRAG`、`GROVE_VERT`、`SAKURA_YEAR`、`TREE_FRAG`、`TREE_VARY`、`TREE_VERT`、`cardForest`、`cardTreeGeom`、`cardTreeMat`、`ownColorTrees`、`sakuraSeason`、`treeDepthMat`、`treeHue`
+- 作る：`BARE_FRAG`、`GROVE_VERT`、`LEAF_FRAG`、`SAKURA_YEAR`、`TREE_FRAG`、`TREE_VARY`、`TREE_VERT`、`cardForest`、`cardTreeGeom`、`cardTreeMat`、`ownColorTrees`、`sakuraSeason`、`treeDepthMat`、`treeHue`
 - 使う：
   - 00-head.js：`G`、`chunkOf`、`placeLog`
   - 01-settings.js：`S`
@@ -983,6 +983,17 @@
   - 20b-house-shapes.js：`cvTex`
 
 ## 40a2-modern-more.js
+- 作る：（なし）
+- 使う：
+  - 00-head.js：`G`、`mergeStatic`、`noRnd`、`placeLog`
+  - 01-settings.js：`S`
+  - 03b-meisho-sites.js：`HIT_PTS`、`MEISHO`
+  - 06-inner-lakes.js：`inLake`
+  - 10-start.js：`rnd`
+  - 12-renderer.js：`scene`
+  - 18-buildings-0-common.js：`box`、`panel`、`skin`
+
+## 40a3-hotels.js
 - 作る：（なし）
 - 使う：
   - 00-head.js：`G`、`mergeStatic`、`noRnd`、`placeLog`
@@ -1678,6 +1689,7 @@
   - 00-head.js：`G`、`onFrame`、`placeLog`
   - 01-settings.js：`S`
   - 02-season.js：`LOOK`
+  - 03b-meisho-sites.js：`KYOTEI`
   - 05-lake.js：`outer`
   - 06-inner-lakes.js：`inLake`
   - 07-depth.js：`depth`
@@ -1955,6 +1967,7 @@
 - `G.halls`：44c-halls-8-frame.js
 - `G.harb`：25-harbors.js
 - `G.higanbana`：43x-higanbana.js
+- `G.hooks`：00-head.js
 - `G.horagai`：43o-hira-hakko.js
 - `G.humor`：44c-halls-8-frame.js
 - `G.inland`：21d-inland.js

@@ -19,7 +19,7 @@ const TREE_VIEWS = 8,
   TREE_ROWS = Object.keys(TREE_KIND).length * 2,
   TREE_PX = { high: 256, mid: 192, low: 128 }[QUAL] || 192, // 1つの姿絵の大きさ（点）
   BARE_PX = TREE_PX * 2, // 葉を落とした木を近くで見るときの、細かい絵
-  TREE_U = { tTree: { value: null }, tBare: { value: null }, uBn: { value: 0 }, uSn: { value: 0 }, uCS: { value: new THREE.Vector2() } }; // uCS 雲の影（流れる時刻・濃さ）・ tTree 姿絵・tBare 冬木の細かい絵（枝の濃さだけ。uBn 1 で用意済み）・枝に積もる雪（49-frame-sky-light.js）
+  TREE_U = { tTree: { value: null }, tBare: { value: null }, tLeaf: { value: null }, uBn: { value: 0 }, uSn: { value: 0 }, uCS: { value: new THREE.Vector2() } }; // uCS 雲の影（流れる時刻・濃さ）・ tTree 姿絵・tBare 冬木の細かい絵（枝の濃さだけ。uBn 1 で用意済み）・枝に積もる雪（49-frame-sky-light.js）
 // 立体の木を組む。葉（房）と枝の点を [x, y, z, 大きさ, 向き x, y, z, 明るさ, 種類（0 葉・1 枝）, 番号] で並べる。
 // 竹の稈は、番号を1にして、葉と同じ緑の仲間で塗る（枝の暗い色だと、葉との境目が黒い点線に見える）
 function growTree(kind, seed) {
@@ -387,6 +387,45 @@ noRnd(() => {
   const atl = bakeTrees();
   TREE_U.tTree.value = TREE_U.tBare.value = atl.texture;
   G.treeAtlas = { atl, renderer }; // 確認用（?debug）
+});
+// 葉のこまかな絵：姿絵は1本の木を192点ほどで描いてあり、近くでは引き伸ばされて、葉がにじんだ塊に見える。近くの木だけ、
+// 1枚ずつの葉の明暗とすき間を、この絵で重ねる（17-trees-1-cards.js の LEAF_FRAG）。くり返しの継ぎ目が出ないよう、縁の葉は反対側にも描く
+TREE_U.tLeaf.value = noRnd(() => {
+  const N = 256,
+    R = rnd(4021),
+    c = document.createElement("canvas"),
+    g = c.getContext("2d");
+  c.width = c.height = N;
+  g.fillStyle = "#2a2a2a";
+  g.fillRect(0, 0, N, N);
+  for (let i = 0; i < 620; i++) {
+    const x = R() * N,
+      y = R() * N,
+      a = R() * 6.283,
+      l = 9 + R() * 6,
+      w = l * (0.3 + R() * 0.16),
+      v = Math.round(70 + 185 * (0.25 + 0.75 * (i / 620)) * (0.62 + 0.38 * R())); // 奥の葉ほど暗く
+    for (const ox of [-N, 0, N])
+      for (const oy of [-N, 0, N]) {
+        if (Math.abs(x + ox - N / 2) > N / 2 + 16 || Math.abs(y + oy - N / 2) > N / 2 + 16) continue;
+        g.setTransform(Math.cos(a), Math.sin(a), -Math.sin(a), Math.cos(a), x + ox, y + oy);
+        g.fillStyle = `rgb(${v},${v},${v})`;
+        g.beginPath();
+        g.moveTo(-l, 0);
+        g.quadraticCurveTo(-l * 0.1, -w * 1.7, l, 0);
+        g.quadraticCurveTo(-l * 0.1, w * 1.7, -l, 0);
+        g.fill();
+        g.fillStyle = "rgba(0,0,0,.14)"; // 葉の半分は、わずかに暗い（主脈で折れた面）
+        g.beginPath();
+        g.moveTo(-l, 0);
+        g.quadraticCurveTo(-l * 0.1, w * 1.7, l, 0);
+        g.fill();
+      }
+  }
+  const t = new THREE.CanvasTexture(c);
+  t.wrapS = t.wrapT = THREE.RepeatWrapping;
+  t.anisotropy = 2;
+  return t;
 });
 // 葉を落とした木の枝は細く、ふつうの大きさの絵では、近くで升目に見える。濃さだけの細かい絵を、冬はすぐに（49-frame-sky-light.js）、
 // ほかの季節は開いた後の手のすいたときに用意する（竹生島の枯れ木が使う）

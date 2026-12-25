@@ -33,6 +33,7 @@ function onFrame(order, fn) {
 // 部品をまたいで使う共有の値はここに集める。
 // URL に ?debug を付けたときだけ、確認用に window.__floating として外から見えるようにする（公開時は閉じておく）
 const G = /[?&]debug(?:[=&]|$)/.test(location.search) ? (window.__floating = {}) : {};
+if (window.__floating) G.hooks = FRAME_HOOKS; // 確認用：毎コマの更新の重さを部品ごとに測る（tools/cost.py --cpu）
 // 確認用（?debug）：組み立ての途中で止まった誤りを G.bad に残す（撮影の道具 tools/check.py の ready が、待ち続けずに知らせる）
 if (window.__floating) for (const [k, f] of [["error", (e) => e.message], ["unhandledrejection", (e) => String((e.reason && e.reason.message) || e.reason)]]) addEventListener(k, (e) => (G.bad ||= f(e)));
 // three.js の内部シェーダーを文字列で置き換えて改造している箇所の見張り（?debug のときだけ）。
