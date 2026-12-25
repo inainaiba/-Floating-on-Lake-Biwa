@@ -64,7 +64,7 @@ function wetPatch(mat) {
   mat.customProgramCacheKey = () => prevKey + "|wet";
 }
 // 灯りを抱く和紙：夜は灯り（lamp）に近い所ほど明るく、離れるほど深い色に沈む（提灯の濃淡）。glow が灯りの届く広がり
-function paperMat(Bd, o = {}) {
+function paperMat(Bd, { nk = 1.75, ...o } = {}) {
   const m = new THREE.MeshStandardMaterial({ color: 0xf5f0e4, roughness: 0.95, map: BOAT_TX.washi, side: THREE.DoubleSide, ...o });
   m.onBeforeCompile = (sh) => {
     sh.uniforms.uLp = { value: new THREE.Vector3(...Bd.lamp) };
@@ -78,7 +78,7 @@ function paperMat(Bd, o = {}) {
       );
   };
   m.customProgramCacheKey = () => "boatPaper";
-  m.userData.nk = o.nk || 1.75;
+  m.userData.nk = nk;
   return m;
 }
 // 夜に自分で光る材質の明るさは userData.nk（灯りの強さにかける倍率）。細い部材にも、内からの照り返しをわずかに

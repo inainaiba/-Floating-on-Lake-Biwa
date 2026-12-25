@@ -1,6 +1,6 @@
 /* ---------- 名所の建築：竹生島の宝厳寺（本堂・三重塔・観音堂）と都久夫須麻神社（本殿・舟廊下・竜神拝所と湖の鳥居）、
    多景島の見塔寺（本堂・庫裏・題目塔）、彦根城（天守・太鼓門櫓・天秤櫓・西の丸三重櫓）、長浜城（天守）、
-   長命寺（本堂・三重塔・鐘楼）、びわ湖ホール、琵琶湖博物館、菅浦の四足門、湖岸の大型商業施設（ピエリ守山・イオンモール草津・Oh!Me大津テラス）。
+   長命寺（本堂・三重塔・鐘楼）、菅浦の四足門、湖岸の大型商業施設（ピエリ守山・イオンモール草津・Oh!Me大津テラス）。
    置き場所は 03b-meisho-sites.js。形は細部を省いた抽象（基壇・壁・屋根の重なり）。夜の彦根城は白壁が灯りに浮かぶ ---------- */
 G.meisho = (() => {
   const L = (c, o = {}) => new THREE.MeshLambertMaterial({ color: c, ...o }),
@@ -12,12 +12,13 @@ G.meisho = (() => {
     lacq = L(0x2a2421), // 漆
     gold = L(0xb8913f),
     lattice = L(0x1c1916),
-    stone = L(0xa8a294, { side: THREE.DoubleSide }), // 石垣・基壇
+    stone = stoneWall(L(0xa8a294, { side: THREE.DoubleSide })), // 石垣・基壇（23c-stone-skin.js）
     rock = L(0x77736b),
     // 彦根城は夜に灯りで浮かぶので、別の材質にして明るさを変える
     castleWall = L(0xece8de),
-    castleStone = L(0xa8a294, { side: THREE.DoubleSide }),
+    castleStone = stoneWall(L(0xa8a294, { side: THREE.DoubleSide })),
     castleTile = L(0x4c5157, { map: G.roofTex || null, side: THREE.DoubleSide });
+  castleWall.userData.live = castleStone.userData.live = true; // 夜に灯りで浮かぶ（下の update。00-head.js の mergeStatic で、ほかの色とまとめない）
   const UP = new THREE.Vector3(0, 1, 0);
 
   // ---- 形の部品（作品の中の長さ。原点は建物の足元の中心、x が幅、z が奥行き、正面は +z）----
@@ -202,35 +203,7 @@ G.meisho = (() => {
   }
 
   // ---- 現代の建物と、集落の門 ----
-  const concrete = L(0xe9e7e2),
-    glass = L(0x6f8a9c),
-    metal = L(0x8d9398),
-    beige = L(0xd9d2c4),
-    thatch = L(0x8a7458, { side: THREE.DoubleSide }); // 茅葺
-  // 白い現代の建物は湖に向いた北側がいつも日陰になるので、壁の色に比べた明るさを少し足す（南湖の街の建物と同じくらい）
-  for (const m of [concrete, glass, metal, beige]) m.emissive.copy(m.color).multiplyScalar(0.2);
-  // びわ湖ホール：白い壁の大きな箱、湖に向いたガラスの帯、ゆるく傾いた大屋根。大ホールは舞台の上に高い塔
-  function bhall(w, d, tower) {
-    const g = new THREE.Group();
-    g.add(box(w, 17, d, concrete));
-    g.add(box(w * 0.96, 6, 0.4, glass, 0, 1.5, d / 2));
-    const roof = box(w + 5, 1.1, d + 5, metal, 0, 0, 0);
-    roof.rotation.x = 0.1;
-    roof.position.y = 18;
-    g.add(roof);
-    if (tower) g.add(box(w * 0.36, 36, d * 0.46, concrete, -w * 0.12, 0, -d * 0.18));
-    return g;
-  }
-  // 琵琶湖博物館：低く広い棟が重なり、中ほどにガラスの高い吹き抜け
-  function museum(w, d, low) {
-    const g = new THREE.Group(),
-      h = low ? 9 : 14;
-    g.add(box(w, h, d, beige));
-    g.add(box(w * 0.55, h + 4, d * 0.5, concrete, w * 0.18, 0, -d * 0.12));
-    g.add(box(w * 1.01, 0.8, d * 1.01, metal, 0, h - 0.8));
-    if (!low) g.add(box(w * 0.24, h + 9, d * 0.3, glass, -w * 0.2, 0, d * 0.12));
-    return g;
-  }
+  const thatch = L(0x8a7458, { side: THREE.DoubleSide }); // 茅葺
   // 菅浦の四足門：四本の脚の上に、茅葺の屋根をのせた集落の入口の門
   function gate(w, d) {
     const g = new THREE.Group();
@@ -244,178 +217,80 @@ G.meisho = (() => {
     return g;
   }
 
-  // ---- 湖岸の大型商業施設：地理院の輪郭を立ち上げた本体、1階の店先のガラスと色の帯、入口のガラスの吹き抜け、
-  //      屋上の設備（駐車場の屋上は白線）、まわりの駐車場と車。夜は店先と帯が灯る ----
-  const MALL = [
-    { wall: "#ebe6da", band: "#2f8f9a", roof: 0x9a9c9a, floors: 0 }, // ピエリ守山：砂色の壁に青緑の帯
-    { wall: "#f3f1ec", band: "#a8287a", roof: 0x7c7f80, floors: 0, deckRoof: true }, // イオンモール：白い壁に赤紫の帯、屋上は駐車場
-    { wall: "#c9c6bf", band: "#c9c6bf", roof: 0x7c7f80, deck: true, deckRoof: true }, // 立体駐車場：床の縁の帯と、開いた階
-    { wall: "#e4d9c6", band: "#d07a2c", roof: 0x9a9c9a, floors: 5 }, // Oh!Me大津テラス：階ごとの窓
-  ];
-  const mallMats = [];
-  function mall(p) {
+  // 旧・琵琶湖文化館：湖の中の台に建つ、お城の形の博物館。長い棟の先に、八角の館。天守の屋根の上には、大きなトンボ（秋津洲の印）。
+  // 今は閉じているので、夜も灯らない。x は長い棟の向き（天守が +x）、岸は +z
+  function bunkakan() {
     const g = new THREE.Group(),
-      st = MALL[p.sty],
-      H = p.h;
-    // 湖や川にかからない大きさまで縮める（輪郭の頂点で調べる）
-    let sc = p.sc,
-      pts;
-    for (let k = 0; k < 8; k++) {
-      pts = p.fp.map((q) => {
-        const [x, y] = ll(...q);
-        return [(x - p.x) * sc, (y - p.y) * sc];
-      });
-      if (pts.every(([x, y]) => !inLake(p.x + x / S, p.y + y / S) && !inRiver(p.x + x / S, p.y + y / S))) break;
-      sc *= 0.85;
-    }
-    // 壁の絵（横16m・縦は建物の高さ全体）：昼の色と、夜に灯る所
-    const wallTex = (lit) =>
-      cvTex(256, 256, (x, w, hh) => {
-        const py = (m) => hh - (m / H) * hh; // 高さ m → 絵の縦の位置
-        x.fillStyle = lit ? "#000" : st.wall;
-        x.fillRect(0, 0, w, hh);
-        if (st.deck) {
-          // 立体駐車場：3mごとの床の縁（明るい帯）と、その間の暗い開口
-          for (let m = 0; m < H; m += 3) {
-            x.fillStyle = lit ? "#000" : "#3c4044";
-            x.fillRect(0, py(m + 2.2), w, py(m + 0.9) - py(m + 2.2));
-            if (lit) (x.fillStyle = "#806a50"), x.fillRect(0, py(m + 2.1), w, 3);
+      k = 0.75, // 実物の 3/4
+      white = L(0xe0dccf, { emissive: 0x3a3833 }),
+      roofM = L(0xa88a7d, { emissive: 0x1a1412, map: G.roofTex || null, side: THREE.DoubleSide }), // 色の褪せた赤い屋根
+      top = L(0x8b8681, { emissive: 0x161514, map: G.roofTex || null, side: THREE.DoubleSide }),
+      deck = L(0xa6a49c, { emissive: 0x1c1c1a, side: THREE.DoubleSide }),
+      pane = L(0x46545e),
+      bronze = L(0x4d6058, { side: THREE.DoubleSide }),
+      X = 22,
+      Z = -5.6, // 天守の中心（実寸m）
+      oct = (r0, r1, h, m, y) => g.add(mesh(new THREE.CylinderGeometry(r1, r0, h, 8, 1).rotateY(Math.PI / 8).translate(0, h / 2, 0), m, -26, y)),
+      // 壁と、窓の帯：n 本の柱で割った窓
+      wall = (w, h, d, x, y, z, rows, n, nd = n) => {
+        g.add(box(w, h, d, white, x, y, z));
+        for (const v of rows) {
+          for (const s of [-1, 1]) {
+            for (let i = 0; i < n; i++) g.add(box((w / n) * 0.62, 1.35, 0.1, pane, x + ((i + 0.5) / n - 0.5) * w, y + v, z + s * (d / 2 + 0.02)));
+            for (let i = 0; i < nd; i++) g.add(box(0.1, 1.35, (d / nd) * 0.62, pane, x + s * (w / 2 + 0.02), y + v, z + ((i + 0.5) / nd - 0.5) * d));
           }
-          return;
         }
-        // 1階の店先：ガラスと方立
-        x.fillStyle = lit ? "#ffe6c0" : "#4e5d68";
-        x.fillRect(0, py(4.6), w, py(0.4) - py(4.6));
-        if (!lit) for (let i = 0; i < w; i += 32) (x.fillStyle = "#d8d8d4"), x.fillRect(i, py(4.6), 3, py(0.4) - py(4.6));
-        // 上の階の窓（Oh!Me大津テラス）、または壁の目地
-        if (st.floors)
-          for (let f = 1; f < st.floors; f++)
-            for (let i = 8; i < w; i += 32) {
-              const on = Math.sin(i * 7.1 + f * 13.3) > -0.1;
-              x.fillStyle = lit ? (on ? "#ffd9a0" : "#000") : "#5d6a74";
-              x.fillRect(i, py(4.6 + f * 4 + 2.6), 20, py(4.6 + f * 4 + 0.6) - py(4.6 + f * 4 + 2.6));
-            }
-        else if (!lit) for (let i = 0; i < w; i += 64) (x.fillStyle = "rgba(0,0,0,.06)"), x.fillRect(i, 0, 2, py(5));
-        // 屋根の下の色の帯
-        x.fillStyle = lit ? st.band : st.band;
-        x.fillRect(0, py(H - 1), w, py(H - 2.6) - py(H - 1));
-      });
-    const roofTex = cvTex(64, 64, (x, w, hh) => {
-      x.fillStyle = "#fff";
-      x.fillRect(0, 0, w, hh);
-      if (st.deckRoof) for (let i = 0; i < w; i += 8) (x.fillStyle = "rgba(255,255,255,.9)"), x.fillRect(i, 0, 1, hh * 0.42), x.fillRect(i, hh * 0.58, 1, hh * 0.42);
-      else (x.fillStyle = "rgba(0,0,0,.08)"), x.fillRect(0, hh / 2, w, 1), x.fillRect(w / 2, 0, 1, hh);
-    });
-    const wm = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.8, map: wallTex(false), emissiveMap: wallTex(true), emissive: 0xffffff, emissiveIntensity: 0 }),
-      rm = new THREE.MeshStandardMaterial({ color: st.roof, roughness: 0.95, map: roofTex });
-    wm.map.wrapS = wm.emissiveMap.wrapS = roofTex.wrapS = roofTex.wrapT = THREE.RepeatWrapping;
-    // 日の当たらない面も暗くなりすぎないように（南湖の街の建物と同じ明るさの足し方）
-    wm.onBeforeCompile = (sh) => {
-      sh.fragmentShader = sh.fragmentShader.replace("#include <emissivemap_fragment>", "#include <emissivemap_fragment>\ntotalEmissiveRadiance += diffuseColor.rgb * .16;");
-    };
-    wm.customProgramCacheKey = () => "mall-wall";
-    // 壁の模様：横は16mごとに繰り返し、縦は下から上へ建物の高さ全体（押し出しの面の座標は m 単位）
-    for (const t of [wm.map, wm.emissiveMap]) (t.repeat.set(1 / 16, -1 / H)), t.offset.set(0, 1 / H);
-    roofTex.repeat.set(1 / 18, 1 / 18);
-    mallMats.push(wm);
-    const shape = new THREE.Shape(pts.map(([x, y]) => new THREE.Vector2(x, -y)));
-    const body = new THREE.Mesh(new THREE.ExtrudeGeometry(shape, { depth: H, bevelEnabled: false }).rotateX(-Math.PI / 2), [rm, wm]);
-    g.add(body);
-    // 入口のガラスの吹き抜け：いちばん長い辺の中ほどに、外へ少し張り出す
-    if (!st.deck) {
-      let bi = 0,
-        bl = 0;
-      for (let i = 0; i < pts.length; i++) {
-        const a = pts[i],
-          b = pts[(i + 1) % pts.length],
-          l = Math.hypot(b[0] - a[0], b[1] - a[1]);
-        if (l > bl) (bl = l), (bi = i);
-      }
-      const a = pts[bi],
-        b = pts[(bi + 1) % pts.length],
-        ang = Math.atan2(b[1] - a[1], b[0] - a[0]);
-      let nx = -Math.sin(ang),
-        ny = Math.cos(ang);
-      const mx = (a[0] + b[0]) / 2,
-        my = (a[1] + b[1]) / 2;
-      // 外向き：中心から離れる向き
-      if (nx * mx + ny * my < 0) (nx = -nx), (ny = -ny);
-      const at = mesh(new THREE.BoxGeometry(14, H + 4, 6).translate(0, (H + 4) / 2, 0), glassMall, mx + nx * 2, 0, my + ny * 2);
-      at.rotation.y = -ang;
-      g.add(at);
-      const cap = mesh(new THREE.BoxGeometry(18, 0.8, 9).translate(0, 0.4, 0), mallBand(st.band), mx + nx * 3, H + 4, my + ny * 3);
-      cap.rotation.y = -ang;
-      g.add(cap);
-    }
-    // 屋上の設備（駐車場の屋上でないもの）
-    if (!st.deckRoof)
-      for (let k = 0; k < 4; k++) {
-        const q = pts[Math.floor((k / 4) * pts.length)];
-        g.add(box(6, 2.4, 4, concrete, q[0] * 0.5, H, q[1] * 0.5));
-      }
-    // まわりの駐車場：輪郭の外接長方形を広げた灰色の地面と、白線、とめてある車
+      },
+      eaves = (w, d, h, m, x, y, z) => g.add(mesh(hipGeo(w, d, h), m, x, y, z), box(w - 0.3, 0.25, d - 0.3, white, x, y - 0.24, z));
+    // 湖の中の台：八角と天守の台、間の廊下の台。水の下まで
+    oct(12.6, 12.2, 4.4, deck, -3);
+    g.add(box(30, 4.2, 13, deck, -4, -3, 0), box(27, 4.4, 27, deck, X, -3, Z));
+    // 岸へ渡る橋
+    g.add(box(4.2, 0.5, 17, deck, 16, 0.9, 15), box(0.18, 0.9, 17, white, 14, 1.4, 15), box(0.18, 0.9, 17, white, 18, 1.4, 15));
+    // 八角の館
+    oct(9.6, 9.6, 6.6, white, 1.4);
+    oct(9.68, 9.68, 1.3, pane, 5.1);
+    oct(9.7, 9.7, 0.9, deck, 1.4);
+    oct(11.4, 0.2, 3.6, roofM, 8);
+    g.add(mesh(new THREE.CylinderGeometry(0.1, 0.25, 2, 8), bronze, -26, 12.3));
+    // 長い棟
+    wall(28, 6.4, 10, -4, 1.4, 0, [1.6, 4.2], 8, 3);
     {
-      let x0 = 1e9,
-        x1 = -1e9,
-        y0 = 1e9,
-        y1 = -1e9;
-      for (const [x, y] of pts) (x0 = Math.min(x0, x)), (x1 = Math.max(x1, x)), (y0 = Math.min(y0, y)), (y1 = Math.max(y1, y));
-      let m = 14;
-      const ok = (mm) => [[x0 - mm, y0 - mm], [x1 + mm, y0 - mm], [x1 + mm, y1 + mm], [x0 - mm, y1 + mm]].every(([x, y]) => !inLake(p.x + x / S, p.y + y / S));
-      while (m > 3 && !ok(m)) m -= 3;
-      const lot = mesh(new THREE.PlaneGeometry(x1 - x0 + 2 * m, y1 - y0 + 2 * m).rotateX(-Math.PI / 2), parkLot(x1 - x0 + 2 * m, y1 - y0 + 2 * m), (x0 + x1) / 2, 0.12, (y0 + y1) / 2);
-      lot.userData.keep = lot.userData.near = true; // 駐車場と車は近くに来たときだけ描く（下の update）
-      g.add(lot);
-      // 車：建物の外の駐車場に並べる
-      const inPolyL = (x, y) => {
-        let c = false;
-        for (let i = 0, j = pts.length - 1; i < pts.length; j = i++) {
-          const [xi, yi] = pts[i],
-            [xj, yj] = pts[j];
-          if (yi > y !== yj > y && x < ((xj - xi) * (y - yi)) / (yj - yi) + xi) c = !c;
-        }
-        return c;
-      };
-      const cars = [];
-      for (let y = y0 - m + 4; y < y1 + m - 4; y += 6)
-        for (let x = x0 - m + 4; x < x1 + m - 4; x += 3) {
-          const hsh = Math.sin(x * 12.9898 + y * 78.233 + p.sty) * 43758.5453;
-          if (hsh - Math.floor(hsh) < 0.45 || inPolyL(x, y) || inPolyL(x + 3, y) || inPolyL(x - 3, y) || inPolyL(x, y + 4) || inPolyL(x, y - 4)) continue;
-          cars.push([x, y, hsh - Math.floor(hsh)]);
-        }
-      if (cars.length) {
-        const I = new THREE.InstancedMesh(new THREE.BoxGeometry(1.8, 1.45, 4.4).translate(0, 0.72, 0), L(0xffffff), cars.length),
-          Mx = new THREE.Matrix4(),
-          cc = new THREE.Color(),
-          CAR = [0xf2f2f2, 0x1f2124, 0x9ea2a6, 0x6f7377, 0x7a1f22, 0x24395c, 0xd9d4c8, 0x3a4a3a];
-        cars.forEach(([x, y, r], i) => {
-          Mx.makeTranslation(x, 0.12, y);
-          I.setMatrixAt(i, Mx);
-          I.setColorAt(i, cc.setHex(CAR[Math.floor(r * 1000) % CAR.length]));
-        });
-        I.userData.keep = I.userData.near = true;
-        g.add(I);
-      }
+      const r = gable(29, 12.4, 2.6, roofM);
+      r.position.set(-4, 7.8, 0);
+      g.add(r);
     }
-    return g;
+    // 天守：三つの階の胴、裳階、二重目、欄干をめぐらせた望楼
+    wall(20, 9.6, 20, X, 1.4, Z, [1.5, 4.6, 7.4], 6);
+    eaves(24.4, 24.4, 2.9, roofM, X, 11, Z);
+    wall(13.6, 4.6, 13.6, X, 12.2, Z, [2.3], 5);
+    eaves(17, 17, 2.2, top, X, 16.8, Z);
+    wall(9.4, 3.9, 9.4, X, 18, Z, [1.5], 3);
+    g.add(box(11.6, 0.25, 11.6, deck, X, 18.2, Z));
+    for (const s of [-1, 1]) for (const y of [18.75, 19.2]) g.add(box(11.4, 0.12, 0.12, lacq, X, y, Z + s * 5.6), box(0.12, 0.12, 11.4, lacq, X + s * 5.6, y, Z));
+    {
+      const q = new THREE.Group();
+      irimoya(q, 9.4, 9.4, 4.4, 1.9, top, 21.9);
+      // トンボ：胴と、4枚の羽
+      const T = new THREE.Group();
+      T.add(mesh(new THREE.CylinderGeometry(0.12, 0.22, 3.6, 8).rotateX(Math.PI / 2), bronze, 0, 0, 0.6), mesh(new THREE.SphereGeometry(0.36, 10, 8), bronze, 0, 0.05, -1.4), mesh(new THREE.CylinderGeometry(0.1, 0.1, 1.6, 6), bronze, 0, -0.8, -0.4));
+      for (const s of [-1, 1])
+        for (const [v, a] of [[-0.75, 0.16], [0, -0.14]]) {
+          const f = mesh(new THREE.CircleGeometry(1, 14).scale(1.55, 0.36, 1).translate(1.6, 0, 0).rotateX(-Math.PI / 2), bronze, 0, 0.12, v);
+          f.rotation.set(0, s > 0 ? a : Math.PI - a, 0.1);
+          T.add(f);
+        }
+      T.position.set(0, 28, 0);
+      T.rotation.y = -0.6;
+      q.add(T);
+      q.position.set(X, 0, Z);
+      g.add(q);
+    }
+    g.scale.setScalar(k);
+    const o = new THREE.Group();
+    o.add(g);
+    return o;
   }
-  const glassMall = new THREE.MeshStandardMaterial({ color: 0x9fb4c2, roughness: 0.2, metalness: 0.15, emissive: 0x2a3540 }),
-    bandMats = {},
-    mallBand = (c) => bandMats[c] || (bandMats[c] = L(new THREE.Color(c).getHex())),
-    lotMats = {},
-    parkLot = (w, d) => {
-      const k = Math.round(w) + "x" + Math.round(d);
-      if (lotMats[k]) return lotMats[k];
-      const t = cvTex(64, 64, (x, ww, hh) => {
-        x.fillStyle = "#6e7072";
-        x.fillRect(0, 0, ww, hh);
-        x.fillStyle = "rgba(255,255,255,.75)";
-        for (let i = 0; i < ww; i += 6) (x.fillRect(i, 4, 1, 22), x.fillRect(i, 38, 1, 22));
-      });
-      t.wrapS = t.wrapT = THREE.RepeatWrapping;
-      t.repeat.set(w / 30, d / 12);
-      return (lotMats[k] = L(0xffffff, { map: t }));
-    };
   function build(p) {
     switch (p.k) {
       case "hondo":
@@ -457,21 +332,20 @@ G.meisho = (() => {
         g.add(mesh(new THREE.CylinderGeometry(0.9, 1.15, 2, 12), lacq, 0, 2.6));
         return g;
       }
-      case "bhall":
-        return bhall(p.w, p.d, p.tower);
-      case "museum":
-        return museum(p.w, p.d, p.low);
       case "gate":
         return gate(p.w, p.d);
-      case "mall":
-        return mall(p);
+      case "bunkakan":
+        return bunkakan();
     }
-    return new THREE.Group();
+    return G.modern.build(p); // 今の建物（40a-modern.js）
   }
 
+  // 石垣の上に建つもの。ほか（今の建物）の土台はコンクリート
+  const OLD = new Set(["tenshu", "taikomon", "tenbin", "sanju", "nagahama", "chomeiji", "pagoda", "belfry", "gate"]),
+    concrete = L(0xa3a19a, { side: THREE.DoubleSide });
   const root = new THREE.Group();
   scene.add(root);
-  const gnd = (m, x, y) => (m.isle ? isleH(x, y) ?? 0 : landY(x, y));
+  const gnd = (m, x, y, wet) => (wet ? 0 : m.isle ? isleH(x, y) ?? 0 : landY(x, y));
   for (const m of MEISHO) {
     const site = new THREE.Group();
     site.userData.c = [m.ax * S, m.ay * S]; // 名所の中心（遠いときは描かない）
@@ -483,20 +357,22 @@ G.meisho = (() => {
         hw = p.w / 2 / S,
         hd = p.d / 2 / S;
       // 足元の高さ：中心といちばん高い隅の中ほどに据え（山側は斜面に少し埋まる）、いちばん低い隅まで石垣を下ろす（斜面に建つため）
-      const hs = [[0, 0], [-1, -1], [1, -1], [1, 1], [-1, 1]].map(([i, j]) => gnd(m, p.x + ux * hw * i - uy * hd * j, p.y + uy * hw * i + ux * hd * j)),
+      const hs = [[0, 0], [-1, -1], [1, -1], [1, 1], [-1, 1]].map(([i, j]) => gnd(m, p.x + ux * hw * i - uy * hd * j, p.y + uy * hw * i + ux * hd * j, p.wet)),
         top = (hs[0] + Math.max(...hs)) / 2,
         low = Math.min(...hs);
       const g = build(p);
-      if (top - low > 0.3 && p.k !== "mall") {
+      if (top - low > 0.3 && !p.fp && !p.deep && p.k !== "bhall") {
+        // deep：壁が地面の下まで届いている建物は、石垣が要らない
         const H = top - low + 1,
-          f = frustum(p.w + 2.4, p.d + 2.4, H, Math.min(3, H * 0.18), m.isle ? stone : castleStone);
+          f = frustum(p.w + 2.4, p.d + 2.4, H, Math.min(3, H * 0.18), m.isle ? stone : OLD.has(p.k) ? castleStone : concrete);
         f.position.y = -H;
         g.add(f);
       }
-      g.position.set(p.x * S, p.k === "mall" ? hs[0] : top, p.y * S);
+      g.position.set(p.x * S, p.fp ? hs[0] : top, p.y * S);
       g.quaternion.setFromAxisAngle(UP, -a);
       site.add(g);
-      placeLog(m.name + "の建物", "land", [[p.x, p.y]]);
+      placeLog(m.name + "の建物", p.wet ? "water" : "land", [[p.x, p.y]]);
+      if (p.wet) for (const u of [-0.35, 0, 0.35]) HIT_PTS.push([p.x + (ux * u * p.w) / S, p.y + (uy * u * p.w) / S]);
     }
     // 竹生島：竜神拝所の下の湖に鳥居（かわらけ投げの鳥居）。拝所からいちばん近い岸へ出て、少し沖に立てる
     if (m.name === "竹生島") {
@@ -542,7 +418,7 @@ G.meisho = (() => {
       castleWall.emissive.copy(NIGHT).multiplyScalar(0.55 * k);
       castleStone.emissive.copy(NIGHT).multiplyScalar(0.12 * k);
       castleTile.emissive.copy(NIGHT).multiplyScalar(0.06 * k);
-      for (const m of mallMats) m.emissiveIntensity = k * 0.6; // 商業施設の店先と帯
+      G.modern.night(k);
     },
   };
 })();

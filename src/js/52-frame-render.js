@@ -139,7 +139,7 @@ function renderFrame(c, W, wxNow, day, sunAngle) {
       farHid = G._farHid || (G._farHid = []);
     farHid.length = 0;
     for (const c of G.chunks) {
-      if (!c.visible) continue;
+      if (!c.visible || c.userData.farRefl) continue; // farRefl：遠くでも水に映す物（南湖の街。高い塔の姿は、離れても分かる）
       const w = chunkCenter(c),
         d2 = (w.x - cp.x) ** 2 + (w.z - cp.z) ** 2,
         lf = c.userData.lodFar ? (c.userData.lodFar * 0.28 + c.boundingSphere.radius) ** 2 : Infinity; // 小さな物は、映り込みではもっと近くまで（波でにじむ。本描画の3割ほどの距離まで）

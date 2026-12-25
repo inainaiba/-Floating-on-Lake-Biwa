@@ -8,43 +8,25 @@
 - 地理院の注記の港は、その位置を使う（同じ港が OpenStreetMap にあれば1つにまとめ、名前は地理院のもの）
 - どの港も、湖岸線のいちばん近い所から15m湖の側へ寄せる（地図の点と、船の出入りする所）
 """
-import concurrent.futures as cf, json, math, sys, urllib.request
+import concurrent.futures as cf, json, math, sys
 from pathlib import Path
 
-import mapbox_vector_tile as mvt
 from shapely.geometry import Point, Polygon
 from shapely.ops import nearest_points
 
+from gsi import KX, KY, LAT0, LON0, features, spot, tile_xy
+
 r = Path(__file__).resolve().parent.parent
-LAT0, LON0 = 35.25, 136.08
-KX, KY = 111320 * math.cos(math.radians(LAT0)), 110540
 Z, NEAR, MERGE, IN = 14, 400, 800, 15
 
 
-def tile_xy(lon, lat):
-    s = math.radians(lat)
-    return (lon + 180) / 360 * 2**Z, (1 - math.log(math.tan(s) + 1 / math.cos(s)) / math.pi) / 2 * 2**Z
-
-
 def fetch(cache, x, y):
-    fn = cache / f'{Z}_{x}_{y}.pbf'
-    if not fn.exists():
-        try:
-            fn.write_bytes(urllib.request.urlopen(f'https://cyberjapandata.gsi.go.jp/xyz/experimental_bvmap/{Z}/{x}/{y}.pbf', timeout=30).read())
-        except urllib.error.HTTPError as e:
-            if e.code != 404:
-                raise
-            return []
-    out = []
-    for f in mvt.decode(fn.read_bytes(), default_options={'y_coord_down': True}).get('label', {}).get('features', []):
-        p = f['properties']
-        if p.get('annoCtg') != 431 or f['geometry']['type'] != 'Point':
-            continue
-        px, py = f['geometry']['coordinates']
-        lon = (x + px / 4096) / 2**Z * 360 - 180
-        lat = math.degrees(math.atan(math.sinh(math.pi - 2 * math.pi * (y + py / 4096) / 2**Z)))
-        out.append((str(p.get('knj', '')), (lon - LON0) * KX, (LAT0 - lat) * KY))
-    return out
+    P = spot(Z, x, y)
+    return [
+        (str(f['properties'].get('knj', '')), *P(*f['geometry']['coordinates']))
+        for f in features(Z, x, y, 'label', cache)
+        if f['properties'].get('annoCtg') == 431 and f['geometry']['type'] == 'Point'
+    ]
 
 
 def main():
@@ -53,7 +35,7 @@ def main():
     L = json.loads((r / 'data/lake.json').read_text())
     lake = Polygon(L['outer'], L['islands']).buffer(0)
     minx, miny, maxx, maxy = lake.buffer(NEAR).bounds
-    (x0, y0), (x1, y1) = tile_xy(LON0 + minx / KX, LAT0 - miny / KY), tile_xy(LON0 + maxx / KX, LAT0 - maxy / KY)
+    (x0, y0), (x1, y1) = tile_xy(LON0 + minx / KX, LAT0 - miny / KY, Z), tile_xy(LON0 + maxx / KX, LAT0 - maxy / KY, Z)
     jobs = [(x, y) for x in range(int(x0), int(x1) + 1) for y in range(int(y0), int(y1) + 1)]
     with cf.ThreadPoolExecutor(8) as ex:
         gsi = {n: (x, y) for t in ex.map(lambda q: fetch(cache, *q), jobs) for n, x, y in t}

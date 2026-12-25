@@ -1,5 +1,3 @@
-/* ---------- 湖西線の電車：高架（24-shore-landmarks.js の G.kosei）の上を、共有時計で決まった時刻に走る（見る人みな同じ電車）。
-   上り・下りとも約4分ごと、8両、時速約100km。朝5時ごろから夜11時半ごろまで。夜は窓が灯り、湖面に灯りの筋が映る ---------- */
 /* ---------- 電車：湖西線の高架と対岸の琵琶湖線（24-shore-landmarks.js の G.kosei・G.biwako）の上を、共有時計で決まった時刻に走る（見る人みな同じ電車）。
    上り・下りとも約4分ごと、8両、最高で時速約150km（見た目の速さに合わせて実際より速め）。駅ごとに減速して30秒止まる。朝5時ごろから夜11時半ごろまで。
    夜は窓とホームの灯りがともり、湖面に灯りの筋が映る ---------- */
@@ -81,31 +79,7 @@ G.trains = (() => {
     AT[5] = edge ? 0 : Math.atan2(K.ht[hi] - K.ht[lo], (cum[hi] - cum[lo]) * S || 1); // 線路の傾き（坂では車両も傾ける）
     return AT;
   }
-  const body = new THREE.InstancedMesh(new THREE.BoxGeometry(CAR - 0.6, 3.1, 2.9), new THREE.MeshLambertMaterial({ color: 0xd8d4c8 }), N),
-    winM = new THREE.MeshBasicMaterial({ color: 0x2a3036 }),
-    // 窓：1両に7つ並べる（横長の1枚だと、夜に光の帯に見えてしまう）
-    winG = (() => {
-      const n = 7,
-        span = CAR - 2.2,
-        one = new THREE.BoxGeometry((span / n) * 0.72, 0.9, 2.96),
-        g = new THREE.BufferGeometry(),
-        pos = [],
-        nor = [],
-        idx = [],
-        P = one.attributes.position,
-        Nn = one.attributes.normal;
-      for (let k = 0; k < n; k++) {
-        const dx = ((k + 0.5) / n - 0.5) * span,
-          base = pos.length / 3;
-        for (let i = 0; i < P.count; i++) pos.push(P.getX(i) + dx, P.getY(i), P.getZ(i)), nor.push(Nn.getX(i), Nn.getY(i), Nn.getZ(i));
-        for (let i = 24; i < one.index.count; i++) idx.push(one.index.getX(i) + base); // 両側の窓の面だけ（箱の上下と端は車体に埋もれて見えない）
-      }
-      g.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3));
-      g.setAttribute("normal", new THREE.Float32BufferAttribute(nor, 3));
-      g.setIndex(idx);
-      return g;
-    })(),
-    win = new THREE.InstancedMesh(winG, winM, N);
+  const body = noRnd(() => new THREE.InstancedMesh(...trainCar(CAR - 0.6), N)); // 形と絵は 24a-rail-line.js
   // 湖面に映る窓の灯りの筋：遠い小さな灯りは水面の映り込み（14-water-*.js）では筋にならないので、
   // 車両ごとに、鏡に映った窓の見える水面の所へ、こちらへ伸びる縦長の光を置く
   const glowM = new THREE.MeshBasicMaterial({
@@ -144,7 +118,7 @@ G.trains = (() => {
     glow = new THREE.InstancedMesh(new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2), glowM, N),
     GLOW = new THREE.Color(0xffc48a),
     GC = new THREE.Color();
-  for (const m of [body, win, glow]) {
+  for (const m of [body, glow]) {
     m.userData.noChunk = true; // 毎フレーム動かす
     m.frustumCulled = false;
     m.count = 0;
@@ -159,8 +133,7 @@ G.trains = (() => {
     W3 = new THREE.Vector3(),
     FW = new THREE.Vector3(),
     one = new THREE.Vector3(1, 1, 1),
-    WIN_DAY = new THREE.Color(0x2a3036),
-    WIN_NIGHT = new THREE.Color(0xffd7a0).multiplyScalar(2.6), // 1より明るくして、にじむようにする
+    WIN_NIGHT = 2.6, // 窓の灯り：1より明るくして、にじむようにする
     C3 = new THREE.Vector3(),
     Sg = new THREE.Vector3(),
     LAMP_DAY = new THREE.Color(0x2a3036),
@@ -201,20 +174,17 @@ G.trains = (() => {
                     dd = Math.hypot(ex, ez);
                   if (dd > (lit > 0 ? 4000 : 2500) || (dd > 160 && ex * fw.x + ez * fw.z < dd * 0.25 * fwl)) continue;
                 }
-                Qn.setFromAxisAngle(Y, -a);
-                if (tilt) Qn.multiply(Qp.setFromAxisAngle(Z, tilt)); // 坂では線路に沿って傾ける（水平のままだと、車両が段々に見える）
+                Qn.setFromAxisAngle(Y, dir > 0 ? -a : Math.PI - a); // 進む向きが車両の +x（前は白い灯り、後ろは赤い灯り）
+                if (tilt) Qn.multiply(Qp.setFromAxisAngle(Z, tilt * dir)); // 坂では線路に沿って傾ける（水平のままだと、車両が段々に見える）
                 V3.set(x * S - Math.sin(a) * off, h + 0.45 + 1.75, y * S + Math.cos(a) * off);
                 {
                   const dd = Math.hypot(V3.x - cp.x, V3.z - cp.z);
                   if (dd < nd) (nd = dd), (nx = V3.x), (nz = V3.z);
                 }
                 M.compose(V3, Qn, one);
-                body.setMatrixAt(n, M);
+                body.setMatrixAt(n++, M);
                 W3.copy(V3);
-                W3.y += 0.35;
-                M.compose(W3, Qn, one);
-                win.setMatrixAt(n, M);
-                n++;
+                W3.y += 0.35; // 窓の高さ
                 // 窓の鏡像（水面で折り返した点）とカメラを結ぶ線が水面を切る所に筋を置く。そこが湖の上のときだけ。
                 // 映り込みが見えるのは近くの電車だけ：カメラから約1.3kmで薄れはじめ、約3kmで消える（遠くの駅に止まる電車は映さない）
                 const dc = Math.hypot(W3.x - cp.x, W3.z - cp.z),
@@ -230,20 +200,20 @@ G.trains = (() => {
                     C3.set(gx + ((cp.x - gx) / d) * d * 0.08, wy + 0.05, gz + ((cp.z - gz) / d) * d * 0.08);
                     // 幅：こちらから見た車両の長さ（斜めから見るほど狭い）。窓の筋が、車両の窓の並びに重なる
                     const vw = Math.abs(Math.cos(a) * ((cp.z - gz) / d) - Math.sin(a) * ((cp.x - gx) / d));
-                    M.compose(C3, Qn, Sg.set(CAR * 0.9 * Math.max(0.2, vw), 1, d * 0.2));
+                    M.compose(C3, Qn, Sg.set(CAR * 1.25 * Math.max(0.2, vw), 1, d * 0.34));
                     glow.setMatrixAt(ng, M);
-                    glow.setColorAt(ng++, GC.copy(GLOW).multiplyScalar(0.3 * lit * fade * fade));
+                    glow.setColorAt(ng++, GC.copy(GLOW).multiplyScalar(0.13 * lit * fade * fade));
                   }
                 }
               }
               // 速さ（実寸 m/s）は、0.5秒後の先頭の位置との差から
               if (nd < 600) near.push({ x: nx, z: nz, d: nd, v: Math.abs(headAt(sched[dir > 0 ? 0 : 1], tau + 0.5) - head) * 2, ground: K !== G.kosei }); // ground：地上を走る線（踏切がある）
             }
-      body.count = win.count = n;
+      body.count = n;
       glow.count = ng;
-      uploadTo(body.instanceMatrix, n * 16), uploadTo(win.instanceMatrix, n * 16), uploadTo(glow.instanceMatrix, ng * 16); // 走っている分だけ送る
+      uploadTo(body.instanceMatrix, n * 16), uploadTo(glow.instanceMatrix, ng * 16); // 走っている分だけ送る
       // 夕方から窓が灯る
-      winM.color.lerpColors(WIN_DAY, WIN_NIGHT, lit);
+      body.material.emissiveIntensity = WIN_NIGHT * lit;
       if (glow.instanceColor) glow.instanceColor.needsUpdate = true;
       // 駅のホームの灯り
       for (const m of G.stationLamps || []) m.color.lerpColors(LAMP_DAY, LAMP_NIGHT, lit);

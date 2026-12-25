@@ -59,5 +59,6 @@ renderer.shadowMap.autoUpdate = false; // 影は本描画の前に2フレーム�
 renderer.setPixelRatio(Math.min(devicePixelRatio, MOBILE ? 1.5 : 2));
 const scene = new THREE.Scene(),
   camera = new THREE.PerspectiveCamera(50, 1, 0.5, 12000);
+if (Q.has("debug")) tagParts = (part) => scene.traverse((o) => void (o.userData.part ||= part)); // 確認用の名札（00-head.js の seedPart）
 scene.matrixWorldAutoUpdate = false; // 物の位置の計算は、1コマに1回だけ自分で行う（52-frame-render.js の upd）
 scene.fog = new THREE.Fog(0x9bb7c8, 800, 5000);

@@ -1,117 +1,34 @@
-/* ---------- 南湖の街（大津・草津の湖岸）：現代の建物を12種類で。タワーマンション・中層マンション（横に続くバルコニー／縦の格子）・
+/* ---------- 南湖の街（大津・草津の湖岸）：現代の建物を13種類で。場所・種類・高さは 03e-city-sites.js（実際の位置）。タワーマンション・中層マンション（横に続くバルコニー／縦の格子）・
    ガラス張りのオフィス（縦の方立／横の帯窓）・窓の並ぶ古いビル（白い壁／砂色のタイル）・低く横に長い商業施設・
-   低層のアパート・細い雑居ビル（色とりどりの看板の帯）・ホテル・学校や役所（横に長い白い建物）。
-   形も一様にしない：高い建物の一部は上の階を細くし（段々）、塔は低い基壇の上に立てる。向きも少しずつずらす。
+   低層のアパート・細い雑居ビル（色とりどりの看板の帯）・ホテル・学校や役所（横に長い白い建物）・工場や倉庫（波板の壁）。
+   形も一様にしない：高い建物の一部は上の階を細くし（段々）、塔は低い基壇の上に立てる。
    湖岸の目印に、びわ湖大津プリンスホテル（38階）。
    建物は実物大。窓の模様は建物の大きさに合わせて繰り返す（階の高さと柱の間隔をそろえる）。夜は種類ごとに窓が灯る ---------- */
 G.city = (() => {
-  const KX_ = 111320 * Math.cos((35.25 * Math.PI) / 180),
-    R = rnd(5150),
-    bl = [];
-  // 種類：fl 階の高さ・bay 柱の間隔（作品の中の長さ）、w・d・h の幅、色の候補
-  const TYPES = {
-    tower: { fl: 3.1, bay: 3.6, w: [18, 26], d: [14, 20], h: [45, 80], cols: [0xf1efe9, 0xe4e1da, 0xd9d6cf, 0xe9e2d4] },
-    mansion: { fl: 3.0, bay: 3.6, w: [22, 38], d: [10, 14], h: [16, 42], cols: [0xefece6, 0xe4e0d8, 0xd7d4cd, 0xcfcac1, 0xc4c3bf] },
-    office: { fl: 4.0, bay: 3.2, w: [16, 30], d: [14, 24], h: [20, 54], cols: [0xa9b8c4, 0x9fb0bb, 0xb9c3c9, 0x8fa2ad] },
-    old: { fl: 3.5, bay: 3.0, w: [14, 26], d: [10, 18], h: [10, 30], cols: [0xe6e3dc, 0xd6d2c9, 0xcbc6bd, 0xc6c7c4, 0xbbb4ab] },
-    mall: { fl: 5.0, bay: 6.0, w: [40, 70], d: [28, 46], h: [9, 16], cols: [0xe6e2da, 0xd4d0c8, 0xc8c2b6] },
-    mansion2: { fl: 3.0, bay: 3.2, w: [20, 34], d: [11, 15], h: [18, 36], cols: [0xd9d3c8, 0xcac5bc, 0xe2ded5, 0xbab7b1] },
-    office2: { fl: 3.8, bay: 4.0, w: [18, 32], d: [16, 26], h: [16, 40], cols: [0xe4e2dc, 0xcfd2d2, 0xb7bcbc] },
-    old2: { fl: 3.4, bay: 3.0, w: [12, 22], d: [10, 16], h: [10, 24], cols: [0xbfae9f, 0xb0a499, 0xc9bcae, 0xa49d96] },
-    apt: { fl: 2.9, bay: 3.4, w: [14, 24], d: [8, 11], h: [6, 12], cols: [0xefebe2, 0xdfd8ca, 0xd6dad8, 0xe4ddd1, 0xcfd5d9] },
-    shop: { fl: 3.3, bay: 2.8, w: [8, 13], d: [10, 16], h: [10, 24], cols: [0xe6e2da, 0xd6d1c8, 0xc8ccce, 0xdcd3c4, 0xbfc5c2] },
-    hotel: { fl: 3.2, bay: 3.4, w: [20, 34], d: [12, 18], h: [24, 44], cols: [0xc4bfb6, 0xb6b3ad, 0xd6d2ca, 0xaaaaa7] },
-    school: { fl: 3.8, bay: 3.6, w: [34, 52], d: [12, 15], h: [11, 15], cols: [0xf2f0ea, 0xe8e6de] },
-  };
-  const pick = (t) => {
-    const r = R();
-    // 大津・草津の湖岸は中層のマンションと古いビルが多く、高い塔はところどころ
-    // 湖岸の一列目は中層・高層が多く、奥ほど低いアパート・雑居ビル・学校が混じる
-    const P0 = [["tower", 0.07], ["mansion", 0.2], ["mansion2", 0.14], ["office", 0.08], ["office2", 0.07], ["hotel", 0.07], ["old", 0.12], ["old2", 0.07], ["shop", 0.06], ["mall", 0.08], ["apt", 0.04]],
-      P1 = [["tower", 0.04], ["mansion", 0.14], ["mansion2", 0.1], ["office", 0.05], ["office2", 0.06], ["hotel", 0.03], ["old", 0.13], ["old2", 0.1], ["shop", 0.12], ["mall", 0.07], ["apt", 0.12], ["school", 0.04]];
-    let acc = 0;
-    for (const [k, w] of t === 0 ? P0 : P1) if (r < (acc += w)) return k;
-    return "old";
-  };
-  const span = ([a, b]) => a + R() * (b - a);
-  // 建物どうしが重ならないか（作品の中の大きさで、中心の間隔が半径の和の8割以上）
-  const free = (x, y, rr) => bl.every((b) => Math.hypot(b[0] - x, b[1] - y) * S >= (rr + Math.hypot(b[2], b[3]) / 2) * 0.8);
-  // 大津祭の曳山の通り（38c-festivals.js）：建物の角が通りにかからないように
-  const street = (G.fest && G.fest.street) || [],
-    offStreet = (x, y, w, d) => {
-      if (street.length < 2) return true;
-      const [a, b] = street,
-        dx = b[0] - a[0],
-        dy = b[1] - a[1];
-      const t = Math.max(0, Math.min(1, ((x - a[0]) * dx + (y - a[1]) * dy) / (dx * dx + dy * dy)));
-      return Math.hypot(a[0] + t * dx - x, a[1] + t * dy - y) * S > Math.hypot(w, d) * 0.5 + 7;
-    };
-  // 川（瀬田川など）の上にかからないか：中心と、まわり8方の建物の縁（2026年12月。それまでは川の上にも建ち、瀬田川の口をふさいでいた）
-  const offRiver = (x, y, w, d) => {
-    const r = (Math.hypot(w, d) * 0.5 + 3) / S;
-    if (inRiver(x, y)) return false;
-    for (let k = 0; k < 8; k++) if (inRiver(x + Math.cos(k * 0.785) * r, y + Math.sin(k * 0.785) * r)) return false;
-    return true;
-  };
-  const onLand = (x, y, w, d) => !inLake(x, y) && !inInner(x, y) && !meishoClear(x, y) && offStreet(x, y, w, d) && distShore(x, y) * S >= Math.hypot(w, d) * 0.5 + 3 && offRiver(x, y, w, d); // 名所（びわ湖ホールなど）の上には建てない
-  // 湖岸の目印：びわ湖大津プリンスホテル（なぎさの湖岸。高さ約133m・38階、細長い楕円の塔）
-  {
-    let [x, y] = ll(135.8884, 35.0062);
-    for (let k = 0; k < 60 && !onLand(x, y, 40, 18); k++) y += 20; // 岸の内側へ
-    if (onLand(x, y, 40, 18)) bl.push([x, y, 40, 18, 133, -0.35, "prince", 0xeceae4]);
-  }
-  for (let i = 0; i < outer.length - 1; i++) {
-    const [x1, y1] = outer[i],
-      [x2, y2] = outer[i + 1];
-    const lo = 136.08 + x1 / KX_,
-      la = 35.25 - y1 / 110540;
-    if (!(la < 35.035 && lo > 135.85 && lo < 135.99)) continue;
-    const L = Math.hypot(x2 - x1, y2 - y1);
-    if (L < 1) continue;
-    let nx = -(y2 - y1) / L,
-      ny = (x2 - x1) / L;
-    if (inLake(x1 + nx * 60, y1 + ny * 60)) {
-      nx = -nx;
-      ny = -ny;
-    }
-    for (let s = 0; s < L; s += 55) {
-      const u = s / L;
-      for (let k = 0; k < 3; k++) {
-        const off = 60 + k * 90 + R() * 60,
-          x = x1 + (x2 - x1) * u + nx * off + (R() - 0.5) * 30,
-          y = y1 + (y2 - y1) * u + ny * off + (R() - 0.5) * 30,
-          ty = pick(k),
-          T = TYPES[ty],
-          bw = span(T.w),
-          bd = span(T.d);
-        // 建物の角まで陸に収まり、ほかの建物と重ならない所だけ
-        if (!onLand(x, y, bw * (ty === "tower" ? 1.7 : 1), bd * (ty === "tower" ? 1.6 : 1)) || !free(x, y, Math.hypot(bw, bd) / 2)) continue;
-        const h = Math.round((span(T.h) * (ty === "tower" || ty === "office" ? (k ? 1 : 0.85) : 1)) / T.fl) * T.fl,
-          rot = Math.atan2(y2 - y1, x2 - x1) + (R() < 0.3 ? Math.PI / 2 : 0) + (R() - 0.5) * 0.24, // 向きを少しずつずらす
-          col = T.cols[Math.floor(R() * T.cols.length)];
-        if (ty === "tower") {
-          // 塔は、低く広い基壇（商業施設の形）の上に
-          const hb = 2 * TYPES.mall.fl;
-          bl.push([x, y, bw * 1.7, bd * 1.6, hb, rot, "mall", TYPES.mall.cols[Math.floor(R() * 3)], 0, true]);
-          bl.push([x, y, bw, bd, h, rot, ty, col, hb]);
-        } else if ((ty === "mansion" || ty === "mansion2" || ty === "office" || ty === "office2" || ty === "hotel") && h > 20 && R() < 0.4) {
-          // 上の階を細くした段々の形：下の部分と、少し細い上の部分（片側に寄せる）
-          const h1 = Math.round((h * (0.55 + R() * 0.2)) / T.fl) * T.fl,
-            sh = (R() < 0.5 ? -1 : 1) * bw * 0.15,
-            cr = Math.cos(rot),
-            sr = Math.sin(rot);
-          bl.push([x, y, bw, bd, h1, rot, ty, col, 0]);
-          bl.push([x + (sh * cr) / S, y + (sh * sr) / S, bw * 0.68, bd * (0.75 + R() * 0.2), h - h1, rot, ty, col, h1, true]);
-        } else bl.push([x, y, bw, bd, h, rot, ty, col, 0]);
-      }
-    }
-  }
+  const R = rnd(5150),
+    TYPES = CITY_TYPES,
+    bl = cityList(); // 建物の一覧（03e-city-sites.js）
 
   // ---- 窓の模様：1枚の絵が「柱の間隔4つ×2階」（升の大きさは16×32。絵は2倍の細かさで描く）。昼の壁（map）と、夜に灯る窓（emissiveMap）----
   // 灯る所（1つの升の中の x, y, 幅, 高さ）
   const LIT = { mansion2: [3, 7, 10, 14], office2: [0, 8, 16, 12], old2: [5, 7, 6, 15], apt: [9, 9, 5, 6], shop: [3, 8, 10, 12], hotel: [3, 7, 10, 16], mansion: [2, 7, 12, 13], tower: [2, 7, 12, 13], office: [1, 1, 14, 22], old: [4, 8, 9, 13] };
-  const paint = (ty, lit) =>
-    cvTex(128, 128, (g) => {
+  // 絵は1枚の重ね（配列テクスチャ）に入れる：0〜12 が昼の壁、13 が無地（屋上の設備）、14〜27 が同じ順の、夜に灯る窓。
+  // 13種類の建物が1つの材質・1つの描き方で済む（描く回数と、開くときの用意が13分の1）
+  const PX = 128,
+    PLAIN = 13,
+    sheet = new Uint8Array(PX * PX * 4 * (PLAIN + 1) * 2).fill(255),
+    cv = document.createElement("canvas");
+  cv.width = cv.height = PX;
+  const cg = cv.getContext("2d", { willReadFrequently: true });
+  sheet.fill(0, PX * PX * 4 * (PLAIN * 2 + 1)); // 無地の夜は灯らない
+  const layer = (n, draw) => {
+    cg.setTransform(1, 0, 0, 1, 0, 0);
+    draw(cg);
+    const px = cg.getImageData(0, 0, PX, PX).data; // 上下を逆に写す（絵の下の端が v=0）
+    for (let y = 0; y < PX; y++) sheet.set(px.subarray(y * PX * 4, (y + 1) * PX * 4), (n * PX + PX - 1 - y) * PX * 4);
+  };
+  const paint = (ty, lit, n) =>
+    layer(n, (g) => {
       const Rr = rnd(ty.length * 131 + (lit ? 7 : 0)),
         box = (c, x, y, w, h) => ((g.fillStyle = c), g.fillRect(x, y, w, h)),
         // 縦に色の移る面（奥まった所は、上の庇の影で上ほど暗い）
@@ -145,6 +62,8 @@ G.city = (() => {
               if (f === 1 && Rr() < 0.25) fade("#ffe8c6", "#d9b98c", x0 + 0.6, y0 + 9, 14.6, 13);
             } else if (ty === "mall" || (ty === "shop" && f === 0)) {
               if (f === 0) fade("#ffe2b4", "#c79a62", x0 + 1, y0 + 5, 14, 17);
+            } else if (ty === "works") {
+              if (f === 1 && Rr() < 0.3) fade("#e8ecec", "#a9b0b0", x0, y0 + 9, 15, 5);
             } else if (on || (ty === "hotel" && Rr() < 0.25)) fade(warm, "#c89a62", x0 + q[0], y0 + q[1], q[2], q[3]);
             if (ty === "apt" && Rr() < 0.5) box("#fff4dc", x0 + 1, y0 + 22, 14, 1.5); // 廊下の灯り
             if (ty === "shop" && Rr() < 0.35) box(["#ffb070", "#a0d8ff", "#ff9aa8", "#c8ff9a"][Math.floor(Rr() * 4)], x0 + 2, y0 + 25, 12, 3);
@@ -165,11 +84,13 @@ G.city = (() => {
             for (let k = 0; k < 14; k += 1.5) box("#ecebe6", x0 + 1 + k, y0 + 18, 0.6, 9);
             box("#f6f5f1", x0 + 0.5, y0 + 17, 15, 1);
           } else if (ty === "office2") {
-            // 横に続く帯窓：各階に1本の長い窓と、白い腰壁
-            fade("#46535d", "#8496a2", x0, y0 + 8, 16, 12);
-            if (Rr() < 0.35) box("rgba(214,214,206,.55)", x0 + 1, y0 + 8, 14, 3 + Rr() * 6); // 下ろした日よけ
-            box("#b3bbbf", x0 + 15.3, y0 + 8, 0.7, 12);
-            shade(x0, y0 + 8, 16, 3, 0.45);
+            // 横に続く帯窓：各階に1本の長い窓と、白い腰壁。窓は細い方立で割れ、ところどころに日よけ。柱の間ごとに、映る空の明るさが違う
+            const k = Math.floor(Rr() * 26);
+            fade(`rgb(${84 + k},${98 + k},${110 + k})`, `rgb(${150 + k},${166 + k},${176 + k})`, x0, y0 + 8, 16, 12);
+            if (Rr() < 0.5) box("rgba(222,221,212,.7)", x0 + 1, y0 + 8, 14, 2 + Rr() * 8);
+            for (const q of [5, 10.3]) box("#a9b3b8", x0 + q, y0 + 8, 0.6, 12);
+            box("#dfe1de", x0 + 14.6, y0 + 7, 1.4, 14); // 柱
+            shade(x0, y0 + 8, 16, 3, 0.4);
             box("#ffffff", x0, y0 + 20, 16, 0.8);
             shade(x0, y0 + 20.8, 16, 4, 0.12);
           } else if (ty === "old2") {
@@ -200,14 +121,16 @@ G.city = (() => {
             fade("#ffffff", "#f1f0ec", x0, y0, 2, 32);
             shade(x0 + 2, y0, 0.8, 32, 0.25);
           } else if (ty === "school") {
-            // 学校や役所：横に長い窓の帯と、白い庇
-            fade("#4d5a65", "#8b9ba6", x0, y0 + 9, 16, 13);
-            if (Rr() < 0.4) box("rgba(226,224,214,.6)", x0 + 1, y0 + 9, 6, 13);
-            box("#d8dcdc", x0 + 15.2, y0 + 9, 0.8, 13);
-            box("#d8dcdc", x0 + 7.6, y0 + 9, 0.6, 13);
-            shade(x0, y0 + 9, 16, 4, 0.5);
-            box("#ffffff", x0, y0 + 22, 16, 2.5);
-            shade(x0, y0 + 24.5, 16, 4, 0.22);
+            // 学校や役所：柱の間ごとに、4枚の引き違い窓と、開いたり閉じたりのカーテン。上に細い庇
+            const k = Math.floor(Rr() * 22);
+            fade(`rgb(${88 + k},${102 + k},${113 + k})`, `rgb(${148 + k},${163 + k},${172 + k})`, x0 + 2, y0 + 9, 14, 13);
+            for (const [q, w] of [[2, 3.4], [12.4, 3.4]]) if (Rr() < 0.6) fade("#d9d6ca", "#ebe8dd", x0 + q, y0 + 9, w * (0.5 + Rr() * 0.8), 13);
+            for (const q of [5.4, 8.8, 12.2]) box("#dde0df", x0 + q, y0 + 9, 0.6, 13);
+            box("#dde0df", x0 + 2, y0 + 12.4, 14, 0.5);
+            shade(x0 + 2, y0 + 9, 14, 3.5, 0.45);
+            fade("#ffffff", "#f3f2ec", x0, y0, 2, 32); // 柱
+            box("#ffffff", x0, y0 + 22, 16, 1.4);
+            shade(x0, y0 + 23.4, 16, 4, 0.18);
           } else if (ty === "office") {
             // ガラスの壁：縦の方立と、各階の腰の帯。ガラスの1枚ごとに、映る空の明るさが少し違う
             const k = Math.floor(Rr() * 24);
@@ -215,6 +138,11 @@ G.city = (() => {
             fade("#56646e", "#6b7982", x0, y0 + 24, 16, 8);
             box("#c3cbd0", x0 + 15.2, y0, 0.8, 32);
             box("#dfe5e8", x0, y0 + 23.6, 16, 0.6);
+          } else if (ty === "works") {
+            // 工場・倉庫：波板の壁の細い縦筋と、上の明かり取りの窓。下の階には、ところどころに大きな戸
+            for (let xx = 0; xx < 16; xx += 1) box("rgba(60,68,74,.13)", x0 + xx, y0, 0.4, 32);
+            if (f === 1) fade("#63707a", "#93a0a8", x0, y0 + 9, 16, 5), box("#d3d6d5", x0 + 15, y0 + 9, 0.8, 5);
+            else if (b % 2) fade("#8f979a", "#b6bcbc", x0 + 2, y0 + 8, 12, 24), shade(x0 + 2, y0 + 8, 12, 5, 0.4);
           } else if (ty === "old") {
             // 窓の並ぶビル：壁に四角い窓と、窓台の影
             win(x0 + 4, y0 + 8, 9, 13);
@@ -237,9 +165,7 @@ G.city = (() => {
   // 陰の面がつぶれないよう、壁の色に比べた明るさを少し足す（以前の建物の自己照明と同じくらい）
   // 夜は弱める（白い壁が光って、暗い窓と白黒の市松に見えないよう）。昼の窓ガラス（絵の暗い所）は、湖の上の空を映してうっすら明るい
   const CITY_FILL = `totalEmissiveRadiance+=diffuseColor.rgb*mix(.24,.042,uNk);
-#ifdef USE_MAP
 totalEmissiveRadiance+=uSkyC*(.2*(1.-uNk)*(1.-smoothstep(.12,.5,dot(sampledDiffuseColor.rgb,vec3(.33)))));
-#endif
 `,
     CITY_U = "uniform float uNk;uniform vec3 uSkyC;";
   const CITY_NK = { value: 0 }; // 夜の度合い
@@ -252,84 +178,128 @@ totalEmissiveRadiance+=uSkyC*(.2*(1.-uNk)*(1.-smoothstep(.12,.5,dot(sampledDiffu
     c = new THREE.Color(),
     mats = [];
   const g = new THREE.Group();
-  for (const ty of Object.keys(TYPES)) {
-    const list = bl.filter((b) => b[6] === ty);
-    if (!list.length) continue;
-    const T = TYPES[ty],
-      m = new THREE.MeshStandardMaterial({
-        color: 0xffffff,
-        roughness: ty === "office" ? 0.35 : 0.85,
-        metalness: ty === "office" ? 0.15 : 0,
-        map: paint(ty, false),
-        emissiveMap: paint(ty, true),
-        emissive: 0xffffff,
-        emissiveIntensity: 0,
-      });
-    for (const t of [m.map, m.emissiveMap]) (t.wrapS = t.wrapT = THREE.RepeatWrapping), (t.anisotropy = 4);
+  const boxes = [], // [x, y, z, 幅, 高さ, 奥行き, 向き, 色, 明るさ, 種類の番号, 窓の横の間隔, 縦の間隔]
+    tys = Object.keys(TYPES);
+  // 窓の絵を貼った箱のままに見えないよう、形を足す（無地の箱で、同じまとまりに）：屋上のすぐ下をめぐる庇、片側に少し出て屋上より高い階段室と縦の明かり取り、
+  // 玄関の庇と柱。y0 は下の端、up は段々の上の部分か
+  const trims = (x, y0, z, w, h, d, r, col, k, ty, up) => {
+    if (ty === "office" || ty === "tower" || ty === "mall" || ty === "works") return;
+    const cr = Math.cos(r),
+      sr = Math.sin(r),
+      v = bHash(x * 1.3, z * 0.7),
+      at = (ox, oz) => [x + ox * cr - oz * sr, z + ox * sr + oz * cr],
+      add = (ox, oy, oz, a, b, c, co, q) => {
+        const [px, pz] = at(ox, oz);
+        boxes.push([px, y0 + oy, pz, a, b, c, r, co, q, PLAIN, 99, 99]);
+      };
+    if (ty !== "shop") add(0, h - 0.95, 0, w + 0.7, 0.45, d + 0.7, col, k * 1.04);
+    if (up || w < 24 || !(ty === "school" || ty === "hotel" || ty === "office2" || ty === "old")) return;
+    const s = v < 0.5 ? 1 : -1;
+    for (let i = 0; i < (w > 46 ? 2 : 1); i++) {
+      const u = s * w * (i ? -0.4 : 0.28);
+      const q = v * 8 - Math.floor(v * 8) < 0.5 ? 1 : -1; // 塔のある側
+      add(u, 0, q * (d / 2 - 2.1), 4.6, h + 2.7, 6, col, k * 0.95);
+      add(u, 2.4, q * (d / 2 + 0.93), 1.3, h - 2.6, 0.1, 0x6f7f8a, 0.9);
+    }
+    const e = -s * w * 0.1,
+      f = [1, -1].find((q) => !inLake(...at(e, q * (d / 2 + 6)).map((n) => n / S)));
+    if (!f) return;
+    add(e, 3.5, f * (d / 2 + 1.8), 8.5, 0.4, 3.8, col, k); // 玄関
+    for (const q of [-3.8, 3.8]) add(e + q, -0.5, f * (d / 2 + 3.3), 0.45, 4.1, 0.45, col, k * 0.9);
+  };
+  tys.forEach((ty, n) => {
+    const T = TYPES[ty];
+    paint(ty, false, n);
+    paint(ty, true, n + PLAIN + 1);
+    for (const [x, y, w, d, h, r, t, col, y0 = 0] of bl)
+      if (t === ty) {
+        // y0：段々の上の部分・基壇の上の塔は、下の部分の高さから
+        const k = 0.92 + R() * 0.12;
+        boxes.push([x * S, landY(x, y) - 0.3 + y0, y * S, w, h + (y0 ? 0 : 0.3), d, r, col, k, n, T.bay * 4, T.fl * 2]);
+        trims(x * S, landY(x, y) - 0.3 + y0, y * S, w, h + (y0 ? 0 : 0.3), d, r, col, k, ty, y0 > 0);
+      }
+  });
+  // 街の外の集落の、鉄筋の建物（21b-building-kinds.js）も、同じ箱と絵で
+  for (const [x, y, z, w, h, d, r, col, k, ty] of G.rcBoxes) {
+    boxes.push([x, y, z, w, h, d, r, col, k, ...(ty ? [tys.indexOf(ty), CITY_TYPES[ty].bay * 4, CITY_TYPES[ty].fl * 2] : [PLAIN, 99, 99])]);
+    if (ty) trims(x, y, z, w, h, d, r, col, k, ty);
+  }
+  // 屋上の設備（機械室・塔屋）：高い建物の屋上に小さな箱を1〜2つ
+  for (const [x, y, w, d, h0, r, ty, , y0 = 0] of bl) {
+    const h = h0 + y0;
+    if (ty === "prince" || ty === "mall" || ty === "school" || h < 18) continue;
+    const n = 1 + (R() < 0.5 ? 1 : 0);
+    for (let k = 0; k < n; k++) {
+      const ox = (R() - 0.5) * w * 0.5,
+        oz = (R() - 0.5) * d * 0.5,
+        cr = Math.cos(r),
+        sr = Math.sin(r),
+        [bw, bh, bd] = [3 + R() * 4, 2 + R() * 2.5, 3 + R() * 3];
+      boxes.push([x * S + ox * cr - oz * sr, landY(x, y) + h, y * S + ox * sr + oz * cr, bw, bh, bd, r, 0xa6a6a0, 1, PLAIN, 99, 99]);
+    }
+  }
+  {
+    const tx = new THREE.DataArrayTexture(sheet, PX, PX, (PLAIN + 1) * 2);
+    tx.colorSpace = THREE.SRGBColorSpace;
+    tx.wrapS = tx.wrapT = THREE.RepeatWrapping;
+    tx.minFilter = THREE.LinearMipmapLinearFilter;
+    tx.magFilter = THREE.LinearFilter;
+    tx.generateMipmaps = tx.needsUpdate = true;
+    tx.anisotropy = 4;
+    const m = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.85, metalness: 0, emissive: 0xffffff, emissiveIntensity: 0 }),
+      vary = "\nflat varying vec3 vSd_;varying vec3 vTop_,vHb_;varying vec2 vCu_;";
     // 窓の模様を、建物の大きさに合わせて繰り返す（箱の面ごとに、幅と高さを柱の間隔・階の高さで割る）。屋根は、縁の立ち上がり（パラペット）に囲まれた灰色の床
     m.onBeforeCompile = (sh) => {
-      sh.vertexShader = sh.vertexShader.replace(
-        "#include <uv_vertex>",
-        `#include <uv_vertex>
+      sh.vertexShader = sh.vertexShader
+        .replace("#include <common>", "#include <common>\nattribute vec3 aCity;" + vary)
+        .replace(
+          "#include <begin_vertex>",
+          `#include <begin_vertex>
+float ft_=position.y<.5&&aCity.z<${PLAIN - 0.5}?3.:0.; // 足もとは地面の下まで延ばす（斜面や浜で、角が浮かないように）
 float sx_=length(instanceMatrix[0].xyz),sy_=length(instanceMatrix[1].xyz),sz_=length(instanceMatrix[2].xyz);
-vec2 cu_=abs(normal.y)>.5?vec2(.02,.02):vec2(uv.x*(abs(normal.x)>.5?sz_:sx_)/${(T.bay * 4).toFixed(2)},uv.y*sy_/${(T.fl * 2).toFixed(2)});
-vMapUv=cu_;vEmissiveMapUv=cu_;vSd_=floor(instanceMatrix[3].xz);
-vTop_=vec3(position.x*sx_,position.z*sz_,step(.5,normal.y));vHb_=vec3(sx_,sz_,position.y*sy_);`,
-      ).replace("#include <common>", "#include <common>\nflat varying vec2 vSd_;varying vec3 vTop_,vHb_;");
-      sh.uniforms.uOn = WIN_ON;
-      sh.uniforms.uNk = CITY_NK;
-      sh.uniforms.uSkyC = skyU.uHor;
+transformed.y-=ft_/sy_;
+vCu_=abs(normal.y)>.5?vec2(.02,.02):vec2(uv.x*(abs(normal.x)>.5?sz_:sx_),uv.y*sy_-ft_)/aCity.xy;
+vSd_=vec3(floor(instanceMatrix[3].xz),aCity.z);
+vTop_=vec3(position.x*sx_,position.z*sz_,step(.5,normal.y));vHb_=vec3(sx_,sz_,position.y*sy_-ft_);`,
+        );
+      Object.assign(sh.uniforms, { uOn: WIN_ON, uNk: CITY_NK, uSkyC: skyU.uHor, tCity: { value: tx } });
       // 灯る窓の割合（WIN_ON）：窓ひとつ（柱の間×階）ごとに、建物の位置から決まる乱数で灯すかを決める（夕方はまばら、宵に多く、夜更けに減る）
       sh.fragmentShader = sh.fragmentShader
-        .replace("#include <common>", "#include <common>\nflat varying vec2 vSd_;varying vec3 vTop_,vHb_;uniform float uOn;" + CITY_U)
+        .replace("#include <common>", "#include <common>" + vary + "uniform float uOn;uniform sampler2DArray tCity;" + CITY_U)
+        .replace("#include <map_fragment>", "vec4 sampledDiffuseColor=texture(tCity,vec3(vCu_,vSd_.z));diffuseColor*=sampledDiffuseColor;")
+        .replace("#include <roughnessmap_fragment>", `bool og_=abs(vSd_.z-${tys.indexOf("office")}.)<.5;float roughnessFactor=og_?.35:roughness;`) // ガラス張りのオフィスだけ、つやがある
+        .replace("#include <metalnessmap_fragment>", "float metalnessFactor=og_?.15:metalness;")
         .replace(
           "#include <color_fragment>",
           // 屋上：明るい縁と、その内側の影、雨じみのむらのある灰色の床。壁：足もとほど暗く、上ほど空の光で明るい
           `#include <color_fragment>
-if(vTop_.z>.5){vec2 e_=vHb_.xy*.5-abs(vTop_.xy);float ed_=min(e_.x,e_.y),pw_=max(fwidth(ed_),.05),n_=sin(vTop_.x*.7+vSd_.x)*sin(vTop_.y*.9+vSd_.y*1.3)*.5+.5;
-vec3 fl_=mix(vec3(.3,.31,.31),vec3(.42,.42,.4),fract(sin(dot(vSd_,vec2(12.9,78.2)))*437.5))*(.88+.2*n_);
+if(vSd_.z>${PLAIN - 0.5}){}
+else if(vTop_.z>.5){vec2 e_=vHb_.xy*.5-abs(vTop_.xy);float ed_=min(e_.x,e_.y),pw_=max(fwidth(ed_),.05),n_=sin(vTop_.x*.7+vSd_.x)*sin(vTop_.y*.9+vSd_.y*1.3)*.5+.5;
+vec3 fl_=mix(vec3(.3,.31,.31),vec3(.42,.42,.4),fract(sin(dot(vSd_.xy,vec2(12.9,78.2)))*437.5))*(.88+.2*n_);
 diffuseColor.rgb=mix(diffuseColor.rgb*.9,fl_*mix(.62,1.,smoothstep(.6,2.6,ed_)),smoothstep(.6-pw_*.5,.6+pw_*.5,ed_));}
+else if(vHb_.z<.45)diffuseColor.rgb=vec3(.2,.2,.19); // 基礎
 else diffuseColor.rgb*=mix(.7,1.,smoothstep(0.,9.,vHb_.z))*(.94+.08*smoothstep(8.,60.,vHb_.z));`,
         )
         .replace(
           "#include <emissivemap_fragment>",
-          "#include <emissivemap_fragment>\n{float r_=fract(sin(dot(floor(vEmissiveMapUv*vec2(4.,2.))+vSd_*1.37,vec2(12.9898,78.233)))*43758.5);totalEmissiveRadiance*=step(r_,uOn)*(.45+.55*fract(r_*7.13))*mix(vec3(1.,.9,.74),vec3(1.,.97,.92),step(.8,fract(r_*3.7)));}\n" + CITY_FILL,
+          `if(uNk>0.){float r_=fract(sin(dot(floor(vCu_*vec2(4.,2.))+vSd_.xy*1.37,vec2(12.9898,78.233)))*43758.5);totalEmissiveRadiance*=texture(tCity,vec3(vCu_,vSd_.z+${PLAIN + 1}.)).rgb*step(r_,uOn*mix(.22,1.,fract(sin(dot(vSd_.xy,vec2(39.3,11.1)))*2743.7)))*(.45+.55*fract(r_*7.13))*mix(vec3(1.,.9,.74),vec3(1.,.97,.92),step(.8,fract(r_*3.7)))*step(.45,vHb_.z);}
+` + CITY_FILL.replace("uSkyC*(", "uSkyC*step(.45,vHb_.z)*("), // 基礎には、灯りも空の映りも無い
         );
     };
-    m.customProgramCacheKey = () => "city-" + ty;
+    m.customProgramCacheKey = () => "city";
+    fitGround(m);
     mats.push(m);
-    const I = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1).translate(0, 0.5, 0), m, list.length);
-    list.forEach(([x, y, w, d, h, r, , col, y0 = 0], i) => {
-      // y0：段々の上の部分・基壇の上の塔は、下の部分の高さから
-      M.compose(V.set(x * S, landY(x, y) - 0.3 + y0, y * S), Qq.setFromEuler(E.set(0, -r, 0)), Sc.set(w, h + (y0 ? 0 : 0.3), d));
-      I.setMatrixAt(i, M);
-      I.setColorAt(i, c.setHex(col).multiplyScalar(0.92 + R() * 0.12));
+    const I = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1).translate(0, 0.5, 0), m, boxes.length),
+      at = new Float32Array(boxes.length * 3);
+    boxes.forEach(([x, y, z, w, h, d, r, col, k, n, a, b], i) => {
+      I.setMatrixAt(i, M.compose(V.set(x, y, z), Qq.setFromEuler(E.set(0, -r, 0)), Sc.set(w, h, d)));
+      I.setColorAt(i, c.setHex(col).multiplyScalar(k));
+      at.set([a, b, n], i * 3);
     });
-    I.castShadow = I.receiveShadow = false;
+    I.geometry.setAttribute("aCity", new THREE.InstancedBufferAttribute(at, 3));
+    I.castShadow = I.receiveShadow = QUALITY.treeShadow;
+    I.userData.farRefl = true;
     g.add(I);
-  }
-  // 屋上の設備（機械室・塔屋）：高い建物の屋上に小さな箱を1〜2つ
-  {
-    const tops = [];
-    for (const [x, y, w, d, h0, r, ty, , y0 = 0] of bl) {
-      const h = h0 + y0;
-      if (ty === "prince" || ty === "mall" || ty === "school" || h < 18) continue;
-      const n = 1 + (R() < 0.5 ? 1 : 0);
-      for (let k = 0; k < n; k++) {
-        const ox = (R() - 0.5) * w * 0.5,
-          oz = (R() - 0.5) * d * 0.5,
-          cr = Math.cos(r),
-          sr = Math.sin(r);
-        tops.push([x * S + ox * cr - oz * sr, landY(x, y) + h, y * S + ox * sr + oz * cr, 3 + R() * 4, 2 + R() * 2.5, 3 + R() * 3, r]);
-      }
-    }
-    const T = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1).translate(0, 0.5, 0), new THREE.MeshStandardMaterial({ color: 0xb8b8b2, roughness: 0.9 }), Math.max(1, tops.length));
-    tops.forEach(([x, y, z, w, h, d, r], i) => {
-      M.compose(V.set(x, y, z), Qq.setFromEuler(E.set(0, -r, 0)), Sc.set(w, h, d));
-      T.setMatrixAt(i, M);
-    });
-    T.count = tops.length;
-    g.add(T);
   }
   // びわ湖大津プリンスホテル：細長い楕円の塔。白い壁に、階ごとの窓の帯
   {
@@ -364,7 +334,7 @@ else diffuseColor.rgb*=mix(.7,1.,smoothstep(0.,9.,vHb_.z))*(.94+.08*smoothstep(8
         });
       for (const t of [m.map, m.emissiveMap]) {
         t.wrapS = t.wrapT = THREE.RepeatWrapping;
-        t.repeat.set(10, h / 3.5 / 8);
+        t.repeat.set(14, h / 3.5 / 8);
       }
       m.onBeforeCompile = (sh) => {
         sh.uniforms.uNk = CITY_NK;
@@ -424,16 +394,25 @@ else diffuseColor.rgb*=mix(.7,1.,smoothstep(0.,9.,vHb_.z))*(.94+.08*smoothstep(8
       for (let k = 0; k < 24; k++) {
         const side = k >> 2; // 面の順は +x -x +y -y +z -z
         if (side === 2 || side === 3) bu.setXY(k, 0.02, 0.98);
-        else bu.setX(k, (bu.getX(k) * (side < 2 ? d * 2.2 : w * 1.6)) / 24);
+        else bu.setX(k, (bu.getX(k) * (side < 2 ? d * 1.8 : w * 1.24)) / 24);
       }
       m2.onBeforeCompile = m.onBeforeCompile;
       m2.customProgramCacheKey = m.customProgramCacheKey;
       mats.push(m2);
       const base = new THREE.Mesh(bg, m2);
       base.position.copy(tw.position);
-      base.scale.set(w * 1.6, 12, d * 2.2);
+      base.scale.set(w * 1.24, 9, d * 1.8);
       base.rotation.y = -r;
       g.add(base);
+      // 西の大広間（コンベンションホール）：南北に長い白い棟に、丸い屋根が並ぶ
+      const hall = new THREE.Mesh(bg, m2),
+        hy = landY(x - 46 / S, y) - 0.3,
+        ribs = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.5, 0.5, 1, 14, 1, false, 0, Math.PI).rotateZ(Math.PI / 2), new THREE.MeshStandardMaterial({ color: 0xdfe1df, roughness: 0.6, side: THREE.DoubleSide }), 9);
+      hall.position.set(x * S - 46, hy, y * S);
+      hall.scale.set(26, 9, 88);
+      g.add(hall);
+      for (let k = 0; k < 9; k++) ribs.setMatrixAt(k, M.compose(V.set(x * S - 46, hy + 8.9, y * S + (k - 4) * 9.7), Qq.setFromEuler(E.set(0, 0, 0)), Sc.set(26, 5, 9.7)));
+      g.add(ribs);
     }
   }
   scene.add(g);

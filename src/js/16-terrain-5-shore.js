@@ -4,7 +4,7 @@
    地形そのものから作るので、水と陸の境目にぴったり合う。
    描き直すのは、カメラが絵の端に近づいたとき・細かい網目（G.nearPatch）が作り直されたとき・湖の水位が変わったときだけ */
 const SHORE = (() => {
-  const D = 4, // この深さ（作品の単位）より深い所は区別しない
+  const D = 4, // この深さ（作品の単位）より深い所は区別しない。陸は、水面からの高さをマイナスで（平らな浜でも、際の傾きが分かるように）
     HALF = 220, // 絵の範囲（カメラから）
     N = { high: 1024, mid: 768, low: 512 }[QUAL] || 768,
     rt = new THREE.WebGLRenderTarget(N, N, { type: THREE.HalfFloatType, depthBuffer: false }),
@@ -26,7 +26,7 @@ const SHORE = (() => {
       vertexShader: `attribute float aNear,aCell,aSink;uniform vec4 uC,uNear;varying float vD;void main(){vec3 p=(modelMatrix*vec4(position,1.)).xyz;
 if(aNear<.5&&uNear.w>.5){vec2 dn=abs(p.xz-uNear.xy);if(max(dn.x,dn.y)<uNear.z-aCell)p.y-=80.;else if(max(dn.x,dn.y)<uNear.z)p.y-=.6;}p.y-=80.*aSink;
 vD=uC.w-p.y;gl_Position=vec4((p.xz-uC.xy)*uC.z,0.,1.);}`,
-      fragmentShader: `varying float vD;void main(){gl_FragColor=vec4(vec3(clamp(vD/${glf(D)},0.,1.)),1.);}`,
+      fragmentShader: `varying float vD;void main(){gl_FragColor=vec4(vec3(clamp(vD/${glf(D)},-1.,1.)),1.);}`,
     }),
     list = [], // [元の網目, 描く写し]
     last = { nx: NaN, nz: NaN, on: -1 };

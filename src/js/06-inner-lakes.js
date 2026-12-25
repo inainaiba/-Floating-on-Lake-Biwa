@@ -91,6 +91,7 @@ RIVERS.forEach((p, i) => {
       rivIdx.get(k).push(i);
     }
 });
+const riverCell = (x, y) => rivIdx.has(rivKey(Math.floor(x / RIV_CELL), Math.floor(y / RIV_CELL))); // この1km四方に川か池があるか（細かく調べる前に）
 const inRiver = (x, y) => {
   const l = rivIdx.get(rivKey(Math.floor(x / RIV_CELL), Math.floor(y / RIV_CELL)));
   if (l) for (const i of l) if (inBox(RIV_BOX, i, x, y) && inPoly(x, y, RIVERS[i][0]) && !RIVERS[i].some((h, k) => k && inPoly(x, y, h))) return true;

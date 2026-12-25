@@ -52,11 +52,11 @@ const TM = 26000,
 // 湖は岸から少しずつ深くなる。岸から3kmより遠くでは値が変わらないので、岸までの距離はそこで打ち切る
 // 高さ＝岸の形 A ＋ 標高 × 岸からの効き B（B は水際で小さく、岸から800mで1）。B は細かい地形（下の NEAR）にも使う
 let terrShapeB = 0;
-function terrShape(x, y, lh) {
-  const d = distShore(x, y, 3000),
-    sm = Math.min(1, d / 300),
+const terrShape = (x, y, lh) => terrShapeAt(distShore(x, y, 3000), inLake(x, y), lh);
+function terrShapeAt(d, wet, lh) {
+  const sm = Math.min(1, d / 300),
     rise = sm * sm * (3 - 2 * sm);
-  if (inLake(x, y)) {
+  if (wet) {
     terrShapeB = 0;
     return -Math.min(14, 1 + d * 0.06);
   }
@@ -114,6 +114,11 @@ function nearRes(gi, gj) {
     b = nearBlk.get(Math.floor(gi / bs) * 65536 + Math.floor(gj / bs));
   return b ? nearCell(b, gi % bs, gj % bs) : null;
 }
+function nearCor(gi, gj) {
+  const bs = NEAR.bs,
+    k = Math.floor(gi / bs) * 65536 + Math.floor(gj / bs);
+  return shoreCorr(k, nearBlk.get(k), gi % bs, gj % bs);
+}
 // 粗い地形の高さ（実寸m、湖は負）と、岸からの効き B の補間
 function terrGrid(x, y, arr = terrH) {
   const i = Math.max(0, Math.min(TW - 1.001, (x - tx0) / tdx)),
@@ -139,16 +144,21 @@ function nearAt(x, y) {
   if (!B) return null;
   const p = i - bi * bs,
     q = j - bj * bs;
-  let a, b, c, e;
-  if (p < bs - 1 && q < bs - 1) (a = nearCell(B, p, q)), (b = nearCell(B, p + 1, q)), (c = nearCell(B, p, q + 1)), (e = nearCell(B, p + 1, q + 1)); // 4点とも同じ区画
-  else {
+  let a, b, c, e, a1, b1, c1, e1; // a〜e：標高の差、a1〜e1：岸の線に合わせる差（15c-shoreline.js の shoreCorr）
+  const k0 = bi * 65536 + bj;
+  if (p < bs - 1 && q < bs - 1) {
+    // 4点とも同じ区画
+    (a = nearCell(B, p, q)), (b = nearCell(B, p + 1, q)), (c = nearCell(B, p, q + 1)), (e = nearCell(B, p + 1, q + 1));
+    (a1 = shoreCorr(k0, B, p, q)), (b1 = shoreCorr(k0, B, p + 1, q)), (c1 = shoreCorr(k0, B, p, q + 1)), (e1 = shoreCorr(k0, B, p + 1, q + 1));
+  } else {
     (a = nearCell(B, p, q)), (b = nearRes(i + 1, j)), (c = nearRes(i, j + 1)), (e = nearRes(i + 1, j + 1));
     if (b === null || c === null || e === null) return null;
+    (a1 = shoreCorr(k0, B, p, q)), (b1 = nearCor(i + 1, j)), (c1 = nearCor(i, j + 1)), (e1 = nearCor(i + 1, j + 1));
   }
   const f = u - i,
     g = v - j,
-    res = (a * (1 - f) + b * f) * (1 - g) + (c * (1 - f) + e * f) * g;
-  return terrGrid(x, y) + res * terrGrid(x, y, terrB);
+    mix = (a, b, c, e) => (a * (1 - f) + b * f) * (1 - g) + (c * (1 - f) + e * f) * g;
+  return terrGrid(x, y) + mix(a, b, c, e) * terrGrid(x, y, terrB) + mix(a1, b1, c1, e1);
 }
 // 地形の頂点の色（高さ h は実寸m）
 const terrColor = (h) =>
@@ -182,6 +192,7 @@ if (nearBlk.size)
         }
       if (n >= 13) terrHD[j * TW + i] = Math.max(terrH[j * TW + i] < 0 ? -Infinity : 0, s / n);
     }
+shoreFit(terrHD);
 const terrGeo = new THREE.PlaneGeometry((TW - 1) * tdx * S, (TH - 1) * tdy * S, TW - 1, TH - 1).rotateX(
   -Math.PI / 2,
 );

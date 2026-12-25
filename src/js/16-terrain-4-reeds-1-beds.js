@@ -38,7 +38,7 @@ const reedPts = [];
             sg = inLake(px + nx * 60, py + ny * 60) ? 1 : -1,
             x = px + nx * q * sg + (R() - 0.5) * 20,
             y = py + ny * q * sg + (R() - 0.5) * 20;
-          if (inLake(x, y) && depth(x, y) < 4 && !katsuraShore(x, y)) reedPts.push([x, y]);
+          if (inLake(x, y) && depth(x, y) < 4 && !reedGap(x, y)) reedPts.push([x, y]);
         }
       }
     }
@@ -47,8 +47,7 @@ const reedPts = [];
 const reedGeo = reedGeom();
 const reeds = new THREE.InstancedMesh(reedGeo, reedMat(true), reedPts.length * QUALITY.reedPer);
 {
-  const m = new THREE.Matrix4(),
-    R = rnd(9);
+  const m = new THREE.Matrix4();
   // ヨシ原の縁：まわりの株が少ない所（群落の端・沖側）ほど、まとまりを細く、少しだけ低くして、四角い塊の縁を崩す
   //（低くしすぎると、丸い茂みが水に浮いているように見える）
   const cell = (x, y) => Math.floor(x / 60) + "," + Math.floor(y / 60),
@@ -64,6 +63,7 @@ const reeds = new THREE.InstancedMesh(reedGeo, reedMat(true), reedPts.length * Q
   let i = 0;
   G.reedCells = new Map(); // 近くの形の株（43e-reed-near.js）が使う、まとまりの行列（作品の32単位の升ごと。x, z, 横の行列4つ, 高さの倍率）
   reedPts.forEach(([x, y], j) => {
+    const R = rnd((Math.imul(Math.round(x * 8), 73856093) ^ Math.imul(Math.round(y * 8), 19349663)) >>> 0); // 株ごとの乱数（1か所を空けても、ほかの株は変わらない）
     const e = Math.min(1, Math.max(0, (ns[j] / med - 0.2) / 0.7));
     for (let k = 0; k < QUALITY.reedPer; k++) {
       const s = (0.88 + R() * 0.3) * (0.85 + 0.3 * vnoise(x / 700, y / 700)) * (0.56 + 0.44 * e); // 背丈をそろえて、群落の帯に
@@ -81,15 +81,18 @@ const reeds = new THREE.InstancedMesh(reedGeo, reedMat(true), reedPts.length * Q
 
 // 内湖の水面（陸より少し上の静かな面）とまわりのヨシ
 const INNER_Y = 0.63;
-const innerMat = new THREE.MeshBasicMaterial({ color: 0x3f6152, side: THREE.DoubleSide });
-G.innerMeshes = [];
-for (const p of [...innerPolys, ...innerChan]) {
-  const m = new THREE.Mesh(
-    new THREE.ShapeGeometry(new THREE.Shape(p.map(([x, y]) => new THREE.Vector2(x * S, -y * S))), 4).rotateX(
-      -Math.PI / 2,
-    ),
-    water.material,
-  );
+G.innerMeshes = []; // 映り込みを描く間は隠す水面
+{
+  // 内湖と水路の水面を、1つの形に（枚数の分だけ描く回数が増えるため）
+  const P = [];
+  for (const p of [...innerPolys, ...innerChan]) {
+    const g = new THREE.ShapeGeometry(new THREE.Shape(p.map(([x, y]) => new THREE.Vector2(x * S, -y * S))), 4).toNonIndexed().attributes.position;
+    for (let k = 0; k < g.count; k++) P.push(g.getX(k), 0, -g.getY(k));
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute("position", new THREE.Float32BufferAttribute(P, 3));
+  g.computeVertexNormals();
+  const m = new THREE.Mesh(g, water.material);
   m.frustumCulled = false;
   m.position.y = INNER_Y;
   m.renderOrder = water.renderOrder;

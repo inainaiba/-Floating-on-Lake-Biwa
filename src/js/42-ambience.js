@@ -2,30 +2,11 @@
 G.ambience = (() => {
   const R = rnd(7171);
   // 釣り舟：湖岸から少し沖を、ゆっくり行き来する小舟（自分の近くに3そう）
-  const hullM = new THREE.MeshLambertMaterial({ color: 0x5a4a3a }),
-    roofM2 = new THREE.MeshLambertMaterial({ color: 0xd8d4c8 }),
-    manM = new THREE.MeshLambertMaterial({ color: 0x2a2a2e });
   const mkBoat = () => {
-    const g = new THREE.Group();
-    const h = new THREE.Mesh(new THREE.BoxGeometry(6, 0.7, 1.6), hullM);
-    h.position.y = 0.2;
-    g.add(h);
-    const bow = new THREE.Mesh(new THREE.ConeGeometry(0.8, 1.6, 4).rotateZ(-Math.PI / 2).rotateX(Math.PI / 4), hullM);
-    bow.position.set(3.6, 0.25, 0);
-    bow.scale.set(1, 0.45, 1);
-    g.add(bow);
-    const man = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.28, 1.2, 6), manM);
-    man.position.set(-1.6, 1.1, 0);
-    g.add(man);
-    const hat = new THREE.Mesh(new THREE.ConeGeometry(0.45, 0.25, 8), roofM2);
-    hat.position.set(-1.6, 1.85, 0);
-    g.add(hat);
-    const rod = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.02, 4.5, 4), manM);
-    rod.position.set(0.2, 1.8, 0);
-    rod.rotation.z = -1.0;
-    g.add(rod);
+    const g = new THREE.Mesh(SMALL_BOAT.hood, SMALL_BOAT.mat); // 幌つきの小舟（24c-small-boats.js）
+    g.scale.setScalar(1.15);
     g.visible = false;
-    mergeStatic(g); // 舟の部品を材質ごとに束ねる
+    g.castShadow = QUALITY.treeShadow;
     scene.add(g);
     return { g, a: R() * 6.28, r: 0, cx: 0, cz: 0, sp: 0.004 + R() * 0.004, on: false };
   };

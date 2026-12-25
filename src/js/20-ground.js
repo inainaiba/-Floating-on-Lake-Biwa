@@ -19,6 +19,8 @@ function dryAt(x, y) {
 }
 // 家の土台の高さ（実寸m）：ほかの物は地面の少し上（landY の 0.6。田や道が起伏に埋もれないため）に置くが、家は地面にじかに据える（0.05 上）
 const houseM = (x, y) => Math.max(0, groundM(x, y) - 0.55 / (S * VEX));
+// 石の高さ：地面にじかに置き、下の3割ほどを埋める。水の中では底に沈めず、頭だけ出す（s は石の大きさ）
+const stoneY = (x, y, s) => (inLake(x, y) ? Math.max(-0.35, landY(x, y) - 0.6 - 0.3) : landY(x, y) - 0.6) + s * 0.22;
 function groundH(x, y) {
   const ih = isleH(x, y);
   if (ih !== null) return ih;

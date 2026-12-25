@@ -106,59 +106,8 @@
       wallM.emissive.lerpColors(WE_DAY, WE_N.lerpColors(WE_NIGHT, WE_MOON, Math.min(1, G.moonLit || 0)), lit);
     });
   }
-  // 港の小舟：とがった舳先・内側の床・船べりの線・船尾の船外機。半分ほどは青い幌（ほろ）付き。
-  // 部品ごとの色は頂点の色で持ち、舟ごとの色（白・水色など）を掛ける。波にあわせてゆっくり上下・横揺れ
-  const boatGeo = (() => {
-    const parts = [],
-      paint = (g, fn) => {
-        g = g.index ? g.toNonIndexed() : g;
-        g.computeVertexNormals();
-        const p = g.attributes.position,
-          n = g.attributes.normal,
-          c = [];
-        for (let i = 0; i < p.count; i++) c.push(...fn(p.getX(i), p.getY(i), p.getZ(i), n.getY(i)));
-        g.setAttribute("color", new THREE.Float32BufferAttribute(c, 3));
-        g.deleteAttribute("uv");
-        parts.push(g);
-      };
-    // 船体：箱の前の方を細めて舳先をとがらせ、少し反り上げる。底は細く
-    const h = new THREE.BoxGeometry(5, 0.8, 1.8, 6, 2, 1),
-      hp = h.attributes.position;
-    for (let i = 0; i < hp.count; i++) {
-      let x = hp.getX(i),
-        y = hp.getY(i),
-        z = hp.getZ(i);
-      const t = Math.max(0, (x - 0.8) / 1.7);
-      z *= 1 - Math.pow(t, 1.3) * 0.96;
-      if (y > 0) y += t * t * 0.35;
-      else z *= 0.62;
-      hp.setXYZ(i, x, y, z);
-    }
-    paint(h, (x, y, z, ny) => (ny > 0.8 ? [0.5, 0.42, 0.33] : y > 0.22 + Math.max(0, (x - 0.8) / 1.7) ** 2 * 0.35 ? [0.32, 0.4, 0.55] : y < -0.25 ? [0.42, 0.36, 0.3] : [1, 1, 1]));
-    // 船外機
-    paint(new THREE.BoxGeometry(0.45, 0.9, 0.4).translate(-2.65, 0.45, 0), () => [0.16, 0.17, 0.19]);
-    // 座板
-    paint(new THREE.BoxGeometry(0.3, 0.08, 1.5).translate(0.4, 0.38, 0), () => [0.62, 0.52, 0.4]);
-    const join = (list) => {
-      const g = new THREE.BufferGeometry();
-      for (const k of ["position", "normal", "color"]) {
-        const arrs = list.map((q) => q.attributes[k].array),
-          out = new Float32Array(arrs.reduce((n, q) => n + q.length, 0));
-        let o = 0;
-        for (const q of arrs) out.set(q, o), (o += q.length);
-        g.setAttribute(k, new THREE.BufferAttribute(out, 3));
-      }
-      return g;
-    };
-    const plain = join(parts);
-    // 幌：2本の柱と、少し反った屋根
-    paint(new THREE.BoxGeometry(0.08, 1.1, 0.08).translate(-1.5, 0.95, 0.7), () => [0.7, 0.7, 0.7]);
-    paint(new THREE.BoxGeometry(0.08, 1.1, 0.08).translate(-1.5, 0.95, -0.7), () => [0.7, 0.7, 0.7]);
-    paint(new THREE.BoxGeometry(1.8, 0.06, 1.7).translate(-1.9, 1.5, 0), () => [0.3, 0.48, 0.72]);
-    return [plain, join(parts)];
-  })();
-  const boatM = new THREE.MeshLambertMaterial({ vertexColors: true, emissive: 0x101010 }),
-    BIs = boatGeo.map((g, k) => new THREE.InstancedMesh(g, boatM, boats_.length)),
+  // 港の小舟（形は 24c-small-boats.js）。舟ごとの色（白・水色など）を掛ける。波にあわせてゆっくり上下・横揺れ
+  const BIs = [SMALL_BOAT.plain, SMALL_BOAT.hood].map((g) => new THREE.InstancedMesh(g, SMALL_BOAT.mat, boats_.length)),
     c = new THREE.Color(),
     bob = [];
   BIs.forEach((m) => (m.count = 0));

@@ -19,6 +19,8 @@ if (LOOK.show.reedCycle) {
   tx.wrapS = tx.wrapT = THREE.RepeatWrapping;
   const mat = fitGround(new THREE.MeshLambertMaterial({ map: tx, color: 0xffffff, emissive: 0x15110a, side: THREE.DoubleSide }));
   const M = new THREE.Matrix4(),
+    M0 = new THREE.Matrix4(),
+    ONE = new THREE.Vector3(1, 1, 1),
     Q = new THREE.Quaternion(),
     E = new THREE.Euler(),
     V = new THREE.Vector3(),
@@ -125,9 +127,9 @@ if (LOOK.show.reedCycle) {
     // 束は舟と一緒に揺れる
     let i = 0;
     for (const b of boats) {
-      b.updateMatrixWorld();
+      M0.compose(b.position, Q.setFromEuler(b.rotation), ONE);
       for (const [x, y, z] of slots) {
-        M.makeTranslation(x, y, z).premultiply(b.matrixWorld);
+        M.makeTranslation(x, y, z).premultiply(M0);
         load.setMatrixAt(i++, M);
       }
     }

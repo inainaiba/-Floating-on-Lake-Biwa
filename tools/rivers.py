@@ -8,49 +8,31 @@
 - 20mより細かい曲がりは省く。作品の座標（x 東・y 南の実寸m）の多角形（外周と穴）の列
 - 使うには Python の mapbox-vector-tile と shapely が要る
 """
-import concurrent.futures as cf, json, math, sys, urllib.request
+import concurrent.futures as cf, json, math, sys
 from pathlib import Path
 
-import mapbox_vector_tile as mvt
 from shapely.geometry import Polygon, box
 from shapely.ops import unary_union
 
+from gsi import KX, KY, LAT0, LON0, features, parts, spot, tile_xy
+
 r = Path(__file__).resolve().parent.parent
-LAT0, LON0 = 35.25, 136.08
-KX, KY = 111320 * math.cos(math.radians(LAT0)), 110540
 Z, MIN_AREA, SIMPLIFY, MIN_W, NEAR = 13, 5000, 20, 15, 12000
 
 
-def tile_xy(lon, lat):
-    s = math.radians(lat)
-    return (lon + 180) / 360 * 2**Z, (1 - math.log(math.tan(s) + 1 / math.cos(s)) / math.pi) / 2 * 2**Z
-
-
 def fetch(cache, x, y):
-    fn = cache / f'{Z}_{x}_{y}.pbf'
-    if not fn.exists():
-        try:
-            fn.write_bytes(urllib.request.urlopen(f'https://cyberjapandata.gsi.go.jp/xyz/experimental_bvmap/{Z}/{x}/{y}.pbf', timeout=30).read())
-        except urllib.error.HTTPError as e:
-            if e.code != 404:
-                raise
-            return []
-    def P(px, py):
-        lon = (x + px / 4096) / 2**Z * 360 - 180
-        lat = math.degrees(math.atan(math.sinh(math.pi - 2 * math.pi * (y + py / 4096) / 2**Z)))
-        return (lon - LON0) * KX, (LAT0 - lat) * KY
-    out = []
-    for f in mvt.decode(fn.read_bytes(), default_options={'y_coord_down': True}).get('waterarea', {}).get('features', []):
-        g = f['geometry']
-        for poly in g['coordinates'] if g['type'] == 'MultiPolygon' else [g['coordinates']] if g['type'] == 'Polygon' else []:
+    P, out = spot(Z, x, y), []
+    # タイルの外へはみ出した縁を切る（隣のタイルとつなぐため、少しだけ重ねて残す）
+    (ax, ay), (bx, by) = P(-8, 4104), P(4104, -8)
+    clip = box(min(ax, bx), min(ay, by), max(ax, bx), max(ay, by))
+    for f in features(Z, x, y, 'waterarea', cache):
+        for poly in parts(f['geometry'], 'Polygon'):
             try:
                 q = Polygon([P(*c) for c in poly[0]], [[P(*c) for c in h] for h in poly[1:]]).buffer(0)
             except Exception:
                 continue
             if not q.is_empty:
-                # タイルの外へはみ出した縁を切る（隣のタイルとつなぐため、少しだけ重ねて残す）
-                (ax, ay), (bx, by) = P(-8, 4104), P(4104, -8)
-                out.append(q.intersection(box(min(ax, bx), min(ay, by), max(ax, bx), max(ay, by))))
+                out.append(q.intersection(clip))
     return out
 
 
@@ -64,7 +46,7 @@ def main():
     cache.mkdir(parents=True, exist_ok=True)
     L = json.loads((r / 'data/lake.json').read_text())
     lake = Polygon(L['outer']).buffer(20)
-    (x0, y0), (x1, y1) = tile_xy(135.75, 35.62), tile_xy(136.45, 34.88)
+    (x0, y0), (x1, y1) = tile_xy(135.75, 35.62, Z), tile_xy(136.45, 34.88, Z)
     jobs = [(x, y) for x in range(int(x0), int(x1) + 1) for y in range(int(y0), int(y1) + 1)]
     with cf.ThreadPoolExecutor(8) as ex:
         polys = [p for t in ex.map(lambda q: fetch(cache, *q), jobs) for p in t]

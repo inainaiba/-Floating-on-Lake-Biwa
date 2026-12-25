@@ -403,16 +403,21 @@ const boatMeshes = (G.boatMeshes = new Map()); // 確認用に G からも見え
 // 去った舟の形は捨てずに取っておき、同じ種類の舟が現れたら使い回す（作り直しと、GPU の記憶がたまっていくのを防ぐ）
 const boatFree = new Map();
 // ミシガンは運航する時間にだけ現れるので、開いた後の手の空いたときに作っておく（近くに現れたコマで止まらないように）。夜の窓の絵も先に送る
-LATE.push(() => {
-  const out = [];
-  if (![...boatMeshes.values()].some((m) => m.kind === "michigan")) {
-    const g = makeBoat("michigan");
-    boatFree.set("michigan", [g]);
-    out.push(g);
-  }
-  for (const p of [michiganPic(), uminokoPic(), cruisePic()]) renderer.initTexture(p.lit);
-  return out;
-});
+// ほかの大きな船も、開くときに遠くにいれば（SHIP_FAR より遠い）、ここで作るまで出さない（絵を描くのに時間がかかり、開くのが遅くなるため）
+const SHIP_FAR = 1300;
+let shipsReady = false;
+for (const [kind, pic] of [["uminoko", () => uminokoPic()], ["cruise", () => cruisePic()], ["michigan", () => michiganPic()]]) // 絵を作る関数は後の部品（19b〜19d）にあるので、使うときに読む
+  LATE.push(() => {
+    const out = [];
+    if (![...boatMeshes.values()].some((m) => m.kind === kind)) {
+      const g = makeBoat(kind);
+      boatFree.set(kind, [g]);
+      out.push(g);
+    }
+    renderer.initTexture(pic().lit);
+    if (kind === "michigan") shipsReady = true;
+    return out;
+  });
 // 舟の灯りの光源：数を決めて（BOAT_LIGHTS 個）いつも置いておき、夜は近い舟から順に割り当てる。
 // three.js は光源の数が変わるたびに、光を受ける材質の描き方をすべて作り直し、そのコマが一瞬止まる。
 // 舟が現れたり去ったりしても数が変わらないようにする。遠い舟の灯りは届く範囲（30〜80m）の外なので、見た目は変わらない
@@ -492,6 +497,7 @@ function updateBoats(boats, dt, t, night) {
     seen.add(b.id);
     let m = boatMeshes.get(b.id);
     if (!m) {
+      if (!shipsReady && b.kind !== "fish" && !(boatFree.get(b.kind) || []).length && Math.hypot(b.x * S - hx, b.y * S - hz) > SHIP_FAR) continue;
       const fr = boatFree.get(b.kind);
       m = (fr && fr.pop()) || makeBoat(b.kind);
       boatMeshes.set(b.id, m);

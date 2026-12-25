@@ -1,7 +1,7 @@
 {
   const [tx_, ty_] = ll(136.0115, 35.2735);
   const g = new THREE.Group(),
-    red = new THREE.MeshLambertMaterial({ color: 0xc8442c }),
+    red = new THREE.MeshLambertMaterial({ color: 0xc8442c, userData: { live: true } }), // 夜に灯りで赤く光る（49-frame-sky-light.js）
     blk = new THREE.MeshLambertMaterial({ color: 0x2a2622 });
   const H = 12,
     Wd = 9.2;

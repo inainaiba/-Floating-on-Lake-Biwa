@@ -25,6 +25,16 @@ if(kv>.02)ts=mix(ts,texture2D(tTree,vec2(mod(i1+8.,8.)/8.,0.)+tq),kv); // ほぼ
 const BARE_FRAG = `if(vRow>9.5){float nr_=uBn*smoothstep(1.2,.2,.5*log2(max(max(dot(mu_,mu_),dot(mv_,mv_)),1e-4))+1.),ta_=ts.a*mix(1.35,1.9,smoothstep(.4,2.,ml_))-.05;
 if(nr_>0.){vec2 tb=vec2(vTu.x/${TREE_VIEWS}.,(floor(vRow+.5)-10.+vTu.y)*.5);float b_=texture2D(tBare,vec2(mod(i0,8.)/8.,0.)+tb).r;if(kv>.02)b_=mix(b_,texture2D(tBare,vec2(mod(i1+8.,8.)/8.,0.)+tb).r,kv);ta_=mix(ta_,b_*1.4-.1,nr_);}
 diffuseColor.a=clamp(ta_,0.,1.);${QUALITY.msaa ? "diffuseColor.a=edgeDither(diffuseColor.a);" : ""}}`;
+// 近くの木：姿絵が引き伸ばされる分だけ、葉の1枚ずつの明暗とすき間（tLeaf）を重ねる。樹冠の縁は、ぼかした姿絵の濃さに葉の絵を足して
+// 切り直す（姿絵のままだと、大きな星形の葉を貼り合わせたように見える）。幹には、同じ絵を縦に引き伸ばして樹皮の筋に。
+// 見る向きの絵が替わるときは、葉も一緒に入れ替わる
+const LEAF_FRAG = `vec2 mu_=dFdx(vTu)*${glf(TREE_PX)},mv_=dFdy(vTu)*${glf(TREE_PX)};float rl_=.5*log2(max(max(dot(mu_,mu_),dot(mv_,mv_)),1e-4)),ml_=max(0.,rl_),nl_=(1.-smoothstep(-1.4,.4,rl_))*step(vRow,9.5),le_=.5;
+if(nl_>.01){vec4 tb_=texture2D(tTree,vec2(mod(i0,8.)/8.,0.)+tq,2.);if(kv>.02)tb_=mix(tb_,texture2D(tTree,vec2(mod(i1+8.,8.)/8.,0.)+tq,2.),kv);
+if(tb_.a>.05){vec2 lu_=vTu*5.;le_=texture2D(tLeaf,lu_+i0*.37).r;if(kv>.02)le_=mix(le_,texture2D(tLeaf,lu_+i1*.37).r,kv);
+float wd_=1.-smoothstep(.2,.32,ts.b/max(ts.a,.01)),k_=nl_*(1.-wd_*step(.3,ts.a))*smoothstep(.2,.34,tb_.b/tb_.a),a_=clamp(.5+(tb_.a-.44)*1.25+(le_-.5)*1.15,0.,1.);
+vec3 c_=mix(tb_.rgb/tb_.a,ts.rgb/max(ts.a,.01),smoothstep(.15,.6,ts.a));a_=mix(ts.a,a_,k_);ts=vec4(c_*a_,a_);
+le_=mix(.5,mix(le_,texture2D(tLeaf,vTu*vec2(9.,1.2)).r,wd_),nl_);}}
+`;
 // n：木立の本数（1なら1本の木）
 function cardTreeGeom(h, w, n = 1) {
   const g = new THREE.BufferGeometry(),
@@ -114,13 +124,12 @@ vLm=lamp(tw.xyz+vec3(0.,of_.y,0.))*.5;
 ${grove ? `vec2 bk_=-normalize(tc.xz);vGs=.85*smoothstep(60.,200.,td)*smoothstep(.02,.2,dot(g4_,max(vec4(bk_.x,-bk_.x,bk_.y,-bk_.y),0.))+min(tc.y/td,0.));vFr=vec2(smoothstep(200.,900.,td),smoothstep(${glf(LOOK.farDarkFrom)},${glf(LOOK.farDarkTo)},td));vColor*=1.-.2*smoothstep(200.,800.,td);vGn=normalize(vec3(-gs_.x,1.,-gs_.y))*1.6*smoothstep(150.,900.,td);` : ""}vHz=(1.-exp(-td/${glf(LOOK.hazeDist)}))*(.55+.45*smoothstep(5.,160.,tw.y))*${glf(LOOK.hazeAmount)};vHz=1.-(1.-vHz)*(1.-(1.-smoothstep(8.,90.,tw.y))*smoothstep(40.,350.,td)*(.06+.16*uMist));`,
       );
     sh.fragmentShader = sh.fragmentShader
-      .replace("#include <common>", "#include <common>\n" + SOFT_EDGE_GLSL + "uniform sampler2D tTree,tBare;uniform float uBn,uSn,uAu;uniform vec3 uHaze,uWood,uBase;varying float vHz;varying vec3 vLm;" + (grove ? "uniform float uLT;uniform vec3 uAirN,uAirF;varying float vGs;varying vec3 vGn;varying vec2 vFr;" : "") + TREE_VARY + LITE_GLSL)
+      .replace("#include <common>", "#include <common>\n" + SOFT_EDGE_GLSL + "uniform sampler2D tTree,tBare,tLeaf;uniform float uBn,uSn,uAu;uniform vec3 uHaze,uWood,uBase;varying float vHz;varying vec3 vLm;" + (grove ? "uniform float uLT;uniform vec3 uAirN,uAirF;varying float vGs;varying vec3 vGn;varying vec2 vFr;" : "") + TREE_VARY + LITE_GLSL)
       .replace(
         "#include <alphatest_fragment>",
-        `{${TREE_FRAG}float lo_=vRow>9.5?.02:.1;if(ts.a<lo_)discard;vec3 tv=ts.rgb/ts.a;
+        `{${TREE_FRAG}${LEAF_FRAG}float lo_=vRow>9.5?.02:.1;if(ts.a<lo_)discard;vec3 tv=ts.rgb/ts.a;
 // 近くは葉のすき間を保ちながら縁をなめらかに。絵が縮むほど（木が小さく見えるほど）、しきい値で切らずに、覆っている割合のまま薄める。
 // 切り抜くと、遠い木が角ばった板に見える（→ 13c-soft-edge.js）
-vec2 mu_=dFdx(vTu)*${glf(TREE_PX)},mv_=dFdy(vTu)*${glf(TREE_PX)};float ml_=max(0.,.5*log2(max(max(dot(mu_,mu_),dot(mv_,mv_)),1e-4)));
 // 縮んだ絵では、姿絵の隣の段や隣の向きがにじんで、梢の上に小さな点線が出る。升の縁では消す
 vec2 eg_=vec2(.5-abs(vTu.x-.5),1.-vTu.y)*${glf(TREE_PX)}/exp2(ml_);ts.a*=clamp(min(eg_.x,eg_.y)-.4,0.,1.);if(ts.a<lo_*.5)discard;
 diffuseColor.a=clamp((ts.a*(1.+.12*ml_)-.42)/clamp(fwidth(ts.a),.08,.8)+.5,0.,1.);${
@@ -139,8 +148,8 @@ diffuseColor.a*=mix(1.,smoothstep(.2,.62,vTu.y+(ts.g-.5)*.25),vGs);`
         }
 vec3 n_=vec3(tv.xy*2.-1.,0.);n_.x*=vMi;n_.z=sqrt(max(0.,1.-dot(n_.xy,n_.xy)));vec3 fw_=cross(vRg,vUp),wn_=normalize(vRg*n_.x+vUp*n_.y+fw_*(n_.z+.12));
 ${grove ? "wn_=normalize(wn_+vGn);" : ""} // 遠いほど、山肌と同じ斜面の向きで光を受ける
-float lf_=smoothstep(.2,.32,tv.z),sh_=clamp((tv.z-.3)/.7,0.,1.);
-vec3 al_=mix(uWood*mix(vec3(.86,1.02,1.1),vec3(1.12,.98,.88),smoothstep(.08,.5,vTu.y))*(.2+3.4*tv.z),diffuseColor.rgb*mix(uBase,vec3(1.),uAu),lf_);
+float lf_=smoothstep(.2,.32,tv.z),sh_=clamp((tv.z-.3)/.7+(le_-.5)*.8,0.,1.);
+vec3 al_=mix(uWood*mix(vec3(.86,1.02,1.1),vec3(1.12,.98,.88),smoothstep(.08,.5,vTu.y))*(.2+3.4*tv.z)*(.55+.9*le_),diffuseColor.rgb*mix(uBase,vec3(1.),uAu),lf_);
 al_*=mix(1.,mix(.86,1.1,sh_),lf_)*mix(vec3(.97,.99,1.05),vec3(1.05,1.02,.92),sh_); // 奥の葉は青み、外の葉はわずかに黄み
 al_=mix(al_,vec3(.78,.81,.86),uSn*smoothstep(-.35,.7,wn_.y)*(.55+.45*sh_)); // 雪の日は、枝の上に雪
 vec3 vd_=normalize(-fw_);
@@ -229,6 +238,35 @@ function cardForest(kind, list, hgt, wid, near, far, shadow, tint, grove, rule =
   return made;
 }
 // 桜や柳のように、季節の色を自分で決める木：葉の色を材質の色（葉の地の色をかけない）で渡す。季節の塗り直し（49-frame-sky-light.js）からは外す
+// 桜の木の一年（月ごとの色。null は花）：4月は花、5〜9月は葉桜の緑、10〜11月は紅葉、12〜3月は枝（3月はつぼみの赤み）
+const SAKURA_YEAR = [0x75685c, 0x75685c, 0x8a7468, null, 0x728a50, 0x607a45, 0x587041, 0x5a7042, 0x69763f, 0x9c7444, 0x8c5c40, 0x75685c];
+function sakuraSeason(trees, month) {
+  if (trees.month === month) return;
+  trees.month = month;
+  const c = SAKURA_YEAR[month];
+  for (const I of trees) {
+    c === null ? I.material.color.setRGB(...SAKURA) : I.material.color.setHex(c);
+    I.material.userData.row.uBr.value = Math.ceil(TREE_BARE[month]); // 冬は枝ばかり
+    // 紅葉のころは、色づきが木ごとに違う（まだ緑の残る木・黄の木・赤い木）。並木が1色の帯に見えないように
+    if (!I.instanceColor) continue;
+    const u = I.userData,
+      C = I.instanceColor.array,
+      E = I.instanceMatrix.array,
+      on = month === 9 || month === 10 ? month - 8 : 0;
+    if ((u.fall || 0) === on) continue;
+    u.fall = on;
+    u.hue0 = u.hue0 || C.slice();
+    for (let i = 0; i < I.count; i++) {
+      const k = Math.sin(E[i * 16 + 12] * 12.9898 + E[i * 16 + 14] * 78.233) * 43758.5453,
+        q = k - Math.floor(k),
+        red = Math.max(0, q - 0.45) / 0.55, // 赤み
+        grn = Math.max(0, 0.4 - q) / 0.4; // 緑の残り
+      const m = on ? [1.02 + 0.12 * red - 0.34 * grn, 1.16 - 0.34 * red + (on === 1 ? 0.2 : 0.1) * grn, 0.9 - 0.12 * red + 0.05 * grn] : [1, 1, 1];
+      for (let j = 0; j < 3; j++) C[i * 3 + j] = u.hue0[i * 3 + j] * m[j];
+    }
+    I.instanceColor.needsUpdate = true;
+  }
+}
 function ownColorTrees(made, kind) {
   for (const I of made) {
     I.userData.kind = kind;

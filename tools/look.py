@@ -90,7 +90,7 @@ def sheet(rows):
 
 LIST = """()=>{const L=[];__floating.scene.traverse(o=>{if((o.isMesh||o.isPoints)&&o.visible&&o.material)L.push(o)});window.__L=L;return L.length}"""
 NAME = """k=>{const o=__L[k],m=o.material,c=[],e=o.matrixWorld.elements;for(let p=o;p.parent;p=p.parent)c.push((p.name||p.type)+'['+p.parent.children.indexOf(p)+']');
-return [c.join(' < '),m.type,m.color?'色 '+m.color.getHexString():'',m.emissive?'光 '+m.emissive.getHexString()+'×'+m.emissiveIntensity:'','点の数 '+o.geometry.attributes.position.count,o.count?'個数 '+o.count:'','位置 '+[12,13,14].map(i=>e[i].toFixed(0)).join(',')].filter(Boolean).join(' ｜ ')}"""
+return ['部品 '+(o.userData.part||(o.parent&&o.parent.userData.part)||'?'),c.join(' < '),m.type,m.color?'色 '+m.color.getHexString():'',m.emissive?'光 '+m.emissive.getHexString()+'×'+m.emissiveIntensity:'','点の数 '+o.geometry.attributes.position.count,o.count?'個数 '+o.count:'','位置 '+[12,13,14].map(i=>e[i].toFixed(0)).join(',')].filter(Boolean).join(' ｜ ')}"""
 
 
 def who(pg, s, x, y):

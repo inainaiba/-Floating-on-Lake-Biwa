@@ -1,6 +1,6 @@
 /* ---------- 湖に浮かぶ建築：屋根の鳥とカモ（かすかなユーモア）・確認用の窓口・毎コマの更新（揺れ・灯り・上映・近くの音） ---------- */
 {
-  const { lam, box, add, lit, halls, place } = HALL;
+  const { lam, box, add, lit, OFF, LAMPS, halls, place } = HALL;
   const { libH, cinH, musH, floH, teaH, postH, galH, placeScreen, screenU, beam, placeBenches, floUpdate, teaSteam, postFlag } = HALL;
   // ---------- かすかなユーモア：屋根の鳥と、郵便局の舟を追うカモ ----------
   // ・ハクセキレイが一羽、どれかの水上建築の屋根にとまって、しばらく一緒に漂う（日ごとに、とまる建築と時刻が変わる。とまらない日もある）
@@ -102,7 +102,6 @@
   let scrSite = -1,
     musSite = -1;
   // 毎フレーム：波にゆっくり揺れ、日暮れに灯り、夏の夜は上映、近づくと音
-  const OFF = new THREE.Color(0x3a3630);
   let nextPage = 0,
     nextKettle = 0,
     nextBell = 0,
@@ -156,7 +155,9 @@
     postFlag.rotation.y = Math.sin(t * 1.3) * 0.15;
     floUpdate(c, t);
     humorUpdate(t, c, h);
-    for (const m of lit) m.color.lerpColors(OFF, m.userData.on, lt * late * (0.2 + 0.8 * useOf[m.userData.owner])); // 漂う間は灯りを落とす
+    const litOf = (o) => lt * late * (0.2 + 0.8 * useOf[o]); // 漂う間は灯りを落とす
+    for (const [o, [, u]] of LAMPS) u.value = litOf(o);
+    for (const m of lit) m.color.lerpColors(OFF, m.userData.on, litOf(m.userData.owner)); // まとめていない灯り（並べて描く電球など）
     // 映画館：着いた岸に客席を出す
     if (cinH.moored && cinH.site !== scrSite) placeScreen(cinH.sites[(scrSite = cinH.site)]);
     G.cinParts.sg.visible = cinH.moored; // 陸の客席は、幕の舟が着いている岸にだけ

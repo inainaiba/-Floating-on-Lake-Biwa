@@ -3,7 +3,8 @@
      水面のそばは濡れて黒い。色は stoneTone（灰・灰茶・青みの灰）
    ・solidSkin：のっぺりした箱の材質に、打ち継ぎ目・雨だれ・むら・水ぎわの濡れと藻を付ける。wood なら、板を1枚ずつ並べた床に。
      目地や板は長い向き（axis。省くと物の x の向き）に並べ、遠くでは細かい模様をならす
-   どちらも絵は使わず、雑音（NZ_U）から計算する。fitGround は、この後に付ける */
+   ・stoneWall：石垣（城・島の社寺の土台）。面の向きに沿って、大きさのふぞろいな石を積む。形を束ねた後でも使える
+   どれも絵は使わず、雑音（NZ_U）から計算する。fitGround は、この後に付ける */
 const stoneGeo = (r) => noRnd(() => stoneGeo_(r));
 const stoneGeo_ = (r) => {
   // 角の少ない玉（42点）。点をまとめて、面の境をなめらかに
@@ -110,5 +111,36 @@ float wl_=vSk.y-uWL+(n_-.5)*.5;diffuseColor.rgb*=mix(vec3(1.),vec3(.42,.45,.4),s
     );
   };
   m.customProgramCacheKey = () => ["skin", J, axis ? axis.map(glf) : "", wood].join("|");
+  return m;
+}
+// 石垣：size は石の大きさ（作品の中の長さ）。平らな面の並んだ形（箱・四角錐台）に付ける
+function stoneWall(m, size = 0.95) {
+  const Z = glf(1 / size);
+  m.onBeforeCompile = (sh) => {
+    Object.assign(sh.uniforms, NZ_U, { uWL: wetU });
+    sh.vertexShader = sh.vertexShader.replace("#include <common>", "#include <common>\nvarying vec4 vSw;").replace(
+      "#include <project_vertex>",
+      `#include <project_vertex>
+{vec3 kw_=(modelMatrix*vec4(transformed,1.)).xyz,kn_=normalize(mat3(modelMatrix)*objectNormal);vec2 kd_=length(kn_.xz)>.05?normalize(vec2(-kn_.z,kn_.x)):vec2(1.,0.);
+vSw=abs(kn_.y)>.8?vec4(kw_.x,kw_.z,kw_.y,1.):vec4(dot(kw_.xz,kd_),kw_.y,kw_.y,0.);}`, // 面に沿った横の長さ・高さ・水面からの高さ・上を向いた面か
+    );
+    sh.fragmentShader = sh.fragmentShader.replace("#include <common>", `#include <common>\nvarying vec4 vSw;uniform float uWL;\n${GLSL_NOISE}`).replace(
+      "#include <color_fragment>",
+      `#include <color_fragment>
+{vec2 p_=vSw.xy*${Z};float px_=max(fwidth(p_.x),fwidth(p_.y))+1e-4,dt_=1.-smoothstep(.18,.7,px_);
+float n_=nzF4(vSw.xy*.21+3.);
+if(dt_>0.){p_+=vec2(nzN(p_*.9+2.)-.5,(nzN(p_*.8+9.)-.5)*.9)*.85; // 段と継ぎ目をゆがめる
+float r_=p_.y*1.35,ir_=floor(r_),fr_=fract(r_),c_=p_.x*(.72+.5*nzH(vec2(ir_,5.1)))+nzH(vec2(ir_,1.7))*9.,ic_=floor(c_),fc_=fract(c_),h_=nzH(vec2(ic_,ir_)),
+e_=min(min(fr_,1.-fr_),min(fc_,1.-fc_)*1.3),jn_=smoothstep(.02,.13+px_*.5,e_);
+vec3 t_=mix(vec3(.8,.79,.78),vec3(1.16,1.12,1.03),h_);t_=mix(t_,vec3(1.02,.93,.82),step(.8,nzH(vec2(ic_+3.,ir_)))*.7);
+t_*=(.9+.2*fr_)*(.84+.32*nzN(vSw.xy*3.7)); // 石の上の側は明るく、下は陰に
+diffuseColor.rgb*=mix(vec3(1.),t_*mix(.36,1.,jn_),dt_);}
+diffuseColor.rgb*=.84+.3*n_;
+diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*vec3(.62,.72,.46),smoothstep(.5,.72,n_)*.55*(1.-vSw.w)); // 苔
+float wl_=vSw.z-uWL+(n_-.5)*.4;diffuseColor.rgb*=mix(vec3(1.),vec3(.45,.47,.43),smoothstep(.55,.15,wl_));}`,
+    );
+  };
+  m.customProgramCacheKey = () => "stonewall|" + Z;
+  m.userData.keep = true;
   return m;
 }

@@ -244,16 +244,14 @@ G.EV = (() => {
     }
   }
   placeLog("海津大崎の桜", "land", sak);
-  // 横に広がる古木。淡い桃色で、木ごとに少しずつ違う。4月だけ
+  // 横に広がる古木。4月は淡い桃色、ほかの月は葉桜・紅葉・冬の枝
   const sakI = noRnd(() =>
     ownColorTrees(cardForest("broad", sak.map(([x, y], i) => [x, y, landY(x, y) - 0.2, 0.58 + ((i * 7) % 11) * 0.022, i * 0.61]), 10, 14, QUALITY.nearTrees[0] * 2, QUALITY.nearTrees[1] * 2.5, QUALITY.treeShadow), "sakura"),
   );
-  sakI.forEach((I) => I.material.color.setRGB(...SAKURA));
   const up0 = update;
   function update2(dt, c, day, t, W) {
     up0(dt, c, day, t, W);
-    const off = c.month !== 3;
-    for (const I of sakI) if (I.userData.off !== off) I.visible = !(I.userData.off = off); // 遠さで隠すのは 50b-frame-far.js
+    sakuraSeason(sakI, c.month); // 17-trees-1-cards.js
   }
   return { update: update2, sites: BS.map((b) => [b.x, b.z]) }; // ヨシ焼きの火を入れる所（確認用）
 })();

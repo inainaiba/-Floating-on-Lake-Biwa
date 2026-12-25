@@ -121,11 +121,11 @@ float sw=(.35+.65*sin(uT*1.6+wp.x*.35+wp.z*.27)+.3*sin(uT*.6+dot(wp.xz,wd_)*.08)
 wp.xz+=fishShake(wp.xz,uT)*hh*.12;
 if(aRd.x>.5)wp.y+=sin(uT*(2.2+aRd.w*1.6)+aRd.w*40.)*length(uW)*.05*length(transformed.xz);
 vec3 tc_=wp.xyz-cameraPosition;float dc_=length(tc_);
-// 細い帯は画面の横へ広げる。離れても1画素より細くならないように（ちらつき止め）
-vec3 sd_=normalize(vec3(tc_.z,0.,-tc_.x)+1e-5);wp.xyz+=sd_*sign(aRd.y)*max(abs(aRd.y),step(1e-5,abs(aRd.y))*dc_*.00042);
+// 細い帯は画面の横へ広げる。離れても1画素より細くならないように（ちらつき止め）。間近では、本物の茎（太さ約1.5cm）と穂の毛に近い細さまで絞る
+vec3 sd_=normalize(vec3(tc_.z,0.,-tc_.x)+1e-5);wp.xyz+=sd_*sign(aRd.y)*max(abs(aRd.y)*mix(aRd.x>1.5?.24:.36,1.,smoothstep(2.,12.,dc_)),step(1e-5,abs(aRd.y))*dc_*.00042);
 // カメラのすぐ前の葉と茎は、大きな板に見えるので、近づくほど1枚ずつ畳む
 float cl_=smoothstep(1.5+2.4*aRd.w,2.6+3.4*aRd.w,dc_);if(aRd.x>.5)wp.xz=mix(cc_,wp.xz,.35+.65*cl_);
-float keep_=step(.02,aRd.x<.5?smoothstep(.7,1.,dc_/(1.+aRd.w)):cl_);keep_*=aRd.x<.5?1.:aRd.x<1.5?step(aRd.w,uShow.x):step(aRd.w,uShow.y);
+float keep_=step(.02,aRd.x<.5?smoothstep(.7,1.,dc_/(1.6+2.2*aRd.w)):cl_);keep_*=aRd.x<.5?1.:aRd.x<1.5?step(aRd.w,uShow.x):step(aRd.w,uShow.y);
 wp.xyz=mix(cc_.xyy*vec3(1.,0.,1.)+vec3(0.,-50.,0.),wp.xyz,reedNear(cc_)*keep_);
 vec4 mvPosition=viewMatrix*wp;gl_Position=projectionMatrix*mvPosition;
 vec3 n_=normalize(mat3(mi_)*vec3(normal.x,normal.y*4.,normal.z)+1e-5),tv_=normalize(vec3(-tc_.x,0.,-tc_.z)+1e-5);

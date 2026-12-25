@@ -14,6 +14,7 @@ const TERR_UNI = {
   uHorT: skyU.uHor,
   ...NZ_U,
   ...REL_UNI, // 山ひだと樹冠の絵（16-terrain-1b-relief.js）
+  ...KIND_U, // 岸の種類（15b-shore-kinds.js）
   ...LAND_U, // 平地の道と田の絵（23b-land-picture.js）
   uSnow: { value: 0 },
   uSpr: { value: 0 },
@@ -48,7 +49,7 @@ const terrShader = (sh) => {
   sh.fragmentShader = sh.fragmentShader
     .replace(
       "#include <common>",
-      "#include <common>\n" + GLSL_NOISE + LAND_GLSL + "\nuniform sampler2D tRel,tCrown;uniform float uRelOn;uniform vec4 uRelM;uniform float uLT;uniform vec3 uTopT,uHorT,uAirN,uAirF;vec3 TN,hzC_;float hzA_,wtr_=0.;uniform float uRf;varying float vH;varying vec2 vXZ;varying float vCv;varying vec3 vWN;varying float vNear;uniform vec4 uNear;uniform float uMist;uniform float uSnow;uniform float uSL;uniform float uSpr;uniform vec3 uSea;uniform float uCT;uniform float uCSh;uniform vec3 uSunT;uniform float uWin;uniform float uAut;uniform vec3 uHaze;uniform float uLow;uniform vec3 uMoonT;uniform float uMoonL;uniform float uNt;",
+      "#include <common>\n" + GLSL_NOISE + LAND_GLSL + "\nuniform sampler2D tKd;uniform vec4 uKd;uniform sampler2D tRel,tCrown;uniform float uRelOn;uniform vec4 uRelM;uniform float uLT;uniform vec3 uTopT,uHorT,uAirN,uAirF;vec3 TN,hzC_;float hzA_,wtr_=0.;uniform float uRf;varying float vH;varying vec2 vXZ;varying float vCv;varying vec3 vWN;varying float vNear;uniform vec4 uNear;uniform float uMist;uniform float uSnow;uniform float uSL;uniform float uSpr;uniform vec3 uSea;uniform float uCT;uniform float uCSh;uniform vec3 uSunT;uniform float uWin;uniform float uAut;uniform vec3 uHaze;uniform float uLow;uniform vec3 uMoonT;uniform float uMoonL;uniform float uNt;",
     )
     .replace(
       "#include <color_fragment>",

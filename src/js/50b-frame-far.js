@@ -13,12 +13,69 @@ function instScale(o) {
   }
   return m;
 }
+// 光る物・透ける物でない、ふつうの材質（小さくても遠くから見える灯りや窓明かりは、下の決まりの対象にしない）
+const plainLook = (m) => (m.isMeshLambertMaterial || m.isMeshStandardMaterial) && !m.transparent && m.blending === THREE.NormalBlending && !(m.emissive && m.emissive.getHex()) && !m.emissiveMap;
+// 湖全体に少しずつ散らばる物（橋の部品・標識・杭・漁の道具など。200個より少ないので区画に分けていない → 00-head.js の chunkify）：
+// 囲む球が湖全体になるので、1つも画面に入っていなくても毎コマ描かれてしまう。置き場所を1つずつ見て、画面に入っている物
+// （水に映る姿も。小さい物は、画面で約1.5点より大きく見える所にあるもの）が無ければ、描く層から外す。
+// 4コマで一回りし、画面の少し外まで（指で見回しても間に合うように）と、足もとの近く（影が画面に入る）は描く。
+// 位置を動かす物（鳥や舟の部品）は、置き場所の表の版が変わるので見分けて、対象から外す
+const SCATTER = (G.scatter = { list: null, k: 0, f: new THREE.Frustum(), m: new THREE.Matrix4(), s: new THREE.Sphere() });
+function scatterView() {
+  const cp = camera.position;
+  if (!SCATTER.list) {
+    SCATTER.list = [];
+    scene.traverse((o) => {
+      if (!o.isInstancedMesh || o.userData.chunkOf || o.children.length || !o.count || !o.frustumCulled || o.instanceMatrix.usage !== THREE.StaticDrawUsage) return;
+      for (let p = o; p; p = p.parent) if (p === house) return;
+      if (!o.geometry.boundingSphere) o.geometry.computeBoundingSphere();
+      if (!o.boundingSphere) o.computeBoundingSphere();
+      if (!(o.boundingSphere.radius > 600)) return;
+      const s = o.geometry.boundingSphere,
+        r = (s.radius + s.center.length()) * instScale(o);
+      if (r > 0) SCATTER.list.push({ o, r, v: o.instanceMatrix.version, far: [].concat(o.material).every(plainLook) ? (650 * r) ** 2 : 1e12 });
+    });
+  }
+  const { list, f, s } = SCATTER;
+  f.setFromProjectionMatrix(SCATTER.m.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse));
+  const step = G.tFix == null ? 4 : 1; // 確認用に時計を止めているときは、毎コマすべて見る
+  for (let j = SCATTER.k = (SCATTER.k + 1) % step; j < list.length; j += step) {
+    const { o, r, v, far } = list[j];
+    if (o.instanceMatrix.version !== v) {
+      o.layers.mask = 1;
+      list.splice(j, 1);
+      continue;
+    }
+    if (!o.visible || !o.count) continue;
+    const E = o.instanceMatrix.array,
+      e = o.matrixWorld.elements;
+    let on = 0;
+    for (let i = 0, k = 12; i < o.count && !on; i++, k += 16) {
+      const x = e[0] * E[k] + e[4] * E[k + 1] + e[8] * E[k + 2] + e[12],
+        y = e[1] * E[k] + e[5] * E[k + 1] + e[9] * E[k + 2] + e[13],
+        z = e[2] * E[k] + e[6] * E[k + 1] + e[10] * E[k + 2] + e[14],
+        d = (x - cp.x) ** 2 + (z - cp.z) ** 2;
+      if (d > far) continue;
+      if (d < 4e4) on = 1;
+      else {
+        s.radius = r + 0.2 * Math.sqrt(d);
+        s.center.set(x, 0, z);
+        // 高さは、水に映る姿（上下を逆さにした所）まで含める
+        s.radius += Math.abs(y);
+        if (f.intersectsSphere(s)) on = 1;
+      }
+    }
+    o.layers.mask = on;
+  }
+}
 function updateFar(now) {
   const cp = camera.position;
+  scatterView();
   townU.uTCam.value.set(cp.x, cp.z); // 町の家の近い形と遠い形の切り替え（1軒ずつ。描き方の中で）
   if ((cp.x - FAR_ST.x) ** 2 + (cp.z - FAR_ST.z) ** 2 < FAR_STEP ** 2 && now - FAR_ST.t < 1000 && now >= FAR_ST.t && FAR_ST.n === G.chunks.length) return;
   (FAR_ST.x = cp.x), (FAR_ST.z = cp.z), (FAR_ST.t = now), (FAR_ST.n = G.chunks.length);
   G.inland.update(cp); // 内陸の家並み（21d-inland.js）
+  if (G.sacred) G.sacred.update(cp); // 寺と神社（21e-temples.js）
   // 木が薄れて消える距離（cardForest の far）より遠い森の区画
   for (const I of G.forest || []) {
     const w = chunkCenter(I),
@@ -62,10 +119,9 @@ function updateFar(now) {
       rOf = (g) => {
         if (!groupR.has(g)) groupR.set(g, g === scene ? Infinity : box.setFromObject(g).isEmpty() ? 0 : box.getBoundingSphere(sph).radius);
         return groupR.get(g);
-      },
-      plain = (m) => (m.isMeshLambertMaterial || m.isMeshStandardMaterial) && !m.transparent && m.blending === THREE.NormalBlending && !(m.emissive && m.emissive.getHex()) && !m.emissiveMap;
+      };
     scene.traverse((o) => {
-      if (!o.isMesh || o.isInstancedMesh || o.userData.chunkOf || !o.parent || o.children.length || ![].concat(o.material).every(plain)) return;
+      if (!o.isMesh || o.isInstancedMesh || o.userData.chunkOf || !o.parent || o.children.length || ![].concat(o.material).every(plainLook)) return;
       for (let p = o; p; p = p.parent) if (p === house || p.isInstancedMesh) return; // 放った建築と、区画に分けた物は対象外
       const g = o.geometry;
       if (!g.boundingSphere) g.computeBoundingSphere();
