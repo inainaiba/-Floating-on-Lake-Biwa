@@ -51,9 +51,10 @@ G.shore = (() => {
     // 竹竿：雨ざらしの灰茶。水際は濡れて暗い。カメラのすぐ前の竿は細くする（目の前に太い棒が立って見えるため）
     const eriM = new THREE.MeshLambertMaterial({ color: 0xffffff });
     eriM.onBeforeCompile = (sh) => {
+      sh.uniforms.uRf = TERR_RF; // 水への映り込みを描く間は 1：細い竿が消えないように、少し太く描く
       sh.vertexShader = sh.vertexShader
-        .replace("#include <common>", "#include <common>\nvarying vec2 vEr;")
-        .replace("#include <begin_vertex>", "vec3 transformed=position;{vec3 eo_=(modelMatrix*instanceMatrix*vec4(0.,0.,0.,1.)).xyz;transformed.xz*=smoothstep(.6,7.,distance(eo_.xz,cameraPosition.xz));vEr=vec2((modelMatrix*instanceMatrix*vec4(position,1.)).y,fract(sin(dot(eo_.xz,vec2(12.99,78.23)))*4375.5));}");
+        .replace("#include <common>", "#include <common>\nvarying vec2 vEr;uniform float uRf;")
+        .replace("#include <begin_vertex>", "vec3 transformed=position;{vec3 eo_=(modelMatrix*instanceMatrix*vec4(0.,0.,0.,1.)).xyz;transformed.xz*=smoothstep(.6,7.,distance(eo_.xz,cameraPosition.xz))*(1.+1.8*uRf);vEr=vec2((modelMatrix*instanceMatrix*vec4(position,1.)).y,fract(sin(dot(eo_.xz,vec2(12.99,78.23)))*4375.5));}");
       sh.fragmentShader = sh.fragmentShader
         .replace("#include <common>", "#include <common>\nvarying vec2 vEr;")
         .replace("#include <color_fragment>", "#include <color_fragment>\ndiffuseColor.rgb*=mix(vec3(.2,.17,.12),vec3(.36,.32,.24),vEr.y)*mix(.42,1.,smoothstep(.05,.5,vEr.x))*(1.-.25*smoothstep(.06,.0,abs(fract(vEr.x*2.6+vEr.y*3.)-.5)));");

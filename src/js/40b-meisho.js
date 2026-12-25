@@ -12,11 +12,11 @@ G.meisho = (() => {
     lacq = L(0x2a2421), // 漆
     gold = L(0xb8913f),
     lattice = L(0x1c1916),
-    stone = L(0xa8a294, { side: THREE.DoubleSide }), // 石垣・基壇
+    stone = stoneWall(L(0xa8a294, { side: THREE.DoubleSide })), // 石垣・基壇（23c-stone-skin.js）
     rock = L(0x77736b),
     // 彦根城は夜に灯りで浮かぶので、別の材質にして明るさを変える
     castleWall = L(0xece8de),
-    castleStone = L(0xa8a294, { side: THREE.DoubleSide }),
+    castleStone = stoneWall(L(0xa8a294, { side: THREE.DoubleSide })),
     castleTile = L(0x4c5157, { map: G.roofTex || null, side: THREE.DoubleSide });
   castleWall.userData.live = castleStone.userData.live = true; // 夜に灯りで浮かぶ（下の update。00-head.js の mergeStatic で、ほかの色とまとめない）
   const UP = new THREE.Vector3(0, 1, 0);
@@ -217,6 +217,80 @@ G.meisho = (() => {
     return g;
   }
 
+  // 旧・琵琶湖文化館：湖の中の台に建つ、お城の形の博物館。長い棟の先に、八角の館。天守の屋根の上には、大きなトンボ（秋津洲の印）。
+  // 今は閉じているので、夜も灯らない。x は長い棟の向き（天守が +x）、岸は +z
+  function bunkakan() {
+    const g = new THREE.Group(),
+      k = 0.75, // 実物の 3/4
+      white = L(0xe0dccf, { emissive: 0x3a3833 }),
+      roofM = L(0xa88a7d, { emissive: 0x1a1412, map: G.roofTex || null, side: THREE.DoubleSide }), // 色の褪せた赤い屋根
+      top = L(0x8b8681, { emissive: 0x161514, map: G.roofTex || null, side: THREE.DoubleSide }),
+      deck = L(0xa6a49c, { emissive: 0x1c1c1a, side: THREE.DoubleSide }),
+      pane = L(0x46545e),
+      bronze = L(0x4d6058, { side: THREE.DoubleSide }),
+      X = 22,
+      Z = -5.6, // 天守の中心（実寸m）
+      oct = (r0, r1, h, m, y) => g.add(mesh(new THREE.CylinderGeometry(r1, r0, h, 8, 1).rotateY(Math.PI / 8).translate(0, h / 2, 0), m, -26, y)),
+      // 壁と、窓の帯：n 本の柱で割った窓
+      wall = (w, h, d, x, y, z, rows, n, nd = n) => {
+        g.add(box(w, h, d, white, x, y, z));
+        for (const v of rows) {
+          for (const s of [-1, 1]) {
+            for (let i = 0; i < n; i++) g.add(box((w / n) * 0.62, 1.35, 0.1, pane, x + ((i + 0.5) / n - 0.5) * w, y + v, z + s * (d / 2 + 0.02)));
+            for (let i = 0; i < nd; i++) g.add(box(0.1, 1.35, (d / nd) * 0.62, pane, x + s * (w / 2 + 0.02), y + v, z + ((i + 0.5) / nd - 0.5) * d));
+          }
+        }
+      },
+      eaves = (w, d, h, m, x, y, z) => g.add(mesh(hipGeo(w, d, h), m, x, y, z), box(w - 0.3, 0.25, d - 0.3, white, x, y - 0.24, z));
+    // 湖の中の台：八角と天守の台、間の廊下の台。水の下まで
+    oct(12.6, 12.2, 4.4, deck, -3);
+    g.add(box(30, 4.2, 13, deck, -4, -3, 0), box(27, 4.4, 27, deck, X, -3, Z));
+    // 岸へ渡る橋
+    g.add(box(4.2, 0.5, 17, deck, 16, 0.9, 15), box(0.18, 0.9, 17, white, 14, 1.4, 15), box(0.18, 0.9, 17, white, 18, 1.4, 15));
+    // 八角の館
+    oct(9.6, 9.6, 6.6, white, 1.4);
+    oct(9.68, 9.68, 1.3, pane, 5.1);
+    oct(9.7, 9.7, 0.9, deck, 1.4);
+    oct(11.4, 0.2, 3.6, roofM, 8);
+    g.add(mesh(new THREE.CylinderGeometry(0.1, 0.25, 2, 8), bronze, -26, 12.3));
+    // 長い棟
+    wall(28, 6.4, 10, -4, 1.4, 0, [1.6, 4.2], 8, 3);
+    {
+      const r = gable(29, 12.4, 2.6, roofM);
+      r.position.set(-4, 7.8, 0);
+      g.add(r);
+    }
+    // 天守：三つの階の胴、裳階、二重目、欄干をめぐらせた望楼
+    wall(20, 9.6, 20, X, 1.4, Z, [1.5, 4.6, 7.4], 6);
+    eaves(24.4, 24.4, 2.9, roofM, X, 11, Z);
+    wall(13.6, 4.6, 13.6, X, 12.2, Z, [2.3], 5);
+    eaves(17, 17, 2.2, top, X, 16.8, Z);
+    wall(9.4, 3.9, 9.4, X, 18, Z, [1.5], 3);
+    g.add(box(11.6, 0.25, 11.6, deck, X, 18.2, Z));
+    for (const s of [-1, 1]) for (const y of [18.75, 19.2]) g.add(box(11.4, 0.12, 0.12, lacq, X, y, Z + s * 5.6), box(0.12, 0.12, 11.4, lacq, X + s * 5.6, y, Z));
+    {
+      const q = new THREE.Group();
+      irimoya(q, 9.4, 9.4, 4.4, 1.9, top, 21.9);
+      // トンボ：胴と、4枚の羽
+      const T = new THREE.Group();
+      T.add(mesh(new THREE.CylinderGeometry(0.12, 0.22, 3.6, 8).rotateX(Math.PI / 2), bronze, 0, 0, 0.6), mesh(new THREE.SphereGeometry(0.36, 10, 8), bronze, 0, 0.05, -1.4), mesh(new THREE.CylinderGeometry(0.1, 0.1, 1.6, 6), bronze, 0, -0.8, -0.4));
+      for (const s of [-1, 1])
+        for (const [v, a] of [[-0.75, 0.16], [0, -0.14]]) {
+          const f = mesh(new THREE.CircleGeometry(1, 14).scale(1.55, 0.36, 1).translate(1.6, 0, 0).rotateX(-Math.PI / 2), bronze, 0, 0.12, v);
+          f.rotation.set(0, s > 0 ? a : Math.PI - a, 0.1);
+          T.add(f);
+        }
+      T.position.set(0, 28, 0);
+      T.rotation.y = -0.6;
+      q.add(T);
+      q.position.set(X, 0, Z);
+      g.add(q);
+    }
+    g.scale.setScalar(k);
+    const o = new THREE.Group();
+    o.add(g);
+    return o;
+  }
   function build(p) {
     switch (p.k) {
       case "hondo":
@@ -260,13 +334,18 @@ G.meisho = (() => {
       }
       case "gate":
         return gate(p.w, p.d);
+      case "bunkakan":
+        return bunkakan();
     }
     return G.modern.build(p); // 今の建物（40a-modern.js）
   }
 
+  // 石垣の上に建つもの。ほか（今の建物）の土台はコンクリート
+  const OLD = new Set(["tenshu", "taikomon", "tenbin", "sanju", "nagahama", "chomeiji", "pagoda", "belfry", "gate"]),
+    concrete = L(0xa3a19a, { side: THREE.DoubleSide });
   const root = new THREE.Group();
   scene.add(root);
-  const gnd = (m, x, y) => (m.isle ? isleH(x, y) ?? 0 : landY(x, y));
+  const gnd = (m, x, y, wet) => (wet ? 0 : m.isle ? isleH(x, y) ?? 0 : landY(x, y));
   for (const m of MEISHO) {
     const site = new THREE.Group();
     site.userData.c = [m.ax * S, m.ay * S]; // 名所の中心（遠いときは描かない）
@@ -278,21 +357,22 @@ G.meisho = (() => {
         hw = p.w / 2 / S,
         hd = p.d / 2 / S;
       // 足元の高さ：中心といちばん高い隅の中ほどに据え（山側は斜面に少し埋まる）、いちばん低い隅まで石垣を下ろす（斜面に建つため）
-      const hs = [[0, 0], [-1, -1], [1, -1], [1, 1], [-1, 1]].map(([i, j]) => gnd(m, p.x + ux * hw * i - uy * hd * j, p.y + uy * hw * i + ux * hd * j)),
+      const hs = [[0, 0], [-1, -1], [1, -1], [1, 1], [-1, 1]].map(([i, j]) => gnd(m, p.x + ux * hw * i - uy * hd * j, p.y + uy * hw * i + ux * hd * j, p.wet)),
         top = (hs[0] + Math.max(...hs)) / 2,
         low = Math.min(...hs);
       const g = build(p);
       if (top - low > 0.3 && !p.fp && !p.deep && p.k !== "bhall") {
         // deep：壁が地面の下まで届いている建物は、石垣が要らない
         const H = top - low + 1,
-          f = frustum(p.w + 2.4, p.d + 2.4, H, Math.min(3, H * 0.18), m.isle ? stone : castleStone);
+          f = frustum(p.w + 2.4, p.d + 2.4, H, Math.min(3, H * 0.18), m.isle ? stone : OLD.has(p.k) ? castleStone : concrete);
         f.position.y = -H;
         g.add(f);
       }
       g.position.set(p.x * S, p.fp ? hs[0] : top, p.y * S);
       g.quaternion.setFromAxisAngle(UP, -a);
       site.add(g);
-      placeLog(m.name + "の建物", "land", [[p.x, p.y]]);
+      placeLog(m.name + "の建物", p.wet ? "water" : "land", [[p.x, p.y]]);
+      if (p.wet) for (const u of [-0.35, 0, 0.35]) HIT_PTS.push([p.x + (ux * u * p.w) / S, p.y + (uy * u * p.w) / S]);
     }
     // 竹生島：竜神拝所の下の湖に鳥居（かわらけ投げの鳥居）。拝所からいちばん近い岸へ出て、少し沖に立てる
     if (m.name === "竹生島") {

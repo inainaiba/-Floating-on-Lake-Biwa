@@ -95,7 +95,8 @@ const KIND_U = (() => {
         a = 0,
         b = 0;
       for (const [px, py, r, g] of P) {
-        const q = 1 / ((px - x) ** 2 + (py - y) ** 2 + 9e4) ** 2.5;
+        const u = (px - x) * (px - x) + (py - y) * (py - y) + 9e4, // 9e4：約300m より近い所は、なだらかに
+          q = 1 / (u * u * Math.sqrt(u));
         s += q;
         a += q * r;
         b += q * g;

@@ -68,6 +68,10 @@ diffuseColor.rgb=mix(diffuseColor.rgb,low*(.9+pn2*.2),max((1.-smoothstep(1.,6.,v
 vec3 grs=mix(vec3(.2,.27,.085),vec3(.42,.36,.2),clamp(uWin*1.7,0.,1.))*(.8+.25*pn+.2*(pn2-.5));
 diffuseColor.rgb=mix(diffuseColor.rgb,grs,flt*.9*smoothstep(.95,1.3,vH+.25+.45*gr_)*(1.-beach));
 }diffuseColor.rgb*=.95+pn*.1;
+// 近くの草地：株のむらと、乾いた葉の筋。細かいむらは、遠くへ行くほど平らに（ちらつかない）
+{float gn_=smoothstep(130.,40.,length(cameraPosition.xz-vXZ))*(1.-beach)*(1.-min(1.,uSnow))*smoothstep(9.,4.,vH);if(gn_>0.&&uRf<.5){
+float g1=mix(nzN(vXZ*2.1+5.),.5,smoothstep(.15,.6,fwT)),g2=mix(nzN(vec2(vXZ.x*9.+vXZ.y*3.,vXZ.y*5.-vXZ.x*2.)),.5,smoothstep(.04,.16,fwT)),g3=nzN(vXZ*.37+11.),gh=g3*.34+g1*.38+g2*.28;
+vec3 gc=diffuseColor.rgb*(.44+1.02*gh);gc=mix(gc,gc*vec3(1.2,1.08,.88),smoothstep(.45,.75,g3*.6+g1*.4)*.45);diffuseColor.rgb=mix(diffuseColor.rgb,gc,gn_);}}
 vec2 cq=vXZ*.45,ci=floor(cq),cf=fract(cq);
 cf=cf*cf*(3.-2.*cf);
 float ca=fract(sin(dot(ci,vec2(12.7,47.3)))*2753.1),cb=fract(sin(dot(ci+vec2(1,0),vec2(12.7,47.3)))*2753.1),cc_=fract(sin(dot(ci+vec2(0,1),vec2(12.7,47.3)))*2753.1),cd=fract(sin(dot(ci+1.,vec2(12.7,47.3)))*2753.1);

@@ -7,6 +7,7 @@ check/sheet.png
 !check/base/*.png
 tools/.dem_cache/
 tools/.bv_cache/
+tools/.photo_cache/
 __pycache__/
 tools/.bundle-in.mjs
 tools/.ac_cache/

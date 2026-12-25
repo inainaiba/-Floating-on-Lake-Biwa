@@ -627,7 +627,7 @@
   - 31-ui.js（後ろの部品・要注意）：`hex`
 
 ## 23c-stone-skin.js
-- 作る：`STONE_TONES`、`solidSkin`、`stoneGeo`、`stoneGeo_`、`stoneMat`、`stoneTone`、`uniteGeo`
+- 作る：`STONE_TONES`、`solidSkin`、`stoneGeo`、`stoneGeo_`、`stoneMat`、`stoneTone`、`stoneWall`、`uniteGeo`
 - 使う：
   - 00-head.js：`NZ_U`、`noRnd`
   - 02-season.js：`glf`
@@ -1018,11 +1018,12 @@
 - 使う：
   - 00-head.js：`G`、`mergeStatic`、`onFrame`、`placeLog`
   - 01-settings.js：`S`
-  - 03b-meisho-sites.js：`MEISHO`
+  - 03b-meisho-sites.js：`HIT_PTS`、`MEISHO`
   - 12-renderer.js：`camera`、`scene`
   - 16-terrain-3-isles.js：`isleH`
   - 18-buildings-0-common.js：`gable`
   - 20-ground.js：`landY`
+  - 23c-stone-skin.js：`stoneWall`
 
 ## 41-islands.js
 - 作る：（なし）
@@ -1704,6 +1705,7 @@
   - 07-depth.js：`depth`
   - 10-start.js：`rndFor`
   - 12-renderer.js：`scene`
+  - 16-terrain-2-mesh.js：`TERR_RF`
   - 22-village-lights-roads.js：`winGeo`
 
 ## 46b-pearls.js
