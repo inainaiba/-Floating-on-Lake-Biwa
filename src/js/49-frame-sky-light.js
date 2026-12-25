@@ -386,6 +386,7 @@ function updateSkyLight(dt, t, c, W) {
   }
   windows.material.opacity = day < 0.05 ? 0.8 : 0.55;
   if (paddySeason._m !== c.month) {
+    if (TREE_BARE[c.month]) bakeBare(); // 冬木の細かい絵
     if (G.grass)
       G.grass.material.color.set(SEASON.grass[c.month]);
     (G.forest || []).forEach((I) => {

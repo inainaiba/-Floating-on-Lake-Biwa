@@ -57,7 +57,7 @@ vU=vec2(abs(aN.z)>.5?position.x*w:position.z*d,p.y);
 // かすみは山肌と同じ考えで：近くは青く、谷の霧は空の色。遠い家ほど、まわりの景色に溶ける（白や青の粒に見えないよう）
 vHc=mix(uAirN,uHaze,.35+.3*smoothstep(800.,3000.,td))*mix(lite(vec3(0.,1.,0.),0.)+uLT,vec3(1.),uNt*.3);
 vHz=(1.-exp(-td/${glf(LOOK.hazeDist)}))*(.55+.45*smoothstep(5.,160.,wp.y))*${glf(LOOK.hazeAmount)};vHz=1.-(1.-vHz)*(1.-(1.-smoothstep(8.,90.,wp.y))*smoothstep(40.,350.,td)*(.06+.16*uMist));vHz=vHz*.8+(1.-vHz*.8)*.5*smoothstep(700.,3600.,td);
-vec4 mv=viewMatrix*vec4(wp,1.);fogDepth_=fogLow(-mv.z,wp.y,fogNear);gl_Position=k<=0.?vec4(0.,0.,2.,1.):projectionMatrix*mv;}`,
+vec4 mv=viewMatrix*vec4(wp,1.);fogDepth_=fogLow(-mv.z,wp,fogNear);gl_Position=k<=0.?vec4(0.,0.,2.,1.):projectionMatrix*mv;}`,
       fragmentShader: `${FOG_AIR}uniform vec3 fogColor;uniform float fogNear,fogFar,uOn;varying vec3 vC,vW,vHc;varying vec2 vU,vTr;varying float vHz,vL,fogDepth_;
 void main(){vec3 c=vC;
 // 山腹の家は、梢の形に下から抜いて、後ろの山肌（森の絵）を見せる：木立に半分隠れた家に見える

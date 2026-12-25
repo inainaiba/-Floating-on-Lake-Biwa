@@ -20,11 +20,11 @@ if(kv>.5){i0+=1.;kv=1.-kv;}float i1=i0+(vA>i0?1.:-1.);
 vec4 ts=texture2D(tTree,vec2(mod(i0,8.)/8.,0.)+tq);
 if(kv>.02)ts=mix(ts,texture2D(tTree,vec2(mod(i1+8.,8.)/8.,0.)+tq),kv); // ほぼ正面の木は1枚の読み取りで済ませる
 `;
-// 葉を落とした木の小枝：姿絵では細すぎて薄い面になるので、近くでは、3つの枝元から広がる細い線（l_）で枝の重なりを描く。
-// 線が画素より細くなる遠さでは、向こうが半分透ける煙のような濃さに戻す
-const BARE_FRAG = `if(vRow>9.5){vec2 q_=(vTu-vec2(.5,.08))*vec2(11.,10.);float w_=sin(q_.x*1.7+vRow)*sin(q_.y*1.3)*1.6;
-vec3 l_=vec3(atan(q_.x,q_.y+.5)*30.,atan(q_.x+2.4,q_.y-1.6)*17.,atan(q_.x-2.4,q_.y-1.6)*17.)+w_,e_=fwidth(l_);l_=abs(fract(l_)-.5)*2.;l_=mix(l_,vec3(.5),smoothstep(.15,.6,e_));
-diffuseColor.a=clamp(mix(ts.a*1.5-.1,ts.a*1.9-.05,smoothstep(.3,1.6,ml_))+(max(l_.x,max(l_.y,l_.z))-.7)*1.1*step(.06,ts.a)*(1.-smoothstep(.75,.95,ts.a)),0.,1.);}`;
+// 葉を落とした木：近くでは、枝の細い線まで描いた細かい絵（tBare。17-trees-0-bake.js）を読む。遠くでは、小枝は縮めた絵の淡さのまま、
+// 向こうが半分透ける煙のような濃さになる
+const BARE_FRAG = `if(vRow>9.5){float nr_=uBn*smoothstep(1.2,.2,.5*log2(max(max(dot(mu_,mu_),dot(mv_,mv_)),1e-4))+1.),ta_=ts.a*mix(1.35,1.9,smoothstep(.4,2.,ml_))-.05;
+if(nr_>0.){vec2 tb=vec2(vTu.x/${TREE_VIEWS}.,(floor(vRow+.5)-10.+vTu.y)*.5);float b_=texture2D(tBare,vec2(mod(i0,8.)/8.,0.)+tb).r;if(kv>.02)b_=mix(b_,texture2D(tBare,vec2(mod(i1+8.,8.)/8.,0.)+tb).r,kv);ta_=mix(ta_,b_*1.4-.1,nr_);}
+diffuseColor.a=clamp(ta_,0.,1.);${QUALITY.msaa ? "diffuseColor.a=edgeDither(diffuseColor.a);" : ""}}`;
 // n：木立の本数（1なら1本の木）
 function cardTreeGeom(h, w, n = 1) {
   const g = new THREE.BufferGeometry(),
@@ -114,15 +114,15 @@ vLm=lamp(tw.xyz+vec3(0.,of_.y,0.))*.5;
 ${grove ? `vec2 bk_=-normalize(tc.xz);vGs=.85*smoothstep(60.,200.,td)*smoothstep(.02,.2,dot(g4_,max(vec4(bk_.x,-bk_.x,bk_.y,-bk_.y),0.))+min(tc.y/td,0.));vFr=vec2(smoothstep(200.,900.,td),smoothstep(${glf(LOOK.farDarkFrom)},${glf(LOOK.farDarkTo)},td));vColor*=1.-.2*smoothstep(200.,800.,td);vGn=normalize(vec3(-gs_.x,1.,-gs_.y))*1.6*smoothstep(150.,900.,td);` : ""}vHz=(1.-exp(-td/${glf(LOOK.hazeDist)}))*(.55+.45*smoothstep(5.,160.,tw.y))*${glf(LOOK.hazeAmount)};vHz=1.-(1.-vHz)*(1.-(1.-smoothstep(8.,90.,tw.y))*smoothstep(40.,350.,td)*(.06+.16*uMist));`,
       );
     sh.fragmentShader = sh.fragmentShader
-      .replace("#include <common>", "#include <common>\n" + SOFT_EDGE_GLSL + "uniform sampler2D tTree;uniform float uSn,uAu;uniform vec3 uHaze,uWood,uBase;varying float vHz;varying vec3 vLm;" + (grove ? "uniform float uLT;uniform vec3 uAirN,uAirF;varying float vGs;varying vec3 vGn;varying vec2 vFr;" : "") + TREE_VARY + LITE_GLSL)
+      .replace("#include <common>", "#include <common>\n" + SOFT_EDGE_GLSL + "uniform sampler2D tTree,tBare;uniform float uBn,uSn,uAu;uniform vec3 uHaze,uWood,uBase;varying float vHz;varying vec3 vLm;" + (grove ? "uniform float uLT;uniform vec3 uAirN,uAirF;varying float vGs;varying vec3 vGn;varying vec2 vFr;" : "") + TREE_VARY + LITE_GLSL)
       .replace(
         "#include <alphatest_fragment>",
-        `{${TREE_FRAG}if(ts.a<.1)discard;vec3 tv=ts.rgb/ts.a;
+        `{${TREE_FRAG}float lo_=vRow>9.5?.02:.1;if(ts.a<lo_)discard;vec3 tv=ts.rgb/ts.a;
 // 近くは葉のすき間を保ちながら縁をなめらかに。絵が縮むほど（木が小さく見えるほど）、しきい値で切らずに、覆っている割合のまま薄める。
 // 切り抜くと、遠い木が角ばった板に見える（→ 13c-soft-edge.js）
 vec2 mu_=dFdx(vTu)*${glf(TREE_PX)},mv_=dFdy(vTu)*${glf(TREE_PX)};float ml_=max(0.,.5*log2(max(max(dot(mu_,mu_),dot(mv_,mv_)),1e-4)));
 // 縮んだ絵では、姿絵の隣の段や隣の向きがにじんで、梢の上に小さな点線が出る。升の縁では消す
-vec2 eg_=vec2(.5-abs(vTu.x-.5),1.-vTu.y)*${glf(TREE_PX)}/exp2(ml_);ts.a*=clamp(min(eg_.x,eg_.y)-.4,0.,1.);if(ts.a<.05)discard;
+vec2 eg_=vec2(.5-abs(vTu.x-.5),1.-vTu.y)*${glf(TREE_PX)}/exp2(ml_);ts.a*=clamp(min(eg_.x,eg_.y)-.4,0.,1.);if(ts.a<lo_*.5)discard;
 diffuseColor.a=clamp((ts.a*(1.+.12*ml_)-.42)/clamp(fwidth(ts.a),.08,.8)+.5,0.,1.);${
           QUALITY.msaa
             ? `
