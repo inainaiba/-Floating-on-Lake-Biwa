@@ -47,6 +47,10 @@ const water = new THREE.Mesh(
   waterGeom(),
   new THREE.ShaderMaterial({
     uniforms: waterU,
+    // 岸の際だけ、下の浜を透かす（14-water-2-blend.js の wa_）。transparent にすると描く順が空より後になるので、混ぜ方だけを指定する
+    blending: THREE.CustomBlending,
+    blendSrcAlpha: THREE.ZeroFactor,
+    blendDstAlpha: THREE.OneFactor,
     vertexShader: `${GLSL_SWELL}
 varying vec3 vP;
 varying vec3 vP0;

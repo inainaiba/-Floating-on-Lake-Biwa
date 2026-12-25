@@ -32,8 +32,11 @@ float bn=smoothstep(.42,1.,nzN(vec2(wq.x*.034-t2*.06,wy*.14)+5.));
 fs_=bn*bn*1.5*mix(.25,smoothstep(.5,.95,nzN(vec2(wq.x*.7-t2*.6,wy*1.9))*.5+nzN(vec2(wq.x*2.3-t2*1.2,wy*4.1)+3.)*.5)*1.15,smoothstep(110.,20.,dc))*smoothstep(700.,60.,dc);}
 float foam=wfoam*.55+uFoam*(fb_+fs_*.12);
 // 水際：浅い底が透け、波が岸へ寄せては返す。引いたあとには濡れた砂が残り、寄せる先に細い泡の線ができる。静かな日はごく小さく
-float swe=0.;if(dz<1.6){float al=nzN(rp*.045)*6.3+nzN(rp*.17+3.)*2.4,ww=(1.-uCalm)*(.6+.5*uFoam)*(1.-.75*texture2D(uReedC,uv).r),run=sin(t2*.62+al)*.5+.5;
-float zr=(.012+.05*ww*run*run)*clamp(ds_*9.,.5,1.6),d_=max(dz-zr,0.); // 水の先が届く高さ
+// 際は、水を少しずつ透かして、下の浜をそのまま見せる（wa_）。際の線は、ゆるやかなむら wn_ の分だけ沖へ出入りさせて、網目の角ばった線を隠す
+float swe=0.,wa_=1.;if(dz<1.6){float al=nzN(rp*.045)*6.3+nzN(rp*.17+3.)*2.4,ww=(1.-uCalm)*(.6+.5*uFoam)*(1.-.75*texture2D(uReedC,uv).r),run=sin(t2*.62+al)*.5+.5;
+float wn_=(nzN(rp*.105+9.)*1.7+nzN(rp*.33+4.)*.75+nzN(rp*1.1)*.3)*ds_;
+float zr=(.012+.05*ww*run*run)*clamp(ds_*9.,.5,1.6)+min(wn_,.85),d_=max(dz-zr,0.); // 水の先が届く高さ
+wa_=mix((.12+.1*fr)*smoothstep(0.,1.5,dz/ds_),1.,smoothstep(-.5,1.3,(dz-zr)/(ds_+.012)));
 vec2 bp=rp+sl*(1.+d_*4.); // 底は、波の傾きの分だけゆらいで見える
 float sandy=smoothstep(.35,.65,nzF4(rp*.0012+3.7)),gr=nzN(bp*3.1),st=smoothstep(.6,.78,nzN(bp*1.3+5.))*(1.-sandy*.8);
 vec3 bed=mix(vec3(.3,.29,.25),vec3(.46,.42,.33),sandy)*(.8+.35*gr)*(1.-st*.4)*(1.+.1*sin(dot(bp,vec2(2.1,1.7))+nzN(bp*.6)*5.)*sandy);
@@ -150,4 +153,4 @@ c=mix(c,uFogC*1.02,smoothstep(1500.,6500.,dc)*(.25+.45*uCalm));
 float fd=fogLow(length(cameraPosition-vP),vP,uFog.x);
 c=mix(c,uFogC,smoothstep(uFog.x*.6,uFog.y,fd));
 c=mix(c,c*1.05+.03,clamp(WKE,0.,1.)*.6*(1.-uMnt*.7));
-gl_FragColor=vec4(c,1.);`;
+gl_FragColor=vec4(c,wa_);`;
