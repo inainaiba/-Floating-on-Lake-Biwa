@@ -57,7 +57,7 @@ const bHash = (x, y) => {
   return v - Math.floor(v);
 };
 function addHouse(hs) {
-  if (meishoClear(hs.x, hs.y) || sacredClear(hs.x, hs.y, Math.hypot(hs.w, hs.d) / 2)) return; // 名所の建物と、寺社の境内には建てない（03b-meisho-sites.js・03d-sacred-sites.js）
+  if (meishoClear(hs.x, hs.y) || sacredClear(hs.x, hs.y, Math.hypot(hs.w, hs.d) / 2) || cityClear(hs.x, hs.y, Math.hypot(hs.w, hs.d) / 2)) return; // 名所の建物と、寺社の境内には建てない（03b-meisho-sites.js・03d-sacred-sites.js）
   houses.push(hs);
   const k = Math.floor(hs.x / 120) * 65536 + Math.floor(hs.y / 120);
   if (!houseGrid.has(k)) houseGrid.set(k, []);
@@ -160,9 +160,13 @@ if (TOWNS && TOWNS.n) {
         // 住宅：古い家（瓦と板壁）と、今の家（明るい外壁とスレートの屋根）。南ほど今の家が多い
         hs.modern = bHash(y, x) < (south ? 0.45 : north ? 0.12 : 0.3);
         if (hs.modern && bHash(x + 7, y) < 0.7) hs.h = 5.6 + hv * 0.5;
+        // 湖国の古い形（21b2-old-houses.js）：小さく四角に近い建物の一部は土蔵、湖北・湖西の大きめの古い家の一部は、トタンで覆った茅葺き
+        const v = bHash(x - 3, y + 4);
+        if (A < 62 && W0 < D0 * 1.9 && v < 0.34) Object.assign(hs, { kind: "kura", modern: false, w: cl(W0, 5.2, 8), d: cl(D0, 4.2, 6), h: 4.6 + hv * 0.8 });
+        else if (!hs.modern && !south && A > 84 && v > (north ? 0.76 : 0.9)) Object.assign(hs, { kind: "kaya", w: cl(W0, 10, 14), d: cl(D0, 8, 10.5), h: 2.7 + hv * 0.4 });
       }
     }
-    if (!houseOk(hs) && hs.kind !== "house" && hs.kind !== "shed") {
+    if (!houseOk(hs) && hs.kind !== "house" && hs.kind !== "shed" && hs.kind !== "kura") {
       // 大きな建物は、岸や川にかかるなら小さくして置き直す
       hs.w = Math.max(8, hs.w * 0.6);
       hs.d = Math.max(6, hs.d * 0.6);
@@ -171,7 +175,7 @@ if (TOWNS && TOWNS.n) {
   }
   // 大きな建物が隣の家に重ならないよう、いちばん近い家との間に収まる大きさまで縮める
   for (const h of houses) {
-    if (h.kind === "house" || h.kind === "shed" || !h.kind) continue;
+    if (h.kind === "house" || h.kind === "shed" || h.kind === "kura" || !h.kind) continue;
     const hd0 = Math.hypot(h.w, h.d) / 2,
       n = Math.ceil((hd0 + 30) / S / 120);
     let allow = hd0;
@@ -187,6 +191,7 @@ if (TOWNS && TOWNS.n) {
       const f = Math.max(0.35, allow / hd0);
       h.w *= f;
       h.d *= f;
+      if (h.kind === "kaya" && h.w < 9) h.kind = "house"; // 小さく縮めた大屋根は、ふつうの家に
     }
   }
   const rb = Uint8Array.from(atob(TOWNS.r), (ch) => ch.charCodeAt(0)),

@@ -169,7 +169,7 @@ varying vec3 vP,vHf,vN,vNl,vHc,vLm;varying vec2 vK;flat varying vec2 vR;varying 
 float line_(float x,float w){float f=fwidth(x),q=abs(fract(x)-.5);return mix(smoothstep(w+f,w-f,.5-q),w*2.,smoothstep(.3,.8,f));}
 void main(){
 int k=int(vK.x+.5);vec3 n=normalize(vN),c;float gl=0.,wr=.35;
-bool open_=vK.y>.5&&vK.y<2.5,shr=vK.y>2.5;
+bool open_=vK.y>.5&&vK.y<2.5,shr=vK.y>2.5&&vK.y<3.5;
 if(k==0||k==4){ // 瓦：青みの灰。社は、銅板の緑青・檜皮の茶・瓦
 c=mix(vec3(.115,.122,.135),vec3(.2,.21,.225),vR.y);
 if(shr)c=vR.x<.38?vec3(.15,.235,.2):vR.x<.8?vec3(.16,.125,.095):c;
@@ -177,7 +177,7 @@ float x=abs(vNl.x)>abs(vNl.z)?vP.z:vP.x; // 縦に走る丸瓦の筋
 if(k==0)c*=1.12-.42*line_(x/.62,.2)-.1*line_(vP.y/.36,.16);else c*=.82;
 }else if(k==1){ // 壁：柱と貫の間に白壁。正面は格子戸
 bool fr=abs(vNl.z)>.5;float x=fr?vP.x:vP.z,hw=fr?vHf.x:vHf.z,y=vP.y/vHf.y,e=hw-abs(x);
-if(vK.y==4.){c=vec3(.6,.57,.5)*(.9+.2*vR.y);} // 築地塀
+if(vK.y>3.5){c=vec3(.6,.57,.5)*(.9+.2*vR.y);} // 築地塀
 else{
 if(open_&&e>.32&&y<.86)discard; // 鐘楼と門は柱だけ
 float bay=2.*hw/max(3.,floor(hw/1.15+.5)),pl=max(line_(x/bay+.5*mod(max(3.,floor(hw/1.15+.5)),2.),.075),step(e,.24));

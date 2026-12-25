@@ -32,6 +32,14 @@ SCENES = [
 # （2026年11月：水面の網目を外ほど粗くし、地形を区画に分けて、三角形は約50万〜90万に。描画回数は約230〜340）
 BUDGET = {'triangles': 1_800_000, 'calls': 360}
 
+# 夜や行事の時刻に色を変える材質が、束ねられて変わらなくなっていないか：季節と時刻を回してから、束ねる前の材質の値を見る
+BAKED = r"""async()=>{
+ const G=__floating,bad=new Set(),look=()=>{for(const [m,c] of G.baked)if(m.color.getHex()!==c||m.emissive.getHex()||m.map||m.transparent||Object.hasOwn(m,'onBeforeCompile'))bad.add(c.toString(16).padStart(6,'0'))};
+ look();
+ for(const month of [1,4,6,7,8,10])for(const phase of [.03,.72,.8]){__scene({month,phase,wx:0,b:0,t:1000000});await __frames(1);look()}
+ return [...bad]}"""
+
+
 OVERLAP = r"""()=>{
  const G=__floating,D=G.dbg,S=G.S,out={};
  const corners=(cx,cz,w,d,r)=>{const c=Math.cos(r),s=Math.sin(r),p=[];for(const [a,b] of [[-.5,-.5],[.5,-.5],[.5,.5],[-.5,.5]]){p.push([(cx+(a*w)*c-(b*d)*s)/S,(cz+(a*w)*s+(b*d)*c)/S]);}return p;};
@@ -39,7 +47,7 @@ OVERLAP = r"""()=>{
  let n=0,bad=[];for(const h of D.houses){n++;const p=corners(h.x*S,h.y*S,h.w,h.d,h.rot);if(p.some(([x,y])=>D.inLake(x,y)||(D.inRiver&&D.inRiver(x,y))))bad.push([+(h.x).toFixed(0),+(h.y).toFixed(0)]);}
  out.houses=[n,bad.length,bad.slice(0,8)];
  // 南湖の街並み
- n=0;bad=[];for(const [x,y,w,d,h,r] of (G.city&&G.city.userData.bl)||[]){n++;const p=corners(x*S,y*S,w,d,-r);if(p.some(([a,b])=>D.inLake(a,b)))bad.push([+x.toFixed(0),+y.toFixed(0)]);}
+ n=0;bad=[];for(const [x,y,w,d,h,r] of (G.city&&G.city.userData.bl)||[]){n++;const p=corners(x*S,y*S,w,d,r);if(p.some(([a,b])=>D.inLake(a,b)))bad.push([+x.toFixed(0),+y.toFixed(0)]);}
  out.city=[n,bad.length,bad.slice(0,8)];
  // 沖島の家：四隅が島の上にあるか
  n=0;bad=[];for(const [wx,wz,w,d,r] of (G.okishima&&G.okishima.foot)||[]){n++;const p=corners(wx,wz,w,d,-r);if(p.some(([x,y])=>D.isleH(x,y)===null))bad.push([+(wx/S).toFixed(0),+(wz/S).toFixed(0)]);}
@@ -144,6 +152,9 @@ def main():
         bad_total += len(miss)
         print('■ 書き換え先が見つからないシェーダー：' + (f'{len(miss)} 種類' if miss else 'なし'))
         for k, n in miss: print(f'  {n} 回　{k!r}')
+        live = pg.evaluate(BAKED)
+        bad_total += len(live)
+        print('■ 1つに束ねた後で色や光を変えようとした材質（userData.live を付ける → 00-head.js の mergeStatic）：' + (f"{len(live)} 種類 {live}" if live else 'なし'))
         print('■ 近くの細かい地形の縁に立つ木立（全数／浮き・埋まり／例）')
         for v in RIM_AT:
             pg.evaluate('a=>{__scene(a[0]);__set(...a[1])}', [SCENES[0][1], v])

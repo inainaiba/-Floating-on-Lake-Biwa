@@ -5,7 +5,7 @@
    ・大きな鉄筋の建物（rcBig）：学校・病院・大きな店。長い箱に、窓の列
    窓の模様は建物の大きさに合わせて繰り返す（階の高さと柱の間隔をそろえる。47-city.js と同じしくみ）。夜は窓が灯る ---------- */
 G.bkinds = (() => {
-  const list = houses.filter((h) => h.kind && h.kind !== "house" && h.kind !== "barn");
+  const list = houses.filter((h) => h.kind && h.kind !== "house" && h.kind !== "barn" && h.kind !== "kaya" && h.kind !== "kura");
   const g = new THREE.Group();
   scene.add(g);
   const M = new THREE.Matrix4(),

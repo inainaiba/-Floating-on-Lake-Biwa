@@ -199,19 +199,10 @@ G.fest = (() => {
 
   // ======== 大津祭（10月） ========
   const otsu = (() => {
-    // 通り：大津港から大津駅へまっすぐ上る通り（中央大通り）。曳山はこの通りを渡って旧市街を巡る。
-    // 湖と直角の通りなので、湖の上から通りの奥まで見通せる（南湖の街の建物は、この通りの上には建てない：47-city.js）
-    // 湖の側の端は岸（港の岸壁）から20m内陸、そこから大津駅の方へ約650m
-    const [qx, qy] = shoreSnap(...ll(135.8636, 35.0108)),
-      [ex, ey] = ll(135.8628, 35.0042),
-      qd = Math.hypot(ex - qx, ey - qy),
-      route = [
-        [qx + ((ex - qx) / qd) * 20, qy + ((ey - qy) / qd) * 20],
-        [qx + ((ex - qx) / qd) * 670, qy + ((ey - qy) / qd) * 670],
-      ];
-    for (let k = 0; k < 40 && inLake(...route[0]); k++) (route[0][0] += ((ex - qx) / qd) * 10), (route[0][1] += ((ey - qy) / qd) * 10);
-    const bestL = Math.hypot(route[1][0] - route[0][0], route[1][1] - route[0][1]);
-    if (bestL < 250) return { update() {}, route: [] };
+    // 通り：大津港から大津駅へまっすぐ上る通り（中央大通り。03e-city-sites.js）。曳山はこの通りを渡って旧市街を巡る。
+    // 湖と直角の通りなので、湖の上から通りの奥まで見通せる（街の建物は、この通りの上には建てない）
+    const route = otsuStreet();
+    if (route.length < 2) return { update() {} };
     const cum = [0];
     for (let i = 1; i < route.length; i++) cum.push(cum[i - 1] + Math.hypot(route[i][0] - route[i - 1][0], route[i][1] - route[i - 1][1]));
     const LEN = cum[cum.length - 1];
@@ -462,6 +453,6 @@ void main(){
     otsu.update(c, t, show, night);
     sagi.update(c, t, show, night);
   }
-  return { update, g, sagi, street: otsu.route };
+  return { update, g, sagi };
 })();
 onFrame(160, (f) => G.fest.update(f.dt, f.t, f.c, f.day)); // 毎フレームの更新（湖の祭り。順番は 00-head.js の onFrame）

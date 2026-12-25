@@ -78,7 +78,7 @@ float ff_=smoothstep(fogNear,fogFar,fogDepth_);gl_FragColor=vec4(mix(c,fogAir(fo
   const C = 4000,
     cells = new Map(),
     put = (x, y, rot, w, d, r) => {
-      if (inRiver(x, y) || inInner(x, y) || meishoClear(x, y) || sacredClear(x, y, 5)) return;
+      if (inRiver(x, y) || inInner(x, y) || meishoClear(x, y) || sacredClear(x, y, 5) || cityClear(x, y, 5)) return;
       const k = Math.floor(x / C) * 4096 + Math.floor(y / C);
       if (!cells.has(k)) cells.set(k, []);
       // 山腹か（0 平地・1 ゆるい斜面・2 急な斜面）：高い所の家だけ、まわりの地面の傾きから。山腹では向きをばらす

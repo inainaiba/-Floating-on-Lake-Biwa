@@ -27,6 +27,8 @@
 - 確認用の窓口は `?debug`（`G` が `window.__floating` に見える）、遅れたコマの記録は `?debug&perf`
 - 部品 `src/js/NN-*.js` は名前の順につながって1つのモジュールになる。部品をまたぐ値は `G`（00-head.js）に。`G.xxx` を2つの部品で書き換えるとビルドが止まる
 - 読み込みの間の乱数は決まった種から出る。種は部品ごと（build.py が部品の始まりに `seedPart(名前)` を入れる → 00-head.js）なので、1つの部品を直しても、ほかの部品の配置は変わらない。同じ部品の中であとの配置を保ちたいときだけ、新しい所を `noRnd(…)` で包む（three.js は物を作るたびに名札に乱数を使う）。部品の名前を変えると、その部品の配置が変わる
+- 描く回数を増やさない：動かない部品は `mergeStatic`（00-head.js）で束ねる。模様のない単色の `MeshLambertMaterial` は、色が違っても1つになる（色は頂点に）。後から色や光を変える材質には `userData.live = true` を付ける（付け忘れは tools/audit.py が見つける）。湖に散らばる200個より少ない物は、画面に入っているときだけ描く（50b-frame-far.js の `scatterView`）
+- シェーダーで、補間された varying を `==` で比べない（画素ごとにごくわずか揺れて、砂粒のような点になる）
 - 物の位置の計算は `updTree`（00-head.js）が、動いた物だけ行う。遠くて見えない物を描かない決まりは `50b-frame-far.js`
 - three.js のシェーダーの部品（ShaderChunk）の書き換えは `patchChunk`（13b-lite.js）で。組み立てで空白が詰められるので、ただの `replace` は黙って効かなくなる（材質ごとの書き換えも含め、効いていないものは tools/audit.py が見つける）。点光源は、明るさ0や届かない所では計算を飛ばしてある（数を変えると描き方が作り直しになるので、数は変えない）
 - 地形のシェーダーは、浜・樹冠・道と田を、要る画素だけで計算する（`if(beach>0.)` など）。模様を足すときも、効かない所では飛ばす形に
@@ -49,7 +51,8 @@
 - 田の区画は `23-paddies.js` の `FIELD`：「どこが田か」（120m の升）と「田の向き」（約1.8km ごと）だけを持ち、畦・農道・作物は絵を描くときに計算する（`fields`）。色は `SEASON.paddy`（稲）・`barley`（麦と大豆）・`bank`（畦）・`fieldLight`。水を張った田は青い印 `vec3(.1,.12,.5)` で塗り、地形の材質が `wtr_` に読み替えて空を映す（印の色を変えるときは両方）。`paddies` は、はさ掛けや鳥の置き場所に使う点（数と順番を変えない）
 - かすみは `airUp`（13b-lite.js）が決める `uAirN`（近く）・`uAirF`（遠く）を、山・木・内陸の家で共通に使う。three.js の霧にも `fogAir` を足してある（晴れた昼だけ青い）。色は `LOOK.airNear`・`airFar`・`fogBlue`
 - 建物ごと・窓ごとの乱数を画素の側で作るときは、建物ごとの値を `flat varying` で渡す（ふつうの `varying` は画素ごとにごくわずか揺れ、`sin(…)*43758.` で砂嵐のようにまだらになる）
-- 大津の街は `47-city.js`。窓の絵 `paint` は昼と夜（`LIT`）で同じ升の位置を使う。屋上の色と足もとの暗さはシェーダーで
+- 名所の今の建物は `40a-modern.js`（材質 `skin`：昼の絵と夜に灯る絵。形の道具 `prism`・`sheet`。輪郭 `fp` は航空写真と地理院の建物から）。実際の場所は、地理院の航空写真（xyz/seamlessphoto）で確かめる
+- 大津・草津の街（とほかの岸の大きな建物）は、場所・種類・高さが `03e-city-sites.js`（`data/city.json`：地図の建物から、実物大で重ならないものを選んである。`cityClear` が家をどける。目印の建物は `CITY_MARKS`）、描くのが `47-city.js`。間の低い家は内陸の家の升。窓の絵 `paint` は昼と夜（`LIT`）で同じ升の位置を使う。屋上の色と足もとの暗さはシェーダーで
 - 葉の板（木・ヨシ・草花・松の房・ヨシ垣）の縁は `13c-soft-edge.js` の `softEdge(材質)` でなめらかにする（`onBeforeCompile` を書いた後、`fitGround`・`leafCard` の外側に付ける。`leafCard` は中で付けている）。three.js 0.160 は透けない材質の濃さを最後に 1 へ書き換えるので、`alphaToCoverage` を指定するだけでは効かない
 - 木は `17-trees-0-bake`（立体の木を組み、8方向の姿絵を1枚に焼く。葉はひと続きの描画で焼く。葉の色の基準 `TREE_KIND`。種類は broad・pine・cedar・bamboo・willow・bare。bare は葉を落とした木：12〜3月の broad の一部と竹生島の枯れ木が、割合 `TREE_BARE`・`uBr` で入れ替わる。`uBr` 0 で必ず葉のある木になるよう、木ごとの番号に .001 を足して比べる。近くの冬木は、枝の濃さだけの細かい絵 `tBare`（`bakeBare`。冬はすぐ、ほかの季節は開いた後に焼く）を読む）と `-1-cards`（こちらを向く板・影・`cardForest`。板の奥行きは幹の1点にそろえる：板どうしが切り合って線が出ない。種類や距離は uniform で渡し、描き方は1つを使い回す）と `-2-tufts`（名所の松の葉の房 `tuftPad`）。桜や柳など自分で色を決める木は `ownColorTrees`。遠い山の稜線は 26b-ridge-line.js：カメラから見て輪郭になっている網目の辺を拾い、山肌と同じ材質（`terrShader`・`TERR_UNI`）で梢のでこぼこを立てる（尾根に木の板を並べると、まばらな点に見えて硬い）。遠い木立のかすみは、山肌と同じ式 `hz_`（斜面の向きの光で）。季節の色は 49-frame-sky-light.js
 - 山の森は「木立」（`cardForest` の grove。1つの置き場所に4〜7本。数・大きさ・見える距離は `QUALITY.grove`）。木の雲の影とかすみは山肌と同じ決まり（17-trees-1-cards.js）。森の裾の低い木は 26-forests.js の foot-thicket
@@ -60,6 +63,7 @@
 - 屋根の形の高さは `ROOF_H`・`roofSag`（20b-house-shapes.js）。棟・妻壁もこれに合わせる。草や花の十字の板には `leafCard`（26-forests.js。裏から見ても黒くならない）を、`onBeforeCompile` を書いた後に付ける（`fitGround` も同じ）
 - 空は `13-sky-0-colors`（色・月・太陽）・`-1-clouds`（雲）・`-2-dome`（天気・星・組み立て）。夜の星・月・天の川は、晴れぐあい `uClr`（曇りや雪で0）で隠れる。立体の雲は大きさ `FQ`・高さ `tall`・底の色 `amb`。朝夕の色の層は `SKY_FS_TWILIGHT`（強さ `uTw` は曇りや雨で淡く。水に映る空も同じ式を使うので、使う値は水の uniform にも要る）。山にかかる雲は `44a-mountain-clouds.js`（板が山に刺さる所は、地面からの高さで薄くする）。画面全体の朝夕の色味（52a-post.js の `uWarm`）は薄く（強いと灰桃色に濁る）。曇り・霧・雨の昼の緑の鮮やかさも、仕上げの `uDull` がまとめて抑える（木・草・田ごとに足さない）
 - 内陸の家は `data/inland.json`（60m の升に1ビット）と `21d-inland.js`。山腹の家は梢の形に下を抜いて、木立に半分隠す（`hill`）。窓口は `inlandAt`・`inlandX`・`inlandY`（20-villages-layout.js）。画質ごとの距離は `QUALITY.inland`
+- 古い民家の形（茅葺きの大屋根 `kaya`・土蔵 `kura`）は `21b2-old-houses.js`。種類は `houses` の `kind`、遠くの簡略形の色と屋根の高さは `h.fc`。壁や瓦の模様は、面の種類 `aPt.x` ごとにシェーダーで描く
 - 寺と神社は `03d-sacred-sites.js`（場所と向き。`sacredClear` が家・木をどける）と `21e-temples.js`（形）。頂点は「幅の倍・奥行きの倍・決まった長さ」の足し算で持ち、寺ごとの大きさに頂点の計算の中で伸ばす。地図の道具の共通部分は `tools/gsi.py`
 - 夜の町明かり（22b-town-glow.js）のにじみと粒は、升目や「何軒に1つ」で置かない（遠くで列がそろい、等間隔の帯や格子に見える）。升ごとの一覧 `list` は、雲の明かりの方角と浜選びだけに使う。月の大きさは `LOOK.moonSize`
 - 岸の石・コンクリート・板は `23c-stone-skin.js`：`stoneGeo`・`stoneMat`（角の取れた石。水際は濡れ色）、`solidSkin`（目地・板目・濡れ色。向きを使うので `userData.keep` で束ねから外す）
@@ -69,7 +73,7 @@
 - 水上建築は `44c-halls-0-common.js`（共通の道具 `HALL`）・`44c-halls-1〜7`（建物ごと）・`44c-halls-8-frame.js`（毎コマの更新・音）
 
 ## トークンを節約する読み方
-- 大きな部品（52-frame-render.js・40b-meisho.js など）は全部を読まない。まず `grep -n` で見出し（`// ----------`・`function`・`const`）を探し、要る行だけ読む
+- 大きな部品（52-frame-render.js など）は全部を読まない。まず `grep -n` で見出し（`// ----------`・`function`・`const`）を探し、要る行だけ読む
 - src/DEPENDENCIES.md は、要る部品の見出しだけを検索して読む
 - `docs/` の出力（c-*.js・d-*.json・index.html）、`data/*.json`、`check/base/*.png` は読まない（要るときは件数・大きさ・一部だけ）
 - 1つの部品が 30KB を超えそうなら、意味のまとまりで分ける

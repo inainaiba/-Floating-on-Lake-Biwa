@@ -5,7 +5,7 @@
 部品は番号順に1つのモジュールとしてつながる。後ろの部品で作る名前は、前の部品の「読み込み時に動く処理」からは使えない（関数の中や毎フレームの処理からは使える）。
 
 ## 00-head.js
-- 作る：`CHUNK`、`FRAME_HOOKS`、`G`、`GLSL_NOISE`、`LATE`、`LEAFTX`、`NEAR_TREE_MAT`、`NZ_U`、`OBJ_UP`、`PLACE_LOG`、`TRUE_RANDOM`、`chunkCenter`、`chunkOf`、`chunkify`、`mergeStatic`、`mkLeaf`、`noRnd`、`onFrame`、`partRnd`、`placeLog`、`seedPart`、`updTree`、`uploadTo`
+- 作る：`CHUNK`、`FRAME_HOOKS`、`G`、`GLSL_NOISE`、`LATE`、`LEAFTX`、`NEAR_TREE_MAT`、`NZ_U`、`OBJ_UP`、`PLACE_LOG`、`TRUE_RANDOM`、`bakedMats`、`chunkCenter`、`chunkOf`、`chunkify`、`mergeStatic`、`mkLeaf`、`noRnd`、`onFrame`、`partRnd`、`placeLog`、`plainMat`、`seedPart`、`updTree`、`uploadTo`
 - 使う：
   - 01-settings.js（後ろの部品・要注意）：`S`
   - 20b-house-shapes.js（後ろの部品・関数なので可）：`cvTex`
@@ -26,12 +26,13 @@
 - 作る：`KX`、`KY`、`LAT0`、`LON0`、`ll`
 
 ## 03b-meisho-sites.js
-- 作る：`CANALS`、`HACHIMAN`、`HAYAZAKI`、`HIT_PTS`、`KARAHASHI`、`KATSURA`、`MEISHO`、`NAGISA`、`OHASHI_EXT`、`OHASHI_HW`、`OWASHI`、`SENZEKI`、`SHIRAISHI`、`SOSUI`、`ZEZE`、`canalClear`、`karasakiAt`、`karasakiSpot`、`katsuraShore`、`meisho2Clear`、`meishoClear`、`ohashiClear`、`ohashiLine`、`shoreSnapLater`
+- 作る：`CANALS`、`HACHIMAN`、`HAYAZAKI`、`HIT_PTS`、`KARAHASHI`、`KATSURA`、`MEISHO`、`NAGISA`、`OHASHI_EXT`、`OHASHI_HW`、`OWASHI`、`SENZEKI`、`SHIRAISHI`、`SOSUI`、`ZEZE`、`canalClear`、`karasakiAt`、`karasakiSpot`、`katsuraShore`、`meisho2Clear`、`meishoBase`、`meishoClear`、`ohashiClear`、`ohashiLine`、`shoreSnapLater`
 - 使う：
   - 01-settings.js：`LAKE`、`S`
   - 02-season.js：`LOOK`
   - 03-coords.js：`ll`
   - 03d-sacred-sites.js（後ろの部品・関数なので可）：`sacredClear`
+  - 03e-city-sites.js（後ろの部品・関数なので可）：`cityClear`
   - 07-depth.js（後ろの部品・関数なので可）：`depth`、`shoreSnap`
 
 ## 03d-sacred-sites.js
@@ -40,9 +41,20 @@
   - 00a-data.js：`DATA`
   - 01-settings.js：`S`
   - 02-season.js：`LOOK`
-  - 03b-meisho-sites.js：`meishoClear`
+  - 03b-meisho-sites.js：`meishoBase`
   - 06-inner-lakes.js（後ろの部品・要注意）：`inInner`、`inLake`、`inRiver`
   - 07-depth.js（後ろの部品・関数なので可）：`distShore`
+
+## 03e-city-sites.js
+- 作る：`CITY_MARKS`、`CITY_TYPES`、`cityClear`、`cityG`、`cityH`、`cityL`、`cityList`、`otsuSt`、`otsuStreet`
+- 使う：
+  - 00a-data.js：`DATA`
+  - 01-settings.js：`S`
+  - 03-coords.js：`ll`
+  - 03b-meisho-sites.js：`meishoBase`
+  - 03d-sacred-sites.js：`sacredClear`
+  - 06-inner-lakes.js（後ろの部品・要注意）：`inInner`、`inLake`、`inRiver`
+  - 07-depth.js（後ろの部品・関数なので可）：`distShore`、`shoreSnap`
 
 ## 04-clock.js
 - 作る：`DAY`、`EPOCH`、`LAT_R`、`MO`、`PH`、`astro`、`clock`
@@ -407,6 +419,7 @@
   - 03-coords.js：`ll`
   - 03b-meisho-sites.js：`meishoClear`
   - 03d-sacred-sites.js：`sacredClear`
+  - 03e-city-sites.js：`cityClear`
   - 05-lake.js：`outer`
   - 06-inner-lakes.js：`inInner`、`inLake`、`inRiver`、`maxY`、`minY`
   - 07-depth.js：`depth`、`distShore`
@@ -455,6 +468,18 @@
   - 20b-house-shapes.js：`cvTex`
   - 21-villages-walls-roofs.js：`townCut`、`townNear`
 
+## 21b2-old-houses.js
+- 作る：（なし）
+- 使う：
+  - 00-head.js：`noRnd`
+  - 01-settings.js：`S`
+  - 12-renderer.js：`QUALITY`、`scene`
+  - 16-terrain-0-ground.js：`VEX`
+  - 18-buildings-0-common.js：`box`、`gable`
+  - 20-villages-layout.js：`bHash`、`houses`
+  - 20b-house-shapes.js：`roofSnowU`
+  - 21-villages-walls-roofs.js：`townCut`、`townNear`
+
 ## 21c-town-far.js
 - 作る：（なし）
 - 使う：
@@ -473,6 +498,7 @@
   - 01-settings.js：`S`
   - 03b-meisho-sites.js：`meishoClear`
   - 03d-sacred-sites.js：`sacredClear`
+  - 03e-city-sites.js：`cityClear`
   - 06-inner-lakes.js：`inInner`、`inRiver`
   - 12-renderer.js：`QUALITY`、`scene`
   - 16-terrain-2-mesh.js：`MIST_U`
@@ -849,6 +875,7 @@
   - 00-head.js：`G`、`mergeStatic`、`onFrame`、`placeLog`
   - 01-settings.js：`S`
   - 03-coords.js：`ll`
+  - 03e-city-sites.js：`otsuStreet`
   - 06-inner-lakes.js：`inLake`、`inRiver`
   - 07-depth.js：`depth`、`shoreSnap`
   - 10-start.js：`rnd`
@@ -906,19 +933,27 @@
   - 20-ground.js：`landY`
   - 23c-stone-skin.js：`stoneGeo`、`stoneMat`、`stoneTone`
 
+## 40a-modern.js
+- 作る：（なし）
+- 使う：
+  - 00-head.js：`G`
+  - 01-settings.js：`S`
+  - 03-coords.js：`ll`
+  - 06-inner-lakes.js：`inLake`、`inRiver`
+  - 10-start.js：`rnd`
+  - 18-buildings-0-common.js：`skin`
+  - 20b-house-shapes.js：`cvTex`
+
 ## 40b-meisho.js
 - 作る：（なし）
 - 使う：
   - 00-head.js：`G`、`mergeStatic`、`onFrame`、`placeLog`
   - 01-settings.js：`S`
-  - 03-coords.js：`ll`
   - 03b-meisho-sites.js：`MEISHO`
-  - 06-inner-lakes.js：`inLake`、`inRiver`
   - 12-renderer.js：`camera`、`scene`
   - 16-terrain-3-isles.js：`isleH`
   - 18-buildings-0-common.js：`gable`
   - 20-ground.js：`landY`
-  - 20b-house-shapes.js：`cvTex`
 
 ## 41-islands.js
 - 作る：（なし）
@@ -1590,11 +1625,7 @@
 - 使う：
   - 00-head.js：`G`、`onFrame`
   - 01-settings.js：`S`
-  - 03-coords.js：`ll`
-  - 03b-meisho-sites.js：`meishoClear`
-  - 05-lake.js：`outer`
-  - 06-inner-lakes.js：`inInner`、`inLake`、`inRiver`
-  - 07-depth.js：`distShore`
+  - 03e-city-sites.js：`CITY_TYPES`、`cityList`
   - 10-start.js：`rnd`
   - 12-renderer.js：`scene`
   - 13-sky-0-colors.js：`skyU`
@@ -1665,7 +1696,7 @@
   - 19-boats.js：`wakeBob`
 
 ## 50b-frame-far.js
-- 作る：`FAR_ST`、`FAR_STEP`、`instScale`、`updateFar`
+- 作る：`FAR_ST`、`FAR_STEP`、`SCATTER`、`instScale`、`plainLook`、`scatterView`、`updateFar`
 - 使う：
   - 00-head.js：`G`、`chunkCenter`
   - 12-renderer.js：`camera`、`scene`
@@ -1798,6 +1829,7 @@
 - `G._sp`：52a-post.js
 - `G.afterRain`：49-frame-sky-light.js
 - `G.ambience`：42-ambience.js
+- `G.baked`：00-head.js
 - `G.balloons`：38d-balloons.js
 - `G.bass`：44b-bass.js
 - `G.bellQ`：43g-prayer.js
@@ -1865,6 +1897,7 @@
 - `G.matsukaze`：43m-matsukaze.js
 - `G.meisho`：40b-meisho.js
 - `G.meisho2`：43t-meisho2.js
+- `G.modern`：40a-modern.js
 - `G.moments`：43-moments.js
 - `G.moonLit`：49-frame-sky-light.js
 - `G.morning`：49-frame-sky-light.js
@@ -1904,6 +1937,7 @@
 - `G.routes`：19-boats.js
 - `G.rt`：52a-post.js
 - `G.sacred`：21e-temples.js
+- `G.scatter`：50b-frame-far.js
 - `G.scene`：53-frame.js
 - `G.senzeki`：43p-outlets.js
 - `G.settings`：31b-settings.js

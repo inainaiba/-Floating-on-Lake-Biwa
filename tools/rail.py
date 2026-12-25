@@ -12,50 +12,26 @@
 - 書き出すもの：kosei・tunnels・stations（湖西線）、biwako・biwakoTunnels・biwakoStations（琵琶湖線）
 - 使うには Python の mapbox-vector-tile と shapely が要る
 """
-import concurrent.futures as cf, heapq, json, math, sys, urllib.request
+import concurrent.futures as cf, heapq, json, math, sys
 from pathlib import Path
 
-import mapbox_vector_tile as mvt
 from shapely.geometry import LineString, MultiLineString, Point
 from shapely.ops import linemerge
 
+from gsi import KX, KY, LAT0, LON0, features, parts, spot, tile_xy
+
 r = Path(__file__).resolve().parent.parent
-LAT0, LON0 = 35.25, 136.08
-KX, KY = 111320 * math.cos(math.radians(LAT0)), 110540
 Z, CODE, LON_W, LAT_N = 13, '40201000069', 135.845, 35.475  # 西の端：大津の西の山（山科へのトンネル）の手前
 BIWAKO_TOKAIDO, BIWAKO_HOKURIKU = '40201000126', {'40201000171', '40201800001'}  # 北陸本線は虎姫〜高月のあたりだけ別の路線コード
 
 
-def tile_xy(lon, lat):
-    s = math.radians(lat)
-    return (lon + 180) / 360 * 2**Z, (1 - math.log(math.tan(s) + 1 / math.cos(s)) / math.pi) / 2 * 2**Z
-
-
-def tile(cache, z, x, y):
-    fn = cache / f'{z}_{x}_{y}.pbf'
-    if not fn.exists():
-        try:
-            fn.write_bytes(urllib.request.urlopen(f'https://cyberjapandata.gsi.go.jp/xyz/experimental_bvmap/{z}/{x}/{y}.pbf', timeout=30).read())
-        except urllib.error.HTTPError as e:
-            if e.code != 404:
-                raise
-            return {}
-    return mvt.decode(fn.read_bytes(), default_options={'y_coord_down': True})
-
-
-def to_xy(z, x, y, px, py):
-    lon = (x + px / 4096) / 2**z * 360 - 180
-    lat = math.degrees(math.atan(math.sinh(math.pi - 2 * math.pi * (y + py / 4096) / 2**z)))
-    return (lon - LON0) * KX, (LAT0 - lat) * KY  # 作品の座標（x 東・y 南の実寸m）
-
-
 def fetch(cache, x, y):
     """鉄道の断片：(路線コード, トンネルか, 駅コード, 点の列)"""
-    out = []
-    for f in tile(cache, Z, x, y).get('railway', {}).get('features', []):
-        p, g = f['properties'], f['geometry']
-        for c in g['coordinates'] if g['type'] == 'MultiLineString' else [g['coordinates']] if g['type'] == 'LineString' else []:
-            pts = [to_xy(Z, x, y, px, py) for px, py in c]
+    out, P = [], spot(Z, x, y)
+    for f in features(Z, x, y, 'railway', cache):
+        p = f['properties']
+        for c in parts(f['geometry'], 'LineString'):
+            pts = [P(px, py) for px, py in c]
             if len(pts) > 1:
                 out.append((p.get('rtCode1'), p.get('railState') == 100, str(p.get('staCode', '0')), pts))
     return out
@@ -63,16 +39,14 @@ def fetch(cache, x, y):
 
 def station_name(cache, sx, sy):
     """駅のまわりのズーム14の注記から、いちばん近い「〜駅」（700m以内）"""
-    lon, lat = LON0 + sx / KX, LAT0 - sy / KY
-    s = math.radians(lat)
-    tx, ty = int((lon + 180) / 360 * 2**14), int((1 - math.log(math.tan(s) + 1 / math.cos(s)) / math.pi) / 2 * 2**14)
+    tx, ty = map(int, tile_xy(LON0 + sx / KX, LAT0 - sy / KY, 14))
     best = (700, '')
     for x in (tx - 1, tx, tx + 1):
         for y in (ty - 1, ty, ty + 1):
-            for f in tile(cache, 14, x, y).get('label', {}).get('features', []):
+            for f in features(14, x, y, 'label', cache):
                 n = str(f['properties'].get('knj', ''))
                 if n.endswith('駅') and f['geometry']['type'] == 'Point':
-                    qx, qy = to_xy(14, x, y, *f['geometry']['coordinates'])
+                    qx, qy = spot(14, x, y)(*f['geometry']['coordinates'])
                     d = math.hypot(qx - sx, qy - sy)
                     if d < best[0]:
                         best = (d, n)
@@ -164,7 +138,7 @@ def line(cache, fr, codes, path):
 def main():
     cache = Path(sys.argv[1] if len(sys.argv) > 1 else r / 'tools/.bv_cache')
     cache.mkdir(parents=True, exist_ok=True)
-    (x0, y0), (x1, y1) = tile_xy(135.82, 35.58), tile_xy(136.32, 34.97)
+    (x0, y0), (x1, y1) = tile_xy(135.82, 35.58, Z), tile_xy(136.32, 34.97, Z)
     jobs = [(x, y) for x in range(int(x0), int(x1) + 1) for y in range(int(y0), int(y1) + 1)]
     with cf.ThreadPoolExecutor(8) as ex:
         fr = [s for t in ex.map(lambda p: fetch(cache, *p), jobs) for s in t]

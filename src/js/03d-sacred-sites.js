@@ -29,7 +29,7 @@ function sacredSites() {
     s.f = shrine ? 14 : d / 2 + 8.5;
     const at = (u, v) => [x + (u * s.c - v * s.s) / S, y + (u * s.s + v * s.c) / S];
     s.at = at;
-    if (inLake(x, y) || inInner(x, y) || meishoClear(x, y) || distShore(x, y, 200) * S < s.a) continue;
+    if (inLake(x, y) || inInner(x, y) || meishoBase(x, y) || distShore(x, y, 200) * S < s.a) continue;
     if ([[0, 0], [-1, -1], [1, -1], [1, 1], [-1, 1], [0, 1], [0, -1]].some(([u, v]) => inRiver(...at(u * s.a, v > 0 ? s.f : v < 0 ? -s.b : 0)))) continue;
     out.push(s);
     const R = Math.hypot(s.a, s.f) / S + 30;

@@ -318,7 +318,7 @@ for (const o of [walls, walls2, roofs, roofs2, skirt]) {
     ),
     M = new THREE.Matrix4();
   houses.forEach((h, i) => {
-    if (h.kind === "shed") return dr.setMatrixAt(i, ZERO_M);
+    if (!plainHouse(h)) return dr.setMatrixAt(i, ZERO_M);
     const fx = -Math.sin(h.rot),
       fz = Math.cos(h.rot);
     M.compose(

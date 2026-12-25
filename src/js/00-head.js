@@ -169,26 +169,45 @@ float nzF5(vec2 p){return .5*nzN(p)+.46875*textureLod(tNf,p*.0634375,0.).r;}`;
 
 // 動かない部品の束ね：グループの中の普通のメッシュを、同じ材質ごとに1つのメッシュへまとめる。
 // 見た目は変えずに描画の回数を減らす（沖島の家並み・水上建築のように細かい部品の多いもの）。
+// 模様のない単色の材質（plainMat）は、色を頂点に持たせて、色の違う部品も1つにまとめる（石・木・鉄…と材質ごとに描かずに済む）。
+// 後から色や光を変える材質は userData.live を付けて外す（付け忘れは tools/audit.py が見つける：G.baked に、まとめた材質と元の色を控えてある）
 // 戻り値：まとめた後のメッシュの数
+G.baked = [];
+const plainMat = (m) =>
+  m.isMeshLambertMaterial && !m.userData.live && !m.map && !m.transparent && !m.vertexColors && !m.emissiveMap && !m.alphaTest && !m.emissive.getHex() && m.fog && !m.polygonOffset && m.depthWrite && m.depthTest && !Object.hasOwn(m, "onBeforeCompile");
+const bakedMats = {};
 function mergeStatic(root) {
   root.updateMatrixWorld(true);
   const inv = root.matrixWorld.clone().invert(),
     byMat = new Map(),
+    seen = new Set(), // まとめた単色の材質
+    plain = new Map(), // まとめ先（面の向きなどの違いごと）→ 材質の例
     olds = [];
   root.traverse((o) => {
     if (!o.isMesh || o.isInstancedMesh || Array.isArray(o.material) || o === root) return;
     if (o.userData.keep) return; // 動かす部品は束ねない
     olds.push(o);
-    const k = o.material;
+    let k = o.material;
+    if (plainMat(k)) {
+      seen.add(k);
+      const id = k.side + (k.flatShading ? "f" : "") + (o.userData.noShadow ? "n" : "");
+      plain.set(id, k);
+      k = id;
+    }
     if (!byMat.has(k)) byMat.set(k, []);
     byMat.get(k).push(o);
   });
+  for (const m of seen) G.baked.push([m, m.color.getHex()]);
+  // まとめて減ったメッシュの分も乱数を使っておく（three.js は物を作るたびに名札に乱数を使う。あとの物の配置を変えないように）
+  for (let k = (seen.size - plain.size) * 8; k > 0; k--) Math.random();
   for (const o of olds) o.parent.remove(o);
   const out = [];
   const M = new THREE.Matrix4(),
     N = new THREE.Matrix3(),
     v = new THREE.Vector3();
-  for (const [mat, list] of byMat) {
+  for (const [key, list] of byMat) {
+    const ex = plain.get(key); // 単色どうしのまとめ
+    const mat = ex ? (bakedMats[key[0] + (ex.flatShading ? "f" : "")] ??= noRnd(() => new THREE.MeshLambertMaterial({ vertexColors: true, side: ex.side, flatShading: ex.flatShading }))) : key;
     let n = 0;
     const gs = list.map((o) => {
       const g = o.geometry.index ? o.geometry.toNonIndexed() : o.geometry;
@@ -197,7 +216,8 @@ function mergeStatic(root) {
     });
     const P = new Float32Array(n * 3),
       Nn = new Float32Array(n * 3),
-      U = new Float32Array(n * 2);
+      U = ex ? null : new Float32Array(n * 2),
+      C = ex && new Float32Array(n * 3);
     let i = 0,
       noShadow = false;
     for (const [o, g] of gs) {
@@ -213,14 +233,16 @@ function mergeStatic(root) {
           v.fromBufferAttribute(nm, k).applyMatrix3(N).normalize();
           Nn.set([v.x, v.y, v.z], i * 3);
         }
-        if (uv) U.set([uv.getX(k), uv.getY(k)], i * 2);
+        if (C) o.material.color.toArray(C, i * 3);
+        else if (uv) U.set([uv.getX(k), uv.getY(k)], i * 2);
       }
       if (o.userData.noShadow) noShadow = true;
     }
     const geo = new THREE.BufferGeometry();
     geo.setAttribute("position", new THREE.BufferAttribute(P, 3));
     geo.setAttribute("normal", new THREE.BufferAttribute(Nn, 3));
-    geo.setAttribute("uv", new THREE.BufferAttribute(U, 2));
+    if (C) geo.setAttribute("color", new THREE.BufferAttribute(C, 3));
+    else geo.setAttribute("uv", new THREE.BufferAttribute(U, 2));
     const m = new THREE.Mesh(geo, mat);
     m.castShadow = !noShadow;
     m.receiveShadow = true;

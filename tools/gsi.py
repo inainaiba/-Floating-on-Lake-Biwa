@@ -77,6 +77,24 @@ def fetch_all(z, jobs, kind=BVMAP, cache=None):
         return list(ex.map(lambda q: fetch(z, *q, kind, cache), jobs))
 
 
+def features(z, x, y, name, cache=None):
+    """ベクトルタイル1枚の、1つの層の図形（座標はタイルの中の 0〜4096 のまま。実寸には spot で直す）"""
+    import mapbox_vector_tile as mvt
+
+    b = fetch(z, x, y, BVMAP, cache).read_bytes()
+    return mvt.decode(b, default_options={'y_coord_down': True}).get(name, {}).get('features', []) if b else []
+
+
+def spot(z, x, y):
+    """タイルの中の座標（0〜4096） → 実寸の x, y（1点ずつ正確に）"""
+    return lambda px, py: to_xy(x + px / 4096, y + py / 4096, z)
+
+
+def parts(g, kind):
+    """図形 g（Polygon・LineString と、その Multi〜）を、1つずつの並びにする"""
+    return g['coordinates'] if g['type'] == 'Multi' + kind else [g['coordinates']] if g['type'] == kind else []
+
+
 def layer(fn, name):
     """ベクトルタイル1枚の、1つの層の図形：[(属性, 形の種類, 実寸の座標), …]。座標は点なら [x, y]、線や面はその並び"""
     import mapbox_vector_tile as mvt
@@ -86,8 +104,12 @@ def layer(fn, name):
         return []
     z, tx, ty = map(int, Path(fn).stem.split('_'))
 
+    # 1枚の中では、位置はまっすぐ比例するとみなす（ズーム15でずれは数cm）
+    (ox, oy), (ex, ey) = to_xy(tx, ty, z), to_xy(tx + 1, ty + 1, z)
+    kx, ky = (ex - ox) / 4096, (ey - oy) / 4096
+
     def conv(c):
-        return to_xy(tx + c[0] / 4096, ty + c[1] / 4096, z) if not hasattr(c[0], '__len__') else [conv(q) for q in c]
+        return (ox + c[0] * kx, oy + c[1] * ky) if not hasattr(c[0], '__len__') else [conv(q) for q in c]
 
     return [(f['properties'], f['geometry']['type'], conv(f['geometry']['coordinates'])) for f in mvt.decode(b, default_options={'y_coord_down': True}).get(name, {}).get('features', [])]
 

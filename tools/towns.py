@@ -12,58 +12,34 @@
 - 南湖の街並み（47-city.js が描く、大津〜草津の岸）と島は除く
 - 使うには Python の mapbox-vector-tile と shapely が要る
 """
-import base64, concurrent.futures as cf, json, math, struct, sys, urllib.request
+import base64, concurrent.futures as cf, json, math, struct, sys
 from pathlib import Path
 
-import mapbox_vector_tile as mvt
 from shapely import STRtree
 from shapely.geometry import LineString, Point, Polygon, box
 
+from gsi import LAT0, LON0, KX, KY, ll_xy, features, parts, spot, tile_xy, to_xy
+
 r = Path(__file__).resolve().parent.parent
-LAT0, LON0 = 35.25, 136.08
-KX, KY = 111320 * math.cos(math.radians(LAT0)), 110540
 Z, BAND, NEAR, GAP, ROAD_NEAR = 15, 900, 60, 62, 300
 
 
-def tile_xy(lon, lat):
-    s = math.radians(lat)
-    return (lon + 180) / 360 * 2**Z, (1 - math.log(math.tan(s) + 1 / math.cos(s)) / math.pi) / 2 * 2**Z
-
-
-def to_xy(tx, ty):
-    lon = tx / 2**Z * 360 - 180
-    lat = math.degrees(math.atan(math.sinh(math.pi - 2 * math.pi * ty / 2**Z)))
-    return (lon - LON0) * KX, (LAT0 - lat) * KY
-
-
 def ll_box(lo0, la0, lo1, la1):
-    (xa, ya), (xb, yb) = ((lo0 - LON0) * KX, (LAT0 - la1) * KY), ((lo1 - LON0) * KX, (LAT0 - la0) * KY)
+    (xa, ya), (xb, yb) = ll_xy(lo0, la1), ll_xy(lo1, la0)
     return box(min(xa, xb), min(ya, yb), max(xa, xb), max(ya, yb))
 
 
 def fetch(cache, x, y):
-    fn = cache / f'{Z}_{x}_{y}.pbf'
-    if not fn.exists():
-        try:
-            fn.write_bytes(urllib.request.urlopen(f'https://cyberjapandata.gsi.go.jp/xyz/experimental_bvmap/{Z}/{x}/{y}.pbf', timeout=30).read())
-        except urllib.error.HTTPError as e:
-            if e.code != 404:
-                raise
-            return [], []
-    d = mvt.decode(fn.read_bytes(), default_options={'y_coord_down': True})
-    P = lambda px, py: to_xy(x + px / 4096, y + py / 4096)
-    bl, rd = [], []
-    for f in d.get('building', {}).get('features', []):
-        g = f['geometry']
-        for poly in g['coordinates'] if g['type'] == 'MultiPolygon' else [g['coordinates']] if g['type'] == 'Polygon' else []:
+    P, bl, rd = spot(Z, x, y), [], []
+    for f in features(Z, x, y, 'building', cache):
+        for poly in parts(f['geometry'], 'Polygon'):
             if len(poly[0]) >= 4:
                 bl.append((Polygon([P(*c) for c in poly[0]]), f['properties'].get('ftCode')))
-    for f in d.get('road', {}).get('features', []):
+    for f in features(Z, x, y, 'road', cache):
         p = f['properties']
         if p.get('rnkWidth', 0) < 1 or p.get('ftCode') not in (2701, 2703, 2704):
             continue
-        g = f['geometry']
-        for c in g['coordinates'] if g['type'] == 'MultiLineString' else [g['coordinates']] if g['type'] == 'LineString' else []:
+        for c in parts(f['geometry'], 'LineString'):
             if len(c) > 1:
                 rd.append((LineString([P(*q) for q in c]), p.get('rnkWidth', 1)))
     return bl, rd
@@ -77,11 +53,11 @@ def main():
     city = ll_box(135.85, 34.95, 135.99, 35.035)  # 南湖の街並み（47-city.js）
     band = lake.buffer(BAND).difference(lake.buffer(NEAR)).difference(city)
     minx, miny, maxx, maxy = band.bounds
-    (x0, y0), (x1, y1) = tile_xy(LON0 + minx / KX, LAT0 - miny / KY), tile_xy(LON0 + maxx / KX, LAT0 - maxy / KY)
+    (x0, y0), (x1, y1) = tile_xy(LON0 + minx / KX, LAT0 - miny / KY, Z), tile_xy(LON0 + maxx / KX, LAT0 - maxy / KY, Z)
     jobs = []
     for x in range(int(min(x0, x1)), int(max(x0, x1)) + 1):
         for y in range(int(min(y0, y1)), int(max(y0, y1)) + 1):
-            (ax, ay), (bx, by) = to_xy(x, y), to_xy(x + 1, y + 1)
+            (ax, ay), (bx, by) = to_xy(x, y, Z), to_xy(x + 1, y + 1, Z)
             if band.intersects(box(min(ax, bx), min(ay, by), max(ax, bx), max(ay, by))):
                 jobs.append((x, y))
     with cf.ThreadPoolExecutor(8) as ex:
