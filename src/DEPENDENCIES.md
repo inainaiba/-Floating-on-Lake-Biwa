@@ -174,9 +174,9 @@
 - 作る：`W_FS_FINISH`、`W_FS_FOAM`、`W_FS_HOUSE`、`W_FS_LIGHT`、`W_FS_MIRROR`
 
 ## 14-water-3-mesh.js
-- 作る：`trailBound`、`water`、`waterGeom`
+- 作る：`WATER_END`、`trailBound`、`water`、`waterGeom`
 - 使う：
-  - 12-renderer.js：`QUALITY`、`scene`
+  - 12-renderer.js：`QUALITY`、`camera`、`scene`
   - 14-water-1-look.js：`waterU`
 
 ## 14-water-4-ridge.js

@@ -11,6 +11,8 @@ function trailBound() {
 }
 // 水面の網目：カメラの近く（±約150）は細かく、波で上下する所（±約500。頂点の計算の att）まではその4倍の大きさ、その外の平らな所は外へ行くほど粗くする。
 // 細かい升は粗い升のちょうど4つ割りなので、カメラに付いて網目が動いても（粗い升1つずつ。52-frame-render.js）、波の形は変わらない
+// 湖の端まで（描ける距離 camera.far いっぱいまで）張る：途中で終わると、高い所から見たとき、その先の島や対岸が空の色の中に浮いて見える
+const WATER_END = camera.far;
 function waterGeom() {
   const q = 5000 / QUALITY.waterGrid,
     K1 = Math.round(150 / q),
@@ -18,9 +20,9 @@ function waterGeom() {
     xs = [];
   for (let k = -K1 * 4; k <= K1 * 4; k++) xs.push((k * q) / 4);
   for (let k = K1 + 1; k <= K2; k++) xs.push(k * q), xs.unshift(-k * q);
-  for (let x = K2 * q, st = q; x < 2500 - 1e-6; ) {
-    st *= 1.4;
-    x = 2500 - (x + st) < st * 0.5 ? 2500 : x + st;
+  for (let x = K2 * q, st = q; x < WATER_END - 1e-6; ) {
+    st *= x < 2500 ? 1.4 : 1.8;
+    x = WATER_END - (x + st) < st * 0.5 ? WATER_END : x + st;
     xs.push(x);
     xs.unshift(-x);
   }
