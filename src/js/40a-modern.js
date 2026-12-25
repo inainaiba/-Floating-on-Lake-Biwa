@@ -292,16 +292,6 @@ G.modern = (() => {
     }
     return g;
   }
-  // 琵琶湖博物館：低く広い棟が重なり、中ほどにガラスの高い吹き抜け
-  function museum(w, d, low) {
-    const g = new THREE.Group(),
-      h = low ? 9 : 14;
-    g.add(box(w, h, d, beige));
-    g.add(box(w * 0.55, h + 4, d * 0.5, concrete, w * 0.18, 0, -d * 0.12));
-    g.add(box(w * 1.01, 0.8, d * 1.01, metal, 0, h - 0.8));
-    if (!low) g.add(box(w * 0.24, h + 9, d * 0.3, glass, -w * 0.2, 0, d * 0.12));
-    return g;
-  }
   // ---- 湖岸の大型商業施設：地理院の輪郭を立ち上げた本体、1階の店先のガラスと色の帯、入口のガラスの吹き抜け、
   //      屋上の設備（駐車場の屋上は白線）、まわりの駐車場と車。夜は店先と帯が灯る ----
   const MALL = [
@@ -474,7 +464,7 @@ G.modern = (() => {
       return (lotMats[k] = L(0xffffff, { map: t }));
     };
   // 種類（03b-meisho-sites.js の k）→ 作り方。40a2-modern-more.js が、ここへ足す
-  const make = { bhall, biwahotel, arcus, otsukan, sagawa, mall, museum: (p) => museum(p.w, p.d, p.low) };
+  const make = { bhall, biwahotel, arcus, otsukan, sagawa, mall };
   return {
     make,
     kit: { L, mesh, box, skin, prism, sheet, fill, fade, geoOf, glassWall, panel, seam, deck, flat, concrete, metal, beige },

@@ -65,14 +65,14 @@ __pause(false);const all=out.reduce((a,b)=>a+Math.max(0,b[0]),0);
 return ['何も無い絵 '+z.toFixed(0)+'　物の合計 '+all.toFixed(0)+'　物の数 '+L.length].concat(out.slice(0,22).map(([v,n])=>v.toFixed(1).padStart(6)+'  '+n))}"""
 
 # 毎コマの更新の時間（ミリ秒）：描かずに処理だけを 240 コマ進め、部品（onFrame の順番の数）ごとに平均と最大を出す
-CPU = """()=>{
+CPU = """async()=>{
 const G=__floating,H=G.hooks,T=new Map(),keep=H.map(h=>h[1]);
-G.noRender=true;__frames(20);
+G.noRender=true;await __frames(20);
 H.forEach((h,i)=>{const f=keep[i];h[1]=a=>{const t=performance.now();f(a);const d=performance.now()-t,q=T.get(h)||[0,0,0];q[0]+=d;q[1]++;q[2]=Math.max(q[2],d);T.set(h,q)}});
-const t=performance.now();__frames(240);const all=(performance.now()-t)/240;
+await __frames(240);
 H.forEach((h,i)=>h[1]=keep[i]);G.noRender=false;
 const L=[...T].map(([h,q])=>[q[0]/q[1],q[2],h[0]]).sort((a,b)=>b[0]-a[0]);
-return ['1コマの処理 '+all.toFixed(2)+'　うち景物の部品 '+L.reduce((a,b)=>a+b[0],0).toFixed(2)].concat(L.slice(0,14).map(([m,x,o])=>m.toFixed(3).padStart(7)+'  最大 '+x.toFixed(1).padStart(5)+'  onFrame('+o+')'))}"""
+return ['景物の部品の合計 '+L.reduce((a,b)=>a+b[0],0).toFixed(2)].concat(L.slice(0,14).map(([m,x,o])=>m.toFixed(3).padStart(7)+'  最大 '+x.toFixed(1).padStart(5)+'  onFrame('+o+')'))}"""
 
 srv = check.serve()
 with sync_playwright() as p:

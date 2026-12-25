@@ -1,5 +1,5 @@
 /* ---------- 湖岸の公共の建物（40a-modern.js の続き。形の道具と夜の灯りは G.modern.kit を使う） ----------
-   長浜ドーム・湖北野鳥センターと道の駅・水生植物公園みずの森・びわ湖大橋米プラザ。置き場所と向きは 03b-meisho-sites.js。
+   長浜ドーム・湖北野鳥センターと道の駅・水生植物公園みずの森・びわ湖大橋米プラザ・琵琶湖博物館。置き場所と向きは 03b-meisho-sites.js。
    形は航空写真から。原点は建物の足元の中心、x が幅（湖岸に沿う向き）、z が奥行き、正面（湖の側）は +z ---------- */
 {
   const { L, mesh, box, skin, prism, sheet, fill, fade, glassWall, panel, seam, deck, flat, concrete } = G.modern.kit,
@@ -18,6 +18,13 @@
     silver = roofSkin("#a3aaae", "rgba(70,78,84,.35)"), // 長浜ドームの灰銀色
     steel = roofSkin("#7f8d98", "rgba(50,60,70,.3)"),
     pale = roofSkin("#b7bcbd", "rgba(90,98,104,.35)"),
+    // 煉瓦色のタイルの壁に、横に長い窓
+    brick = skin(6, 3.6, (g, w, h) => {
+      fill(g, "#8d6a5a", 0, 0, w, h);
+      for (let i = 0; i < 16; i++) fill(g, "rgba(60,40,32,.22)", 0, i * (h / 16), w, 1.2);
+      fade(g, "#49535a", "#8b989f", 10, 34, w - 20, 40);
+      for (let i = 1; i < 4; i++) fill(g, "#a7a49c", (i * w) / 4, 34, 2, 40);
+    }),
     // 白い壁に、小さめの窓
     plain = skin(
       6, 8,
@@ -69,6 +76,51 @@
       g.add(prism(oval(40, w * 0.93, d * 0.94), -3, 4.4, glassWall, null));
       for (const [x, z] of oval(40, w * 0.985, d * 0.988)) g.add(box(0.55, 4.6, 0.55, concrete, x, 0, z));
       g.add(prism(oval(40, w * 1.06, d * 1.05), -3, 0.25, panel, deck));
+      return g;
+    },
+    // 琵琶湖博物館：弓なりに張り出す銀色の屋根とガラスの吹き抜け。東に、水族の棟の円いドーム（渡り廊下でつながる）。
+    // 寸法は航空写真から（m。原点から東が x、南が z）、広さは実物の約半分に
+    museum() {
+      const g = new THREE.Group(),
+        k = 0.5,
+        // 弓形の屋根の、北の縁と南の縁（u：西の端 0 → 東の端 1）
+        X = (u) => (-59 + 120 * u) * k,
+        N = (u) => (8.6 * u - 64 * u * (1 - u)) * k,
+        Z = (u) => (8.6 * u + 5) * k,
+        wallN = (u) => N(u) + 2.2 * Math.sin(Math.PI * u) + 0.4;
+      g.add(sheet(30, 6, (u, v) => [X(u), 11.2 + 3.6 * Math.sin(v * 1.5708) * (0.35 + 0.65 * Math.sin(Math.PI * u)), N(u) + (Z(u) - N(u)) * v], silver, 60, 9));
+      g.add(sheet(30, 1, (u, v) => [X(u), 11.2 - 0.7 * v, N(u)], flat), sheet(30, 1, (u, v) => [X(u), 10.5, N(u) + (Z(u) - N(u)) * v], flat)); // 軒の厚みと裏
+      const arc = Array.from({ length: 21 }, (_, i) => [X(0.04 + i * 0.046), wallN(0.04 + i * 0.046)]);
+      g.add(prism([...arc, [X(0.96), Z(0.96)], [X(0.04), Z(0.04)]], -3, 10.6, glassWall, null));
+      // 展示の2つの棟と、間の細い棟、足元の煉瓦色の低い棟
+      const blk = (x0, x1, z0, z1, h, wall = plain, top = flat) => g.add(prism(rect(x0 * k, x1 * k, z0 * k, z1 * k), -3, h, wall, top));
+      blk(-38, -7, 2.4, 40, 12.4);
+      blk(7, 36, 6, 41, 12.4);
+      blk(-8, 8, 4, 30, 13.2, plain, silver);
+      blk(-47, 58, 38, 58, 3.6, brick, deck);
+      blk(-52, 46, 10, 40, 6.4, panel, flat);
+      // 東の細長い棟（少し振れている）
+      {
+        const c = Math.cos(0.27),
+          n = Math.sin(0.27),
+          q = rect(-26, 26, -8.5, 8.5).map(([x, z]) => [(75 + x * c - z * n) * k, (37 + x * n + z * c) * k]);
+        g.add(prism(q, -3, 7.4, plain, flat));
+      }
+      // 水族の棟：まわりを囲む低い輪の上に、浅く丸い銀の屋根
+      const cx = 67 * k,
+        cz = -44 * k,
+        ring = (r, n = 40) => Array.from({ length: n }, (_, i) => [cx + Math.cos((i / n) * TAU) * r * k, cz + Math.sin((i / n) * TAU) * r * k]);
+      g.add(prism(ring(29), -3, 4.2, plain, deck), prism(ring(24), 4.2, 7.6, glassWall, null), prism(ring(25.4), 7.6, 8.2, concrete, null));
+      g.add(sheet(48, 6, (u, v) => [cx + Math.cos(u * TAU) * 25.4 * k * (1 - v), 8.2 + 4 * (1 - (1 - v) ** 2), cz + Math.sin(u * TAU) * 25.4 * k * (1 - v)], steel, 70, 12));
+      blk(64, 88, -14, 14, 6.6);
+      // 渡り廊下と、その先の円い階段室
+      g.add(prism(Array.from({ length: 18 }, (_, i) => [(50 + Math.cos((i / 18) * TAU) * 7.4) * k, (-32 + Math.sin((i / 18) * TAU) * 7.4) * k]), -3, 9.4, concrete, flat));
+      const L0 = Math.hypot(20, 18) * k,
+        br = new THREE.Group();
+      br.add(prism(rect(-L0 / 2, L0 / 2, -1.3, 1.3), 5.4, 8.2, glassWall, null), box(L0, 0.3, 3, panel, 0, 5.1, 0), box(L0, 0.3, 3, panel, 0, 8.2, 0), box(0.6, 5.1, 0.6, concrete));
+      br.position.set(37 * k, 0, -19 * k);
+      br.rotation.y = Math.atan2(18, 20);
+      g.add(br);
       return g;
     },
     // 湖北野鳥センターと水鳥・湿地センター：茶色の寄棟の2棟を、低い廊下がつなぐ。湖の側は、鳥を見る横に長い窓

@@ -282,7 +282,8 @@ G.meisho = (() => {
         top = (hs[0] + Math.max(...hs)) / 2,
         low = Math.min(...hs);
       const g = build(p);
-      if (top - low > 0.3 && !p.fp && p.k !== "bhall") {
+      if (top - low > 0.3 && !p.fp && !p.deep && p.k !== "bhall") {
+        // deep：壁が地面の下まで届いている建物は、石垣が要らない
         const H = top - low + 1,
           f = frustum(p.w + 2.4, p.d + 2.4, H, Math.min(3, H * 0.18), m.isle ? stone : castleStone);
         f.position.y = -H;
