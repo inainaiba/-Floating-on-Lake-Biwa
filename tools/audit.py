@@ -64,6 +64,9 @@ OVERLAP = r"""()=>{
  // 湖岸の景物：記録した位置が、それぞれの決まり（湖の上・陸・岸の近く）を守っているか
  const ok={water:(x,y)=>D.inLake(x,y),land:(x,y)=>(!D.inLake(x,y)||D.isleH(x,y)!==null)&&!(D.inRiver&&D.inRiver(x,y)),shore:(x,y)=>D.distShore(x,y)<250,shallow:(x,y)=>!D.inLake(x,y)||D.depth(x,y)<1.5};
  const agg={};for(const L of D.PLACE_LOG){const a=agg[L.name]||(agg[L.name]={n:0,bad:[],rule:L.rule});for(const p of L.pts){a.n++;if(!ok[L.rule](p[0],p[1]))a.bad.push([+p[0].toFixed(0),+p[1].toFixed(0)]);}}
+ // 陸の物の立つ地面が、描かれている高さでも水面より上か（岸の線のずれで、松並木や花が波をかぶっていた。15c-shoreline.js）。岸の細かい出入りの分、1% までは許す
+ let ln=0,low=[];for(const L of D.PLACE_LOG)if(L.rule==='land')for(const p of L.pts){if(D.isleH(p[0],p[1])!==null)continue;ln++;if(D.landY(p[0],p[1])<.72)low.push([L.name,Math.round(p[0]),Math.round(p[1])])}
+ out['陸の物の地面（水面より上。'+low.length+' か所は水ぎわ）']=[ln,low.length>ln*.01?low.length:0,low.slice(0,5)];
  for(const [k,a] of Object.entries(agg))out[k+'（'+({water:'湖の上',land:'陸',shore:'岸の近く',shallow:'浅い水か陸'})[a.rule]+'）']=[a.n,a.bad.length,a.bad.slice(0,5)];
  return out;}"""
 
@@ -111,16 +114,18 @@ String.prototype.replace=function(a,b){
   return r0.call(this,a,b)}}"""
 
 # 季節の持ち越し：同じ月でも、来た順番（どの月の次か）で色や材質の値が変わるものを探す。
+# （1つごとの色は、全部の平均で比べる：木は近い順に並べ替わる（50c-near-first.js）ので、抜き出して比べると並びの違いを拾ってしまう）
+# （同じ月のまま3コマ待っても変わる値は、時間とともに薄れる波紋や映り込みの光なので除く）
 # 月が変わるときだけ書く値を、書かない月があると、前の季節の値が残る（冬の倍率が春まで残り、山が宝石のような緑に染まっていた。2026年12月）
 KEEP = r"""async()=>{
  const G=__floating,num=v=>typeof v==='number'?[v]:v&&v.isColor?[v.r,v.g,v.b]:v&&typeof v.x==='number'?[v.x,v.y,v.z,v.w].filter(q=>q!==undefined):null;
  const snap=()=>{const r=new Map();G.scene.traverseVisible(o=>{const m=o.material;if(!m||Array.isArray(m)||o.count===0)return;const id=m.uuid+(o.isInstancedMesh?'|'+o.id:'');if(r.has(id))return;const v={};
    if(m.color)v['色']=num(m.color);const walk=(u,p,d)=>{for(const k in u||{}){const q=u[k];if(q&&typeof q==='object'&&'value' in q){const n=num(q.value);if(n)v[p+k]=n}else if(d&&q&&q.constructor===Object)walk(q,p+k+'.',0)}};walk(m.userData,'',1);
-   if(o.instanceColor){const a=o.instanceColor.array;let t=0;for(let i=0;i<a.length;i+=7)t+=a[i];v['1つごとの色']=[t/a.length]}
+   if(o.instanceColor){const a=o.instanceColor.array;let t=0;for(let i=0;i<o.count*3;i++)t+=a[i];v['1つごとの色']=[t/o.count/3]}
    r.set(id,[(o.name||o.userData.kind||m.type)+(o.isInstancedMesh?' x'+o.count:''),v])});return r};
  const go=async m=>{__scene({month:m,phase:.5,wx:0,t:100});await __frames(2);return snap()};
  const A=[],bad=new Map();for(let m=0;m<12;m++)A[m]=await go(m);
- for(let i=1;i<=12;i++){const m=(i*5)%12,b=await go(m);for(const [id,[n,v]] of b){const a=A[m].get(id);if(!a)continue;for(const k in v){const p=a[1][k],q=v[k];if(p&&q.some((x,j)=>Math.abs(x-p[j])>.02+.03*Math.abs(p[j])))bad.set(n+' の '+k,(bad.get(n+' の '+k)||[]).concat(m))}}}
+ for(let i=1;i<=12;i++){const m=(i*5)%12,b=await go(m);await __frames(3);const b2=snap();for(const [id,[n,v]] of b){const a=A[m].get(id);if(!a)continue;const w=(b2.get(id)||[0,{}])[1];for(const k in v){const p=a[1][k],q=v[k],z=w[k];if(!z||q.some((x,j)=>Math.abs(x-z[j])>1e-5))continue;if(p&&q.some((x,j)=>Math.abs(x-p[j])>.02+.03*Math.abs(p[j])))bad.set(n+' の '+k,(bad.get(n+' の '+k)||[]).concat(m))}}}
  return [...bad].slice(0,12).map(([k,m])=>k+'（'+[...new Set(m)].map(x=>x+1).join('・')+'月）')}"""
 
 

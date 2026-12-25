@@ -203,14 +203,25 @@
   - 01-settings.js：`S`
   - 06-inner-lakes.js：`maxX`、`maxY`、`minX`、`minY`
 
+## 15c-shoreline.js
+- 作る：`ISLE_BOX`、`SHORE_R`、`shoreCor`、`shoreCorr`、`shoreFit`、`shoreSD`、`shoreSplat`
+- 使う：
+  - 05-lake.js：`inBox`、`inPoly`、`islands`、`outer`、`polyBoxes`
+  - 06-inner-lakes.js：`inInner`、`inLake`、`maxX`、`maxY`、`minX`、`minY`
+  - 07-depth.js：`distShore`
+  - 15b-shore-kinds.js：`shoreKind`
+  - 16-terrain-0-ground.js（後ろの部品・要注意）：`NEAR`、`TH`、`TW`、`landH`、`nearBlk`、`nearCell`、`tdx`、`tdy`、`terrB`、`terrGrid`、`terrShapeAt`、`terrShapeB`、`tx0`、`ty0`
+  - 19-boats.js（後ろの部品・要注意）：`P`
+
 ## 16-terrain-0-ground.js
-- 作る：`DEM`、`DEM_D`、`NEAR`、`PEAKS`、`PK`、`TH`、`TM`、`TW`、`VEX`、`landH`、`nearAt`、`nearBlk`、`nearCell`、`nearRes`、`tdx`、`tdy`、`terrB`、`terrColor`、`terrGeo`、`terrGrid`、`terrH`、`terrHD`、`terrShape`、`terrShapeB`、`tx0`、`ty0`、`vnoise`
+- 作る：`DEM`、`DEM_D`、`NEAR`、`PEAKS`、`PK`、`TH`、`TM`、`TW`、`VEX`、`landH`、`nearAt`、`nearBlk`、`nearCell`、`nearCor`、`nearRes`、`tdx`、`tdy`、`terrB`、`terrColor`、`terrGeo`、`terrGrid`、`terrH`、`terrHD`、`terrShape`、`terrShapeAt`、`terrShapeB`、`tx0`、`ty0`、`vnoise`
 - 使う：
   - 00a-data.js：`DATA`
   - 01-settings.js：`S`
   - 06-inner-lakes.js：`inLake`、`maxX`、`maxY`、`minX`、`minY`
   - 07-depth.js：`distShore`
   - 12-renderer.js：`QUALITY`
+  - 15c-shoreline.js：`shoreCorr`、`shoreFit`
 
 ## 16-terrain-1-colors.js
 - 作る：`LAND_GLSL`、`LAND_U`、`TERR_FS_BOSETSU`、`TERR_FS_FOREST`、`TERR_FS_HAZE`、`TERR_FS_LIT`、`TERR_FS_NIGHT`、`TERR_FS_ROCK`、`TERR_FS_SEASON`、`TERR_FS_SHORE`、`TERR_FS_SLOPE`、`TERR_FS_WINTER`
@@ -356,7 +367,7 @@
   - 18-buildings-0-common.js：`BOAT_TX`、`BUILDINGS`、`HOUSE_SEASON`、`glassMats`、`thinMat`
 
 ## 19-boats.js
-- 作る：`ASTAR_D`、`BOAT_LIGHTS`、`FISH`、`MinHeap`、`P`、`PORT`、`PORT_LL`、`PORT_SITES`、`ROUTES`、`ROUTE_OFF`、`UMI_BRIDGE`、`UMI_LEGS`、`WAKE_M`、`WAKE_N`、`WP`、`W_SENSE`、`astar`、`boatFree`、`boatLights`、`boatMeshes`、`boatState`、`clearLine`、`fishPorts`、`flash`、`initBoatLights`、`makeBoat`、`nearestIn`、`nextFlash`、`portLamps`、`routePos`、`turnAt`、`uminokoPos`、`updateBoats`、`wake`、`wakeBob`、`wakeI`、`wakeP`
+- 作る：`ASTAR_D`、`BOAT_LIGHTS`、`FISH`、`MinHeap`、`P`、`PORT`、`PORT_LL`、`PORT_SITES`、`ROUTES`、`ROUTE_OFF`、`SHIP_FAR`、`UMI_BRIDGE`、`UMI_LEGS`、`WAKE_M`、`WAKE_N`、`WP`、`W_SENSE`、`astar`、`boatFree`、`boatLights`、`boatMeshes`、`boatState`、`clearLine`、`fishPorts`、`flash`、`initBoatLights`、`makeBoat`、`nearestIn`、`nextFlash`、`portLamps`、`routePos`、`shipsReady`、`turnAt`、`uminokoPos`、`updateBoats`、`wake`、`wakeBob`、`wakeI`、`wakeP`
 - 使う：
   - 00-head.js：`LATE`、`noRnd`、`placeLog`、`uploadTo`
   - 01-settings.js：`LAKE`、`S`
