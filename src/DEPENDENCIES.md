@@ -1726,11 +1726,13 @@
   - 00-head.js：`G`、`onFrame`
   - 01-settings.js：`S`
   - 03e-city-sites.js：`CITY_TYPES`、`cityList`
+  - 06-inner-lakes.js：`inLake`
   - 10-start.js：`rnd`
   - 12-renderer.js：`QUALITY`、`scene`
   - 13-sky-0-colors.js：`skyU`
   - 16-terrain-2b-fit.js：`fitGround`
   - 20-ground.js：`landY`
+  - 20-villages-layout.js：`bHash`
   - 20b-house-shapes.js：`cvTex`
 
 ## 47b-city-trees.js

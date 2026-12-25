@@ -180,17 +180,50 @@ totalEmissiveRadiance+=uSkyC*(.2*(1.-uNk)*(1.-smoothstep(.12,.5,dot(sampledDiffu
   const g = new THREE.Group();
   const boxes = [], // [x, y, z, 幅, 高さ, 奥行き, 向き, 色, 明るさ, 種類の番号, 窓の横の間隔, 縦の間隔]
     tys = Object.keys(TYPES);
+  // 窓の絵を貼った箱のままに見えないよう、形を足す（無地の箱で、同じまとまりに）：屋上のすぐ下をめぐる庇、片側に少し出て屋上より高い階段室と縦の明かり取り、
+  // 玄関の庇と柱。y0 は下の端、up は段々の上の部分か
+  const trims = (x, y0, z, w, h, d, r, col, k, ty, up) => {
+    if (ty === "office" || ty === "tower" || ty === "mall" || ty === "works") return;
+    const cr = Math.cos(r),
+      sr = Math.sin(r),
+      v = bHash(x * 1.3, z * 0.7),
+      at = (ox, oz) => [x + ox * cr - oz * sr, z + ox * sr + oz * cr],
+      add = (ox, oy, oz, a, b, c, co, q) => {
+        const [px, pz] = at(ox, oz);
+        boxes.push([px, y0 + oy, pz, a, b, c, r, co, q, PLAIN, 99, 99]);
+      };
+    if (ty !== "shop") add(0, h - 0.95, 0, w + 0.7, 0.45, d + 0.7, col, k * 1.04);
+    if (up || w < 24 || !(ty === "school" || ty === "hotel" || ty === "office2" || ty === "old")) return;
+    const s = v < 0.5 ? 1 : -1;
+    for (let i = 0; i < (w > 46 ? 2 : 1); i++) {
+      const u = s * w * (i ? -0.4 : 0.28);
+      const q = v * 8 - Math.floor(v * 8) < 0.5 ? 1 : -1; // 塔のある側
+      add(u, 0, q * (d / 2 - 2.1), 4.6, h + 2.7, 6, col, k * 0.95);
+      add(u, 2.4, q * (d / 2 + 0.93), 1.3, h - 2.6, 0.1, 0x6f7f8a, 0.9);
+    }
+    const e = -s * w * 0.1,
+      f = [1, -1].find((q) => !inLake(...at(e, q * (d / 2 + 6)).map((n) => n / S)));
+    if (!f) return;
+    add(e, 3.5, f * (d / 2 + 1.8), 8.5, 0.4, 3.8, col, k); // 玄関
+    for (const q of [-3.8, 3.8]) add(e + q, -0.5, f * (d / 2 + 3.3), 0.45, 4.1, 0.45, col, k * 0.9);
+  };
   tys.forEach((ty, n) => {
     const T = TYPES[ty];
     paint(ty, false, n);
     paint(ty, true, n + PLAIN + 1);
     for (const [x, y, w, d, h, r, t, col, y0 = 0] of bl)
-      if (t === ty)
+      if (t === ty) {
         // y0：段々の上の部分・基壇の上の塔は、下の部分の高さから
-        boxes.push([x * S, landY(x, y) - 0.3 + y0, y * S, w, h + (y0 ? 0 : 0.3), d, r, col, 0.92 + R() * 0.12, n, T.bay * 4, T.fl * 2]);
+        const k = 0.92 + R() * 0.12;
+        boxes.push([x * S, landY(x, y) - 0.3 + y0, y * S, w, h + (y0 ? 0 : 0.3), d, r, col, k, n, T.bay * 4, T.fl * 2]);
+        trims(x * S, landY(x, y) - 0.3 + y0, y * S, w, h + (y0 ? 0 : 0.3), d, r, col, k, ty, y0 > 0);
+      }
   });
   // 街の外の集落の、鉄筋の建物（21b-building-kinds.js）も、同じ箱と絵で
-  for (const [x, y, z, w, h, d, r, col, k, ty] of G.rcBoxes) boxes.push([x, y, z, w, h, d, r, col, k, ...(ty ? [tys.indexOf(ty), CITY_TYPES[ty].bay * 4, CITY_TYPES[ty].fl * 2] : [PLAIN, 99, 99])]);
+  for (const [x, y, z, w, h, d, r, col, k, ty] of G.rcBoxes) {
+    boxes.push([x, y, z, w, h, d, r, col, k, ...(ty ? [tys.indexOf(ty), CITY_TYPES[ty].bay * 4, CITY_TYPES[ty].fl * 2] : [PLAIN, 99, 99])]);
+    if (ty) trims(x, y, z, w, h, d, r, col, k, ty);
+  }
   // 屋上の設備（機械室・塔屋）：高い建物の屋上に小さな箱を1〜2つ
   for (const [x, y, w, d, h0, r, ty, , y0 = 0] of bl) {
     const h = h0 + y0;
