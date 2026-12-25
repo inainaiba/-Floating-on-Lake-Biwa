@@ -38,7 +38,7 @@ const reedPts = [];
             sg = inLake(px + nx * 60, py + ny * 60) ? 1 : -1,
             x = px + nx * q * sg + (R() - 0.5) * 20,
             y = py + ny * q * sg + (R() - 0.5) * 20;
-          if (inLake(x, y) && depth(x, y) < 4 && !katsuraShore(x, y)) reedPts.push([x, y]);
+          if (inLake(x, y) && depth(x, y) < 4 && !reedGap(x, y)) reedPts.push([x, y]);
         }
       }
     }
@@ -47,8 +47,7 @@ const reedPts = [];
 const reedGeo = reedGeom();
 const reeds = new THREE.InstancedMesh(reedGeo, reedMat(true), reedPts.length * QUALITY.reedPer);
 {
-  const m = new THREE.Matrix4(),
-    R = rnd(9);
+  const m = new THREE.Matrix4();
   // ヨシ原の縁：まわりの株が少ない所（群落の端・沖側）ほど、まとまりを細く、少しだけ低くして、四角い塊の縁を崩す
   //（低くしすぎると、丸い茂みが水に浮いているように見える）
   const cell = (x, y) => Math.floor(x / 60) + "," + Math.floor(y / 60),
@@ -64,6 +63,7 @@ const reeds = new THREE.InstancedMesh(reedGeo, reedMat(true), reedPts.length * Q
   let i = 0;
   G.reedCells = new Map(); // 近くの形の株（43e-reed-near.js）が使う、まとまりの行列（作品の32単位の升ごと。x, z, 横の行列4つ, 高さの倍率）
   reedPts.forEach(([x, y], j) => {
+    const R = rnd((Math.imul(Math.round(x * 8), 73856093) ^ Math.imul(Math.round(y * 8), 19349663)) >>> 0); // 株ごとの乱数（1か所を空けても、ほかの株は変わらない）
     const e = Math.min(1, Math.max(0, (ns[j] / med - 0.2) / 0.7));
     for (let k = 0; k < QUALITY.reedPer; k++) {
       const s = (0.88 + R() * 0.3) * (0.85 + 0.3 * vnoise(x / 700, y / 700)) * (0.56 + 0.44 * e); // 背丈をそろえて、群落の帯に

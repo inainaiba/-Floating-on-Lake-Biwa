@@ -473,26 +473,12 @@ G.modern = (() => {
       t.repeat.set(w / 30, d / 12);
       return (lotMats[k] = L(0xffffff, { map: t }));
     };
+  // 種類（03b-meisho-sites.js の k）→ 作り方。40a2-modern-more.js が、ここへ足す
+  const make = { bhall, biwahotel, arcus, otsukan, sagawa, mall, museum: (p) => museum(p.w, p.d, p.low) };
   return {
-    build(p) {
-      switch (p.k) {
-        case "bhall":
-          return bhall(p);
-        case "biwahotel":
-          return biwahotel(p);
-        case "arcus":
-          return arcus(p);
-        case "otsukan":
-          return otsukan(p);
-        case "sagawa":
-          return sagawa(p);
-        case "museum":
-          return museum(p.w, p.d, p.low);
-        case "mall":
-          return mall(p);
-      }
-      return new THREE.Group();
-    },
+    make,
+    kit: { L, mesh, box, skin, prism, sheet, fill, fade, geoOf, glassWall, panel, seam, deck, flat, concrete, metal, beige },
+    build: (p) => (make[p.k] ? make[p.k](p) : new THREE.Group()),
     // 夜の度合い k（0〜1）：窓と店先の灯り
     night(k) {
       NK.value = k;

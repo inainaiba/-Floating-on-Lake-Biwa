@@ -33,6 +33,8 @@ function onFrame(order, fn) {
 // 部品をまたいで使う共有の値はここに集める。
 // URL に ?debug を付けたときだけ、確認用に window.__floating として外から見えるようにする（公開時は閉じておく）
 const G = /[?&]debug(?:[=&]|$)/.test(location.search) ? (window.__floating = {}) : {};
+// 確認用（?debug）：組み立ての途中で止まった誤りを G.bad に残す（撮影の道具 tools/check.py の ready が、待ち続けずに知らせる）
+if (window.__floating) for (const [k, f] of [["error", (e) => e.message], ["unhandledrejection", (e) => String((e.reason && e.reason.message) || e.reason)]]) addEventListener(k, (e) => (G.bad ||= f(e)));
 // three.js の内部シェーダーを文字列で置き換えて改造している箇所の見張り（?debug のときだけ）。
 // 置き換え先の目印（#include <…>）が見つからないと、改造が黙って効かなくなるので、コンソールに誤りとして出す。
 // 撮影確認（tools/check.py）はコンソールの誤りを拾って失敗にする。
@@ -196,13 +198,15 @@ function mergeStatic(root) {
     byMat = new Map(),
     seen = new Set(), // まとめた単色の材質
     plain = new Map(), // まとめ先（面の向きなどの違いごと）→ 材質の例
+    lamps = new Set(), // まとめた灯りの材質（色は頂点に、明るさはまとめ先の1つの値で）：userData.bake = [まとめ先, 灯った色]
     olds = [];
   root.traverse((o) => {
     if (!o.isMesh || o.isInstancedMesh || Array.isArray(o.material) || o === root) return;
     if (o.userData.keep) return; // 動かす部品は束ねない
     olds.push(o);
     let k = o.material;
-    if (plainMat(k)) {
+    if (k.userData.bake) lamps.add(k), (k = k.userData.bake[0]);
+    else if (plainMat(k)) {
       seen.add(k);
       const id = k.side + (k.flatShading ? "f" : "") + (o.userData.noShadow ? "n" : "");
       plain.set(id, k);
@@ -214,7 +218,7 @@ function mergeStatic(root) {
   const ec = new THREE.Color();
   for (const m of seen) G.baked.push([m, m.color.getHex(), emOf(m, ec).getHex()]);
   // まとめて減ったメッシュの分も乱数を使っておく（three.js は物を作るたびに名札に乱数を使う。あとの物の配置を変えないように）
-  for (let k = (seen.size - plain.size) * 8; k > 0; k--) Math.random();
+  for (let k = (seen.size - plain.size + lamps.size - new Set([...lamps].map((m) => m.userData.bake[0])).size) * 8; k > 0; k--) Math.random();
   for (const o of olds) o.parent.remove(o);
   const out = [];
   const M = new THREE.Matrix4(),
@@ -222,7 +226,8 @@ function mergeStatic(root) {
     v = new THREE.Vector3();
   for (const [key, list] of byMat) {
     const ex = plain.get(key); // 単色どうしのまとめ
-    const em = ex && list.some((o) => emOf(o.material, ec).getHex()), // 自己照明のある物が混ざるか
+    const lamp = !ex && list[0].material.userData.bake,
+      em = ex && list.some((o) => emOf(o.material, ec).getHex()), // 自己照明のある物が混ざるか
       mat = ex
         ? (bakedMats[key[0] + (ex.flatShading ? "f" : "") + (em ? "e" : "")] ??= noRnd(() => {
             const m = new THREE.MeshLambertMaterial({ vertexColors: true, side: ex.side, flatShading: ex.flatShading });
@@ -237,8 +242,8 @@ function mergeStatic(root) {
     });
     const P = new Float32Array(n * 3),
       Nn = new Float32Array(n * 3),
-      U = ex ? null : new Float32Array(n * 2),
-      C = ex && new Float32Array(n * 3),
+      U = ex || lamp ? null : new Float32Array(n * 2),
+      C = (ex || lamp) && new Float32Array(n * 3),
       Em = em && new Float32Array(n * 3);
     let i = 0,
       noShadow = false;
@@ -255,7 +260,7 @@ function mergeStatic(root) {
           v.fromBufferAttribute(nm, k).applyMatrix3(N).normalize();
           Nn.set([v.x, v.y, v.z], i * 3);
         }
-        if (C) o.material.color.toArray(C, i * 3);
+        if (C) (lamp ? o.material.userData.bake[1] : o.material.color).toArray(C, i * 3);
         else if (uv) U.set([uv.getX(k), uv.getY(k)], i * 2);
       }
       if (Em) for (let k = i - p.count, e = emOf(o.material, ec).toArray(); k < i; k++) Em.set(e, k * 3);
@@ -369,6 +374,23 @@ function chunkify(mesh) {
       g = groups.get(k);
     if (g) g.push(i);
     else groups.set(k, [i]);
+  }
+  // 数の少ない区画（村の外れの数軒など）は、となりの大きな区画に入れる：1〜2軒のために、描く回数が（水の映り込みと合わせて）2つ増えるため
+  const cs = mesh.userData.chunkSize || CHUNK;
+  for (const [k, idx] of [...groups]) {
+    if (idx.length > 16) continue;
+    let x = 0,
+      y = 0,
+      to = null,
+      d1 = cs * 1.2;
+    for (const i of idx) (x += E[i * 16 + 12] / S + px), (y += E[i * 16 + 14] / S + pz);
+    for (const [q, g] of groups) {
+      if (g.length <= 16) continue;
+      const a = Math.round(q / 4096), // chunkOf の逆
+        d = Math.hypot((a + 0.5) * cs - x / idx.length, (q - a * 4096 + 0.5) * cs - y / idx.length);
+      if (d < d1) (d1 = d), (to = g);
+    }
+    if (to) to.push(...idx), groups.delete(k);
   }
   if (groups.size < 2) return;
   // idx の番号の分だけを、n 個ずつの表 a から抜き出す

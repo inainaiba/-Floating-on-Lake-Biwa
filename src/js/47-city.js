@@ -84,11 +84,13 @@ G.city = (() => {
             for (let k = 0; k < 14; k += 1.5) box("#ecebe6", x0 + 1 + k, y0 + 18, 0.6, 9);
             box("#f6f5f1", x0 + 0.5, y0 + 17, 15, 1);
           } else if (ty === "office2") {
-            // 横に続く帯窓：各階に1本の長い窓と、白い腰壁
-            fade("#46535d", "#8496a2", x0, y0 + 8, 16, 12);
-            if (Rr() < 0.35) box("rgba(214,214,206,.55)", x0 + 1, y0 + 8, 14, 3 + Rr() * 6); // 下ろした日よけ
-            box("#b3bbbf", x0 + 15.3, y0 + 8, 0.7, 12);
-            shade(x0, y0 + 8, 16, 3, 0.45);
+            // 横に続く帯窓：各階に1本の長い窓と、白い腰壁。窓は細い方立で割れ、ところどころに日よけ。柱の間ごとに、映る空の明るさが違う
+            const k = Math.floor(Rr() * 26);
+            fade(`rgb(${84 + k},${98 + k},${110 + k})`, `rgb(${150 + k},${166 + k},${176 + k})`, x0, y0 + 8, 16, 12);
+            if (Rr() < 0.5) box("rgba(222,221,212,.7)", x0 + 1, y0 + 8, 14, 2 + Rr() * 8);
+            for (const q of [5, 10.3]) box("#a9b3b8", x0 + q, y0 + 8, 0.6, 12);
+            box("#dfe1de", x0 + 14.6, y0 + 7, 1.4, 14); // 柱
+            shade(x0, y0 + 8, 16, 3, 0.4);
             box("#ffffff", x0, y0 + 20, 16, 0.8);
             shade(x0, y0 + 20.8, 16, 4, 0.12);
           } else if (ty === "old2") {
@@ -119,14 +121,16 @@ G.city = (() => {
             fade("#ffffff", "#f1f0ec", x0, y0, 2, 32);
             shade(x0 + 2, y0, 0.8, 32, 0.25);
           } else if (ty === "school") {
-            // 学校や役所：横に長い窓の帯と、白い庇
-            fade("#4d5a65", "#8b9ba6", x0, y0 + 9, 16, 13);
-            if (Rr() < 0.4) box("rgba(226,224,214,.6)", x0 + 1, y0 + 9, 6, 13);
-            box("#d8dcdc", x0 + 15.2, y0 + 9, 0.8, 13);
-            box("#d8dcdc", x0 + 7.6, y0 + 9, 0.6, 13);
-            shade(x0, y0 + 9, 16, 4, 0.5);
-            box("#ffffff", x0, y0 + 22, 16, 2.5);
-            shade(x0, y0 + 24.5, 16, 4, 0.22);
+            // 学校や役所：柱の間ごとに、4枚の引き違い窓と、開いたり閉じたりのカーテン。上に細い庇
+            const k = Math.floor(Rr() * 22);
+            fade(`rgb(${88 + k},${102 + k},${113 + k})`, `rgb(${148 + k},${163 + k},${172 + k})`, x0 + 2, y0 + 9, 14, 13);
+            for (const [q, w] of [[2, 3.4], [12.4, 3.4]]) if (Rr() < 0.6) fade("#d9d6ca", "#ebe8dd", x0 + q, y0 + 9, w * (0.5 + Rr() * 0.8), 13);
+            for (const q of [5.4, 8.8, 12.2]) box("#dde0df", x0 + q, y0 + 9, 0.6, 13);
+            box("#dde0df", x0 + 2, y0 + 12.4, 14, 0.5);
+            shade(x0 + 2, y0 + 9, 14, 3.5, 0.45);
+            fade("#ffffff", "#f3f2ec", x0, y0, 2, 32); // 柱
+            box("#ffffff", x0, y0 + 22, 16, 1.4);
+            shade(x0, y0 + 23.4, 16, 4, 0.18);
           } else if (ty === "office") {
             // ガラスの壁：縦の方立と、各階の腰の帯。ガラスの1枚ごとに、映る空の明るさが少し違う
             const k = Math.floor(Rr() * 24);
@@ -185,6 +189,8 @@ totalEmissiveRadiance+=uSkyC*(.2*(1.-uNk)*(1.-smoothstep(.12,.5,dot(sampledDiffu
         // y0：段々の上の部分・基壇の上の塔は、下の部分の高さから
         boxes.push([x * S, landY(x, y) - 0.3 + y0, y * S, w, h + (y0 ? 0 : 0.3), d, r, col, 0.92 + R() * 0.12, n, T.bay * 4, T.fl * 2]);
   });
+  // 街の外の集落の、鉄筋の建物（21b-building-kinds.js）も、同じ箱と絵で
+  for (const [x, y, z, w, h, d, r, col, k, ty] of G.rcBoxes) boxes.push([x, y, z, w, h, d, r, col, k, ...(ty ? [tys.indexOf(ty), CITY_TYPES[ty].bay * 4, CITY_TYPES[ty].fl * 2] : [PLAIN, 99, 99])]);
   // 屋上の設備（機械室・塔屋）：高い建物の屋上に小さな箱を1〜2つ
   for (const [x, y, w, d, h0, r, ty, , y0 = 0] of bl) {
     const h = h0 + y0;
@@ -248,6 +254,7 @@ else diffuseColor.rgb*=mix(.7,1.,smoothstep(0.,9.,vHb_.z))*(.94+.08*smoothstep(8
         );
     };
     m.customProgramCacheKey = () => "city";
+    fitGround(m);
     mats.push(m);
     const I = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1).translate(0, 0.5, 0), m, boxes.length),
       at = new Float32Array(boxes.length * 3);
@@ -257,7 +264,7 @@ else diffuseColor.rgb*=mix(.7,1.,smoothstep(0.,9.,vHb_.z))*(.94+.08*smoothstep(8
       at.set([a, b, n], i * 3);
     });
     I.geometry.setAttribute("aCity", new THREE.InstancedBufferAttribute(at, 3));
-    I.castShadow = I.receiveShadow = false;
+    I.castShadow = I.receiveShadow = QUALITY.treeShadow;
     I.userData.farRefl = true;
     g.add(I);
   }

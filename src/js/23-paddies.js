@@ -115,6 +115,7 @@ const FIELD = noRnd(() => {
       uShare: { value: new THREE.Vector4() }, // 稲の1つ目・2つ目までの割合、麦・大豆の1つ目の割合、刈り跡やうねの筋の濃さ
       uBank: { value: new THREE.Color() }, // 畦の草の色
       uVeg: { value: new THREE.Color() }, // 家のそばの畑の色
+      uSki: { value: 0 }, // びわ湖バレイの斜面の雪（23b-land-picture.js）
     };
   return {
     uni,
@@ -130,6 +131,7 @@ const FIELD = noRnd(() => {
       uni.uShare.value.set(r[0][1], r[0][1] + (r[1] ? r[1][1] : 1), d[0][1], SEASON.furrow[m]);
       uni.uBank.value.set(SEASON.bank[m]).multiplyScalar(k);
       uni.uVeg.value.set(SEASON.field[m]).multiplyScalar(k);
+      uni.uSki.value = SEASON.ski[m];
     },
   };
 });

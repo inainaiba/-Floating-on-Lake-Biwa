@@ -4,25 +4,6 @@ G.boats = (() => {
   const tabune = [];
   if (LOOK.show.tabune) {
     const R = rndFor("tabune");
-    const wd = new THREE.MeshStandardMaterial({ color: 0x5a4632, roughness: 0.95 }),
-      g0 = new THREE.Group();
-    const bot = new THREE.Mesh(new THREE.BoxGeometry(1.1, 0.12, 5.2), wd);
-    bot.position.y = 0.05;
-    g0.add(bot);
-    for (const sx of [-0.52, 0.52]) {
-      const sd = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.32, 5.2), wd);
-      sd.position.set(sx, 0.2, 0);
-      g0.add(sd);
-    }
-    const bow = new THREE.Mesh(new THREE.BoxGeometry(1.1, 0.3, 0.08), wd);
-    bow.position.set(0, 0.22, -2.6);
-    bow.rotation.x = -0.5;
-    g0.add(bow);
-    const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, 4.5, 4), new THREE.MeshStandardMaterial({ color: 0x8a8a5a }));
-    pole.position.set(0.2, 0.32, 0);
-    pole.rotation.x = Math.PI / 2;
-    g0.add(pole);
-    mergeStatic(g0); // 田舟の部品を束ねてから複製する
     reedPts.forEach(([x, y], i) => {
       if (i % 97 !== 11 || tabune.length > 40) return;
       for (let k = 0; k < 6; k++) {
@@ -31,12 +12,8 @@ G.boats = (() => {
           yy = y + Math.sin(a) * 25,
           dp = depth(xx, yy);
         if (inLake(xx, yy) && dp > 0.1 && dp < 1.5) {
-          const g = g0.clone();
-          g.position.set(xx * S, -0.12, yy * S);
+          const g = { position: new THREE.Vector3(xx * S, -0.12, yy * S), rotation: new THREE.Euler(0, a + 1.57 + (R() - 0.5) * 0.6, 0, "YXZ"), ph: R() * 6.28 };
           placeLog("田舟", "water", [[xx, yy]]);
-          g.rotation.y = a + 1.57 + (R() - 0.5) * 0.6;
-          g.userData.ph = R() * 6.28;
-          scene.add(g);
           tabune.push(g);
           break;
         }
@@ -147,55 +124,33 @@ G.boats = (() => {
     scene.add(g);
     return { g, on: false, x: 0, z: 0, dx: 0, dz: 0, life: 0 };
   })();
-  // シジミ漁の舟：瀬田川の近くの浅い水面で、長い柄の道具を操る
+  // シジミ漁の舟：瀬田川の近くの浅い水面に、長い柄の鋤簾と籠を載せて休んでいる
   const shijimi = [];
   if (LOOK.show.shijimi) {
     const R = rndFor("shijimi");
-    const wd = new THREE.MeshLambertMaterial({ color: 0x4e4436 }),
-      mn = new THREE.MeshLambertMaterial({ color: 0x2c2e34 }),
-      ht = new THREE.MeshLambertMaterial({ color: 0xd6d0c0 }),
-      g0 = new THREE.Group();
-    const hull = new THREE.Mesh(new THREE.BoxGeometry(1.4, 0.45, 5.5), wd);
-    hull.position.y = 0.15;
-    g0.add(hull);
-    const man = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.26, 1.15, 6), mn);
-    man.position.set(0, 0.95, 1.2);
-    g0.add(man);
-    const hat = new THREE.Mesh(new THREE.ConeGeometry(0.42, 0.22, 8), ht);
-    hat.position.set(0, 1.65, 1.2);
-    g0.add(hat);
-    // 長い柄の鋤簾（じょれん）：水中へ斜めに差し込む
-    const arm = new THREE.Group();
-    arm.name = "arm";
-    arm.position.set(0, 1.2, 1.2);
-    const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, 7, 4).translate(0, -3.5, 0), new THREE.MeshLambertMaterial({ color: 0x9a8a62 }));
-    pole.userData.keep = true; // 動かす部品は束ねない
-    arm.add(pole);
-    arm.rotation.x = 0.9;
-    g0.add(arm);
-    mergeStatic(g0); // 舟体・人・笠を束ねる（竿は動かすので残す）
     const [sx, sy] = ll(135.906, 35.003);
     for (let n = 0; n < 400 && shijimi.length < 5; n++) {
       const x = sx + (R() - 0.5) * 3000,
         y = sy + (R() - 0.5) * 3000,
         dp = depth(x, y);
       if (inLake(x, y) && dp > 0.8 && dp < 4 && shijimi.every((b) => Math.hypot(b.position.x - x * S, b.position.z - y * S) > 60)) {
-        const g = g0.clone();
-        g.position.set(x * S, -0.1, y * S);
+        const g = { position: new THREE.Vector3(x * S, -0.1, y * S), rotation: new THREE.Euler(0, R() * 6.28, 0, "YXZ"), ph: R() * 6.28 };
         placeLog("シジミ舟", "water", [[x, y]]);
-        g.rotation.y = R() * 6.28;
-        g.userData.arm = g.getObjectByName("arm");
-        g.userData.ph = R() * 6.28;
-        scene.add(g);
         shijimi.push(g);
       }
     }
   }
+  const wood = [...tabune, ...shijimi],
+    drawWood = boatFleet(SMALL_BOAT.wood, wood.length),
+    drawJore = boatFleet(SMALL_BOAT.jore, shijimi.length);
   function update(dt, t, c, day, wxNow) {
-    for (const g of tabune) {
-      g.position.y = water.position.y - 0.12 + Math.sin(t * 0.8 + g.userData.ph) * 0.03;
-      g.rotation.z = Math.sin(t * 0.6 + g.userData.ph) * 0.02;
+    for (const g of wood) {
+      g.position.y = water.position.y + 0.03 + Math.sin(t * 0.8 + g.ph) * 0.03;
+      g.rotation.z = Math.sin(t * 0.6 + g.ph) * 0.02;
+      g.rotation.x = Math.sin(t * 0.5 + g.ph * 1.7) * 0.008;
     }
+    drawWood(wood);
+    drawJore(shijimi);
     for (const w of wakes) {
       const b = w.b;
       if (!b.on) {
@@ -283,14 +238,7 @@ G.boats = (() => {
         }
       }
     }
-    for (const g of shijimi) {
-      const k = t * 0.5 + g.userData.ph;
-      g.userData.arm.rotation.x = 0.85 + Math.sin(k) * 0.18;
-      g.userData.arm.rotation.z = Math.sin(k * 0.5) * 0.15;
-      g.position.y = water.position.y - 0.1 + Math.sin(t * 0.9 + g.userData.ph) * 0.03;
-      g.visible = day > 0.15;
-    }
   }
-  return { update, tabune, ship };
+  return { update, tabune, wood, ship };
 })();
 onFrame(90, (f) => G.boats.update(f.dt, f.t, f.c, f.day, f.wxNow)); // 毎フレームの更新（田舟・航跡・遊覧船・シジミ舟（釣り舟とバスボートの位置を使うので、その後）。順番は 00-head.js の onFrame）

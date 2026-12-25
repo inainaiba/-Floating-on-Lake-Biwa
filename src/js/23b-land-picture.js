@@ -154,9 +154,21 @@ void main(){float n=nzN(vP*.09),a=smoothstep(1.,.45,length(vU)+(n-.5)*.35)*.7;ve
     });
   const sc = new THREE.Scene(),
     cam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
-  farm.frustumCulled = road.frustumCulled = false;
+  // びわ湖バレイの草の斜面（23a2-biwako-valley.js）：草の色は畦と同じ、冬は雪
+  const slope = noRnd(() => new THREE.Mesh(
+    VALLEY_PIC,
+    mk({
+      uniforms: { uBank: FIELD.uni.uBank, uSki: FIELD.uni.uSki },
+      vertexShader: "uniform vec4 uC;attribute vec3 aS;varying vec3 vS;varying vec2 vP;void main(){vS=aS;vP=position.xy;gl_Position=vec4((position.xy-uC.xy)*uC.zw,0.,1.);}",
+      fragmentShader: `uniform vec3 uBank;uniform float uSki;varying vec3 vS;varying vec2 vP;${GLSL_NOISE}
+void main(){float n=nzN(vP*.11)*.6+nzN(vP*.31)*.4,d=length(vec2(vS.x,vS.y-clamp(vS.y,0.,vS.z))),a=smoothstep(1.3,.75,d+(n-.5)*.9);
+vec3 c=mix(uBank*(.72+.3*n),vec3(.9,.92,.95)*(.9+.1*n),uSki*smoothstep(.1,.4,n+uSki*.4));gl_FragColor=vec4(sqrt(c)*a,a);}`,
+    }),
+  ));
+  farm.frustumCulled = road.frustumCulled = slope.frustumCulled = false;
   road.renderOrder = 1; // 田の上に道
-  sc.add(farm, river, bank, road, ...yards);
+  slope.renderOrder = 0.4;
+  sc.add(farm, river, bank, road, ...(LOOK.show.valley ? [slope] : []), ...yards);
   const N = { high: 1536, mid: 1024, low: 768 }[QUAL] || 1024,
     rt = (w, h, an) => new THREE.WebGLRenderTarget(w, h, { depthBuffer: false, generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter, anisotropy: an }),
     an = { high: 8, mid: 4, low: 2 }[QUAL] || 4,
@@ -170,6 +182,7 @@ void main(){float n=nzN(vP*.09),a=smoothstep(1.,.45,length(vU)+(n-.5)*.35)*.7;ve
       for (const p of paddies) add(p.x * S, p.y * S);
       for (const m of yards) add(m.userData.s.center.x, m.userData.s.center.z); // 内陸の家のある所まで
       for (let i = 0; i < pos.length; i += 3) add(pos[i], pos[i + 1]);
+      for (const { pts } of VALLEY.slopes) for (const [x, y] of pts) add(x * S, y * S);
       return { x: (a + b) / 2, y: (c + d) / 2, w: (b - a) / 2 + 40, h: (d - c) / 2 + 40 };
     })(),
     hN = Math.min(4096, Math.round(((N / 2) * box.h) / box.w / 64) * 64),

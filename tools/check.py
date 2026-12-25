@@ -118,7 +118,10 @@ def serve(root=None):
 def ready(pg):
     """作品の組み立てが終わるまで待つ。読み込み中の線を伸ばすために部品の間で一息つくので、
     ページの load の時点ではまだ組み立ての途中のことがある（確認用の __scene は最後に用意される）"""
-    pg.wait_for_function('()=>typeof __scene==="function"', timeout=300000)
+    pg.wait_for_function('()=>typeof __scene==="function"||!!(window.__floating&&__floating.bad)', timeout=300000)
+    bad = pg.evaluate('()=>typeof __scene==="function"?null:__floating.bad')
+    if bad:
+        sys.exit('★注意 組み立ての途中で止まりました：' + bad)
 
 
 def gl_error(m, errs):

@@ -106,84 +106,8 @@
       wallM.emissive.lerpColors(WE_DAY, WE_N.lerpColors(WE_NIGHT, WE_MOON, Math.min(1, G.moonLit || 0)), lit);
     });
   }
-  // 港の小舟：とがった舳先・内側の床・船べりの線・船尾の船外機。半分ほどは青い幌（ほろ）付き。
-  // 部品ごとの色は頂点の色で持ち、舟ごとの色（白・水色など）を掛ける。波にあわせてゆっくり上下・横揺れ
-  const boatGeo = noRnd(() => {
-    const parts = [],
-      paint = (g, fn) => {
-        g = g.index ? g.toNonIndexed() : g;
-        g.computeVertexNormals();
-        const p = g.attributes.position,
-          n = g.attributes.normal,
-          c = [];
-        for (let i = 0; i < p.count; i++) c.push(...fn(p.getX(i), p.getY(i), p.getZ(i), n.getY(i)));
-        g.setAttribute("color", new THREE.Float32BufferAttribute(c, 3));
-        g.deleteAttribute("uv");
-        parts.push(g);
-      };
-    // 船体：船べり・腹の角・船底の3本の線を舳先へ寄せ、その間に板を張る。舳先は前へせり出して反り上がり、内側は一段低い床
-    const NU = 12,
-      full = (u, k) => (u < 0.5 ? 0.86 + 0.14 * Math.sin((u / 0.5) * 1.5708) : Math.max(0, 1 - ((u - 0.5) / 0.5) ** k) ** 0.62),
-      rail = (u, sh = 0) => [-2.5 + 5.55 * u - sh * 1.5 * Math.max(0, u - 0.6), 0.4 + 0.5 * Math.max(0, u - 0.35) ** 2 * 2.2, Math.max(0, 0.9 * full(u, 2.3) - sh)],
-      down = (q, d, k = 1) => [q[0], q[1] - d, q[2] * k],
-      chine = (u) => [-2.5 + 5.2 * u, -0.1 + 0.32 * Math.max(0, u - 0.5) ** 2 * 2.4, 0.66 * full(u, 1.9)],
-      keel = (u) => [-2.5 + 4.85 * u, -0.42 + 0.4 * Math.max(0, u - 0.72) ** 2 * 4, 0],
-      strip = (f, g, col) => {
-        // 2本の線の間の帯（左右）。長さの向きにはなめらかな面に見えるよう、法線を平均する
-        for (const m of [1, -1]) {
-          const P = [],
-            I = [];
-          for (let i = 0; i <= NU; i++) for (const q of [f(i / NU), g(i / NU)]) P.push(q[0], q[1], q[2] * m);
-          for (let i = 0; i < NU; i++) {
-            const o = i * 2;
-            m > 0 ? I.push(o, o + 1, o + 2, o + 2, o + 1, o + 3) : I.push(o, o + 2, o + 1, o + 2, o + 3, o + 1);
-          }
-          const h = new THREE.BufferGeometry();
-          h.setAttribute("position", new THREE.Float32BufferAttribute(P, 3));
-          h.setIndex(I);
-          h.computeVertexNormals();
-          const n = h.toNonIndexed(),
-            c = [];
-          for (let i = 0; i < n.attributes.position.count; i++) c.push(...col);
-          n.setAttribute("color", new THREE.Float32BufferAttribute(c, 3));
-          parts.push(n);
-        }
-      },
-      WHITE = [1, 1, 1],
-      LINE = [0.26, 0.36, 0.5],
-      FLOOR = [0.5, 0.43, 0.34];
-    strip((u) => rail(u), (u) => down(rail(u), 0.1), LINE); // 船べりの線
-    strip((u) => down(rail(u), 0.1), chine, WHITE);
-    strip(chine, keel, [0.42, 0.34, 0.3]);
-    strip((u) => rail(u, 0.1), (u) => rail(u), WHITE); // 船べりの上
-    strip((u) => [rail(u, 0.12)[0], 0.12 + 0.3 * Math.max(0, u - 0.5) ** 2 * 2, rail(u, 0.12)[2]], (u) => rail(u, 0.1), [0.62, 0.6, 0.56]); // 内側
-    strip((u) => [rail(u, 0.12)[0], 0.12 + 0.3 * Math.max(0, u - 0.5) ** 2 * 2, 0], (u) => [rail(u, 0.12)[0], 0.12 + 0.3 * Math.max(0, u - 0.5) ** 2 * 2, rail(u, 0.12)[2]], FLOOR);
-    paint(new THREE.BoxGeometry(0.08, 0.62, 1.52).translate(-2.48, 0.1, 0), () => [0.9, 0.9, 0.9]); // 船尾の板
-    paint(new THREE.BoxGeometry(0.9, 0.05, 1.1).translate(1.45, 0.46, 0), () => [0.72, 0.7, 0.66]); // 舳先の甲板
-    // 船外機
-    paint(new THREE.CylinderGeometry(0.16, 0.2, 0.42, 7).scale(1.25, 1, 0.9).translate(-2.72, 0.78, 0), () => [0.13, 0.14, 0.16]);
-    paint(new THREE.BoxGeometry(0.16, 0.9, 0.12).translate(-2.7, 0.15, 0), () => [0.2, 0.21, 0.23]);
-    // 座板
-    paint(new THREE.BoxGeometry(0.3, 0.06, 1.62).translate(0.1, 0.34, 0), () => [0.62, 0.52, 0.4]);
-    const join = (list) => {
-      const g = new THREE.BufferGeometry();
-      for (const k of ["position", "normal", "color"]) {
-        const arrs = list.map((q) => q.attributes[k].array),
-          out = new Float32Array(arrs.reduce((n, q) => n + q.length, 0));
-        let o = 0;
-        for (const q of arrs) out.set(q, o), (o += q.length);
-        g.setAttribute(k, new THREE.BufferAttribute(out, 3));
-      }
-      return g;
-    };
-    const plain = join(parts);
-    // 幌：4本の細い柱と、かまぼこ形に張った布
-    for (const x of [-2.1, -0.7]) for (const z of [-0.7, 0.7]) paint(new THREE.CylinderGeometry(0.025, 0.025, 1.1, 4).translate(x, 0.9, z), () => [0.7, 0.7, 0.7]);
-    paint(new THREE.CylinderGeometry(1.15, 1.15, 1.75, 9, 1, true, -0.72, 1.44).rotateX(Math.PI / 2).rotateY(Math.PI / 2).translate(-1.4, 0.56, 0), (x, y) => [0.24, 0.38, 0.56]);
-    return [plain, join(parts)];
-  });
-  const boatM = new THREE.MeshLambertMaterial({ vertexColors: true, emissive: 0x101010, side: THREE.DoubleSide }),
-    BIs = boatGeo.map((g, k) => new THREE.InstancedMesh(g, boatM, boats_.length)),
+  // 港の小舟（形は 24c-small-boats.js）。舟ごとの色（白・水色など）を掛ける。波にあわせてゆっくり上下・横揺れ
+  const BIs = [SMALL_BOAT.plain, SMALL_BOAT.hood].map((g) => new THREE.InstancedMesh(g, SMALL_BOAT.mat, boats_.length)),
     c = new THREE.Color(),
     bob = [];
   BIs.forEach((m) => (m.count = 0));

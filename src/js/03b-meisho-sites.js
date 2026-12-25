@@ -113,6 +113,38 @@ const MEISHO = [
       { k: "gate", at: [136.1438, 35.4553], a: 149, w: 6, d: 3.6 }, // 東の四足門
     ],
   },
+  // ---- 湖岸の公共の建物（40a2-modern-more.js）。位置・向き・縦横の比は航空写真から ----
+  {
+    name: "長浜ドーム",
+    anchor: [136.28141, 35.35256], // 実物の約半分（短い径125m・長い径175m）
+    F: 1,
+    isle: false,
+    parts: [{ k: "dome", at: [136.28141, 35.35256], a: -7, w: 62, d: 87 }],
+  },
+  {
+    name: "湖北野鳥センター",
+    anchor: [136.1899, 35.44644], // 湖北町の岸。ヨシ原の向こうに、冬の水鳥を見る窓。南に、道の駅の長い屋根
+    F: 1.5,
+    isle: false,
+    parts: [
+      { k: "tori", at: [136.1899, 35.44644], a: 66, w: 40, d: 17 },
+      { k: "eki", at: [136.19072, 35.44502], a: 80, w: 40, d: 16 },
+    ],
+  },
+  {
+    name: "水生植物公園みずの森",
+    anchor: [135.94045, 35.07375], // 烏丸半島の先。ガラスの温室と、円い屋根
+    F: 1,
+    isle: false,
+    parts: [{ k: "mizu", at: [135.94045, 35.07375], a: -40, w: 40, d: 30 }],
+  },
+  {
+    name: "びわ湖大橋米プラザ",
+    anchor: [135.92823, 35.1249], // 琵琶湖大橋の西のたもと。湖へ2本の長い桟橋
+    F: 1,
+    isle: false,
+    parts: [{ k: "kome", at: [135.92823, 35.1249], a: -100, w: 48, d: 13 }],
+  },
   // ---- 湖岸の大型商業施設：建物の形は地理院の建物の輪郭（ズーム16）をそのまま縮めて使う ----
   //   fp：輪郭（経度・緯度）。sc：大きさの倍率（作品の地図は1/4に縮めてあるので、実物大では周りの家や岸にかかる。
   //   湖に出る場合は 40b-meisho.js で、さらに縮める）。h：高さ（m、概略）。sty：外観の種類（40b-meisho.js の MALL）
@@ -241,6 +273,9 @@ const SHIRAISHI = ll(136.12404, 35.29351),
   KATSURA = [ll(136.0405, 35.4312), ll(136.0445, 35.4252)]; // 桂浜（今津の北、貫川の口のあたり）：岸の北の端と南の端。彼岸花（43x-higanbana.js）
 // 桂浜の岸の沖か：実際の岸は松の浜で、ヨシ原ではない（16-terrain-4-reeds-1-beds.js が、ここだけヨシを空ける）
 const katsuraShore = (x, y) => LOOK.show.higanbana && y > KATSURA[0][1] && y < KATSURA[1][1] && Math.abs(x - KATSURA[0][0]) < 1200;
+// ヨシを空ける所：桂浜のほか、桟橋や広場の前（実寸の x, y, 半径 m）
+const REED_GAPS = [[...ll(135.9289, 35.1246), 160]]; // 米プラザの前
+const reedGap = (x, y) => katsuraShore(x, y) || REED_GAPS.some(([a, b, r]) => (x - a) ** 2 + (y - b) ** 2 < r * r);
 // 岸の点は、湖岸の線（07-depth.js）ができてから決める
 function shoreSnapLater(lon, lat) {
   const o = { ll: ll(lon, lat), p: null };
@@ -249,7 +284,35 @@ function shoreSnapLater(lon, lat) {
 }
 // 家や木をどける丸（x, y, 半径。実寸m）。岩や橋脚のように、乗っている建物が当たる点は HIT_PTS（45b-ohashi.js が G.piers にまとめる）
 const HIT_PTS = [];
+// びわ湖バレイ（打見山と蓬莱山の間の尾根。23a2-biwako-valley.js）：草の斜面（半分の幅 m、続く点）と、ロープウェイの下と上の駅。地図と航空写真から
+const VALLEY = {
+  slopes: [
+    [38, [135.88607, 35.21604], [135.88577, 35.21323], [135.88637, 35.2106], [135.88766, 35.20966]],
+    [34, [135.88834, 35.21569], [135.88757, 35.21323], [135.88706, 35.21106]],
+    [36, [135.8898, 35.21569], [135.89049, 35.21386], [135.88963, 35.21176], [135.88843, 35.21025]],
+    [52, [135.88603, 35.20955], [135.88766, 35.20966], [135.88963, 35.2106], [135.89049, 35.21236], [135.89229, 35.21337], [135.89512, 35.21358]],
+    [46, [135.88629, 35.20896], [135.88877, 35.20966], [135.89006, 35.21106]],
+    [26, [135.88757, 35.2199], [135.88843, 35.21779], [135.88834, 35.21569]],
+    [26, [135.89057, 35.21955], [135.89006, 35.21762], [135.8898, 35.21569]],
+  ].map(([w, ...pts]) => ({ w, pts: pts.map((q) => ll(...q)) })),
+  low: ll(135.90725, 35.20282),
+  top: ll(135.89619, 35.21341),
+};
+function valleyClear(x, y) {
+  const [tx, ty] = VALLEY.top;
+  if (Math.abs(x - tx) > 1800 || Math.abs(y - ty) > 1800) return false;
+  if (Math.hypot(x - tx, y - ty) < 90 || Math.hypot(x - VALLEY.low[0], y - VALLEY.low[1]) < 110) return true;
+  for (const { w, pts } of VALLEY.slopes)
+    for (let i = 0; i < pts.length - 1; i++) {
+      const [ax, ay] = pts[i],
+        [bx, by] = pts[i + 1],
+        u = Math.max(0, Math.min(1, ((x - ax) * (bx - ax) + (y - ay) * (by - ay)) / ((bx - ax) ** 2 + (by - ay) ** 2)));
+      if (Math.hypot(x - ax - (bx - ax) * u, y - ay - (by - ay) * u) < w + 25) return true;
+    }
+  return false;
+}
 function meisho2Clear(x, y) {
+  if (LOOK.show.valley && valleyClear(x, y)) return true;
   if (LOOK.show.izaki && (x - IZAKI[0]) ** 2 + (y - IZAKI[1]) ** 2 < 46 * 46) return true;
   if (LOOK.show.fusha) for (const [fx, fy, k] of FUSHA) if ((x - fx) ** 2 + (y - fy) ** 2 < (70 * k) ** 2) return true;
   if (LOOK.show.zeze) {

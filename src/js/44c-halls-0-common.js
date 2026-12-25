@@ -121,6 +121,25 @@ const HALL = (() => {
   const lit = [];
   let CUR = null; // いま作っている建築（灯りの持ち主）。各部品が setCur で切り替える
   const GLOWS = new Map();
+  // 1つの建築の灯りは、まとめて1つの材質に（mergeStatic）：灯った色は頂点に持ち、灯りぐあい（0〜1）だけを毎コマ変える
+  const OFF = new THREE.Color(0x3a3630), // 消えているときの色
+    LAMPS = new Map(),
+    lampOf = (owner) => {
+      if (!LAMPS.has(owner))
+        noRnd(() => {
+          const m = new THREE.MeshBasicMaterial({ vertexColors: true }),
+            uLit = { value: 0 };
+          m.onBeforeCompile = (sh) => {
+            Object.assign(sh.uniforms, { uLit, uOff: { value: OFF } });
+            sh.fragmentShader = sh.fragmentShader
+              .replace("#include <common>", "#include <common>\nuniform float uLit;uniform vec3 uOff;")
+              .replace("#include <color_fragment>", "diffuseColor.rgb=mix(uOff,vColor,uLit);");
+          };
+          m.customProgramCacheKey = () => "hall-lamp";
+          LAMPS.set(owner, [m, uLit]);
+        });
+      return LAMPS.get(owner)[0];
+    };
   const glowMat = (c, k = 2) => {
     const key = CUR + ":" + c + ":" + k; // 同じ建築の同じ灯りは材質を共有（まとめて描ける）
     if (GLOWS.has(key)) return GLOWS.get(key);
@@ -128,6 +147,7 @@ const HALL = (() => {
     GLOWS.set(key, m);
     m.userData.on = new THREE.Color(c).multiplyScalar(k);
     m.userData.owner = CUR;
+    m.userData.bake = [lampOf(CUR), m.userData.on];
     lit.push(m);
     return m;
   };
@@ -334,5 +354,5 @@ const HALL = (() => {
       geo.attributes.position.needsUpdate = true;
     };
   }
-  return { R, spot, villageSites, apart, nearBridge, mute, lam, box, add, M, glowMat, lit, halls, pontoon, sudareM, glassM, furin, coastPath, openPath, moor, place, STAY, MOVE, raft, curvedRoof, steamPuff, setCur: (k) => (CUR = k) };
+  return { R, spot, villageSites, apart, nearBridge, mute, lam, box, add, M, glowMat, lit, OFF, LAMPS, halls, pontoon, sudareM, glassM, furin, coastPath, openPath, moor, place, STAY, MOVE, raft, curvedRoof, steamPuff, setCur: (k) => (CUR = k) };
 })();
