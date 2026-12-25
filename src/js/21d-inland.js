@@ -7,6 +7,11 @@
      （QUALITY.inland。減らす家は区画の並びの後ろから。1軒ずつ縮んで消えるので、入れ替わりは見えない）
    ・山腹の家は、色を落とし、梢の形に下を抜いて、木立に半分隠れて見せる（奥行きの値の3分の1ごとに、傾きの段を入れてある）
    ・夜は窓が灯る。家のまわりの庭や路地の色は、平地の絵に塗る（23b-land-picture.js） ---------- */
+// 陸の建物のかすみ（内陸の家と、寺社 21e-temples.js）。山肌と同じ考えで：近くは青く、谷の霧は空の色。遠い家ほど、まわりの景色に溶ける
+// （白や青の粒に見えないよう）。wp：置いた所の座標、td：カメラからの水平の距離、vHc・vHz：かすみの色と濃さ
+const LAND_HAZE = `vHc=mix(uAirN,uHaze,.35+.3*smoothstep(800.,3000.,td))*mix(lite(vec3(0.,1.,0.),0.)+uLT,vec3(1.),uNt*.3);
+vHz=(1.-exp(-td/${glf(LOOK.hazeDist)}))*(.55+.45*smoothstep(5.,160.,wp.y))*${glf(LOOK.hazeAmount)};vHz=1.-(1.-vHz)*(1.-(1.-smoothstep(8.,90.,wp.y))*smoothstep(40.,350.,td)*(.06+.16*uMist));vHz=vHz*.8+(1.-vHz*.8)*.5*smoothstep(700.,3600.,td);
+`;
 G.inland = noRnd(() => {
   const P = [],
     F = [],
@@ -54,10 +59,7 @@ vC=mix(vC,uHaze*1.15,uNt*smoothstep(200.,3500.,td)*.72); // 夜は、山と同�
 // 灯る家：近所どうしで寄り集まり、暗い所もできるように、ゆるいむらを付ける
 vL=aN.y>.5||position.y>1.5?0.:clamp(hs(6.)+.16*sin(aP.x*.021+2.*sin(aP.z*.009))*sin(aP.z*.024+1.7*sin(aP.x*.007)),.001,1.);vW=wall;
 vU=vec2(abs(aN.z)>.5?position.x*w:position.z*d,p.y);
-// かすみは山肌と同じ考えで：近くは青く、谷の霧は空の色。遠い家ほど、まわりの景色に溶ける（白や青の粒に見えないよう）
-vHc=mix(uAirN,uHaze,.35+.3*smoothstep(800.,3000.,td))*mix(lite(vec3(0.,1.,0.),0.)+uLT,vec3(1.),uNt*.3);
-vHz=(1.-exp(-td/${glf(LOOK.hazeDist)}))*(.55+.45*smoothstep(5.,160.,wp.y))*${glf(LOOK.hazeAmount)};vHz=1.-(1.-vHz)*(1.-(1.-smoothstep(8.,90.,wp.y))*smoothstep(40.,350.,td)*(.06+.16*uMist));vHz=vHz*.8+(1.-vHz*.8)*.5*smoothstep(700.,3600.,td);
-vec4 mv=viewMatrix*vec4(wp,1.);fogDepth_=fogLow(-mv.z,wp,fogNear);gl_Position=k<=0.?vec4(0.,0.,2.,1.):projectionMatrix*mv;}`,
+${LAND_HAZE}vec4 mv=viewMatrix*vec4(wp,1.);fogDepth_=fogLow(-mv.z,wp,fogNear);gl_Position=k<=0.?vec4(0.,0.,2.,1.):projectionMatrix*mv;}`,
       fragmentShader: `${FOG_AIR}uniform vec3 fogColor;uniform float fogNear,fogFar,uOn;varying vec3 vC,vW,vHc;varying vec2 vU,vTr;varying float vHz,vL,fogDepth_;
 void main(){vec3 c=vC;
 // 山腹の家は、梢の形に下から抜いて、後ろの山肌（森の絵）を見せる：木立に半分隠れた家に見える
@@ -76,7 +78,7 @@ float ff_=smoothstep(fogNear,fogFar,fogDepth_);gl_FragColor=vec4(mix(c,fogAir(fo
   const C = 4000,
     cells = new Map(),
     put = (x, y, rot, w, d, r) => {
-      if (inRiver(x, y) || inInner(x, y) || meishoClear(x, y)) return;
+      if (inRiver(x, y) || inInner(x, y) || meishoClear(x, y) || sacredClear(x, y, 5)) return;
       const k = Math.floor(x / C) * 4096 + Math.floor(y / C);
       if (!cells.has(k)) cells.set(k, []);
       // 山腹か（0 平地・1 ゆるい斜面・2 急な斜面）：高い所の家だけ、まわりの地面の傾きから。山腹では向きをばらす

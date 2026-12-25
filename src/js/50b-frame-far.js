@@ -19,6 +19,7 @@ function updateFar(now) {
   if ((cp.x - FAR_ST.x) ** 2 + (cp.z - FAR_ST.z) ** 2 < FAR_STEP ** 2 && now - FAR_ST.t < 1000 && now >= FAR_ST.t && FAR_ST.n === G.chunks.length) return;
   (FAR_ST.x = cp.x), (FAR_ST.z = cp.z), (FAR_ST.t = now), (FAR_ST.n = G.chunks.length);
   G.inland.update(cp); // 内陸の家並み（21d-inland.js）
+  if (G.sacred) G.sacred.update(cp); // 寺と神社（21e-temples.js）
   // 木が薄れて消える距離（cardForest の far）より遠い森の区画
   for (const I of G.forest || []) {
     const w = chunkCenter(I),

@@ -60,6 +60,7 @@
 - 屋根の形の高さは `ROOF_H`・`roofSag`（20b-house-shapes.js）。棟・妻壁もこれに合わせる。草や花の十字の板には `leafCard`（26-forests.js。裏から見ても黒くならない）を、`onBeforeCompile` を書いた後に付ける（`fitGround` も同じ）
 - 空は `13-sky-0-colors`（色・月・太陽）・`-1-clouds`（雲）・`-2-dome`（天気・星・組み立て）。夜の星・月・天の川は、晴れぐあい `uClr`（曇りや雪で0）で隠れる。立体の雲は大きさ `FQ`・高さ `tall`・底の色 `amb`。朝夕の色の層は `SKY_FS_TWILIGHT`（強さ `uTw` は曇りや雨で淡く。水に映る空も同じ式を使うので、使う値は水の uniform にも要る）。山にかかる雲は `44a-mountain-clouds.js`（板が山に刺さる所は、地面からの高さで薄くする）。画面全体の朝夕の色味（52a-post.js の `uWarm`）は薄く（強いと灰桃色に濁る）。曇り・霧・雨の昼の緑の鮮やかさも、仕上げの `uDull` がまとめて抑える（木・草・田ごとに足さない）
 - 内陸の家は `data/inland.json`（60m の升に1ビット）と `21d-inland.js`。山腹の家は梢の形に下を抜いて、木立に半分隠す（`hill`）。窓口は `inlandAt`・`inlandX`・`inlandY`（20-villages-layout.js）。画質ごとの距離は `QUALITY.inland`
+- 寺と神社は `03d-sacred-sites.js`（場所と向き。`sacredClear` が家・木をどける）と `21e-temples.js`（形）。頂点は「幅の倍・奥行きの倍・決まった長さ」の足し算で持ち、寺ごとの大きさに頂点の計算の中で伸ばす。地図の道具の共通部分は `tools/gsi.py`
 - 夜の町明かり（22b-town-glow.js）のにじみと粒は、升目や「何軒に1つ」で置かない（遠くで列がそろい、等間隔の帯や格子に見える）。升ごとの一覧 `list` は、雲の明かりの方角と浜選びだけに使う。月の大きさは `LOOK.moonSize`
 - 岸の石・コンクリート・板は `23c-stone-skin.js`：`stoneGeo`・`stoneMat`（角の取れた石。水際は濡れ色）、`solidSkin`（目地・板目・濡れ色。向きを使うので `userData.keep` で束ねから外す）
 - 仕上げ（にじみ・色の調子・粒子）は `52a-post.js`。明るい所を縦横4分の1の絵に先にまとめてから、ぼかす。1コマの重さの内訳は `python3 tools/cost.py`（`--parts` で物ごと。軽くする所を探すときは、まずこれで測る）

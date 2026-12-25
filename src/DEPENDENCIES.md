@@ -31,7 +31,18 @@
   - 01-settings.js：`LAKE`、`S`
   - 02-season.js：`LOOK`
   - 03-coords.js：`ll`
+  - 03d-sacred-sites.js（後ろの部品・関数なので可）：`sacredClear`
   - 07-depth.js（後ろの部品・関数なので可）：`depth`、`shoreSnap`
+
+## 03d-sacred-sites.js
+- 作る：`sacredClear`、`sacredG`、`sacredL`、`sacredSites`
+- 使う：
+  - 00a-data.js：`DATA`
+  - 01-settings.js：`S`
+  - 02-season.js：`LOOK`
+  - 03b-meisho-sites.js：`meishoClear`
+  - 06-inner-lakes.js（後ろの部品・要注意）：`inInner`、`inLake`、`inRiver`
+  - 07-depth.js（後ろの部品・関数なので可）：`distShore`
 
 ## 04-clock.js
 - 作る：`DAY`、`EPOCH`、`LAT_R`、`MO`、`PH`、`astro`、`clock`
@@ -395,6 +406,7 @@
   - 01-settings.js：`S`
   - 03-coords.js：`ll`
   - 03b-meisho-sites.js：`meishoClear`
+  - 03d-sacred-sites.js：`sacredClear`
   - 05-lake.js：`outer`
   - 06-inner-lakes.js：`inInner`、`inLake`、`inRiver`、`maxY`、`minY`
   - 07-depth.js：`depth`、`distShore`
@@ -455,11 +467,12 @@
   - 21-villages-walls-roofs.js：`townCut`
 
 ## 21d-inland.js
-- 作る：（なし）
+- 作る：`LAND_HAZE`
 - 使う：
   - 00-head.js：`G`、`noRnd`、`onFrame`
   - 01-settings.js：`S`
   - 03b-meisho-sites.js：`meishoClear`
+  - 03d-sacred-sites.js：`sacredClear`
   - 06-inner-lakes.js：`inInner`、`inRiver`
   - 12-renderer.js：`QUALITY`、`scene`
   - 16-terrain-2-mesh.js：`MIST_U`
@@ -469,6 +482,24 @@
   - 20-villages-layout.js：`INLAND`、`bHash`、`inlandAt`、`inlandR`、`townRest`
   - 20b-house-shapes.js：`roofSnowU`
   - 28-map.js（後ろの部品・要注意）：`far`
+
+## 21e-temples.js
+- 作る：（なし）
+- 使う：
+  - 00-head.js：`G`、`chunkOf`、`noRnd`、`onFrame`、`placeLog`
+  - 01-settings.js：`S`
+  - 03d-sacred-sites.js：`sacredSites`
+  - 06-inner-lakes.js：`inLake`、`inRiver`
+  - 07-depth.js：`distShore`
+  - 12-renderer.js：`QUALITY`、`scene`
+  - 16-terrain-2-mesh.js：`MIST_U`
+  - 16-terrain-2b-fit.js：`fitShader`、`gdy`
+  - 16-terrain-4-reeds-0-look.js：`reedU`
+  - 17-trees-1-cards.js：`cardForest`
+  - 20-ground.js：`landY`
+  - 20-villages-layout.js：`bHash`
+  - 20b-house-shapes.js：`roofSnowU`
+  - 50b-frame-far.js（後ろの部品・要注意）：`FAR_STEP`
 
 ## 22-village-lights-roads.js
 - 作る：`wGd`、`wUp`、`winGeo`、`winU`、`windows`、`wp`
@@ -1872,6 +1903,7 @@
 - `G.roofTex`：20b-house-shapes.js
 - `G.routes`：19-boats.js
 - `G.rt`：52a-post.js
+- `G.sacred`：21e-temples.js
 - `G.scene`：53-frame.js
 - `G.senzeki`：43p-outlets.js
 - `G.settings`：31b-settings.js

@@ -143,6 +143,7 @@ const LOOK = {
     windowFlicker: true, // 家々の灯りが順に点いて消える
     eri: true, // えりの竹竿
     okishima: true, // 沖島の集落
+    temples: true, // 集落の寺と、鎮守の森（21e-temples.js）
     floatingLeaves: true, // 水に浮かぶ花びら・落ち葉
     fireflies: true, // 蛍
     eveningBell: true, // 日暮れの鐘（三井の晩鐘。43g-prayer.js）

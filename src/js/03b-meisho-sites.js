@@ -247,9 +247,9 @@ function canalClear(x, y) {
     }
   return false;
 }
-// 名所の建物の上か（木や家を置かない）。琵琶湖大橋のたもとの坂の上と、唐崎の一つ松の下も
+// 名所の建物の上か（木や家を置かない）。琵琶湖大橋のたもとの坂の上と、唐崎の一つ松の下、寺と神社の建物（03d-sacred-sites.js）も
 function meishoClear(x, y) {
-  if (ohashiClear(x, y) || canalClear(x, y) || meisho2Clear(x, y)) return true;
+  if (ohashiClear(x, y) || canalClear(x, y) || meisho2Clear(x, y) || sacredClear(x, y)) return true;
   if (LOOK.show.owashi && (x - OWASHI[0]) ** 2 + (y - OWASHI[1]) ** 2 < OWASHI[2] * OWASHI[2]) return true;
   if (LOOK.show.karasaki) {
     const k = karasakiSpot();

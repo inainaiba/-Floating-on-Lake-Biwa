@@ -261,6 +261,13 @@ def data():
     towns['r'] = ac('st', base64.b64encode(bytes(out)).decode())
     inland = L('inland')  # 内陸の家のある升（tools/inland.py）
     inland['d'] = ac('bm', inland['d'], w=inland['w'])
+    # 寺と神社（tools/sacred.py）：家と同じ8バイト。地図の上の並びに並べ替えて、前との差で詰める
+    sacred = L('sacred')
+    b = base64.b64decode(sacred['b'])
+    def skey(q):
+        x, y = struct.unpack_from('<hh', q)
+        return (y // 256, x if y // 256 % 2 == 0 else -x)
+    sacred['b'] = ac('tw2', base64.b64encode(b''.join(sorted((b[i:i + 8] for i in range(0, len(b), 8)), key=skey))).decode())
     # 地図記号は、種類ごと・帯ごとに並べ替えてから詰める（近い点どうしが並んで差が小さくなる。読む側は並び順に頼らない）
     b = base64.b64decode(lu['d'])
     pts = acpack.lu_order(struct.unpack_from('<Bhh', b, i * 5) for i in range(lu['n']))
@@ -271,7 +278,7 @@ def data():
     L2 = L('lake')
     pl = lambda polys: {'$j': base64.b64encode(acpack.enc_pl(polys)).decode(), 'c32': zlib.crc32(json.dumps(polys, separators=(',', ':')).encode()) & 0xFFFFFFFF}
     shape = {'outer': pl([[L2['outer']]]), 'islands': pl([L2['islands']]), 'rivers': pl(L('rivers'))}
-    return {'dem': dem, 'depth': depth, 'near': near, 'towns': towns, 'inland': inland, 'landuse': lu, 'isles': isles, 'shape': shape}
+    return {'dem': dem, 'depth': depth, 'near': near, 'towns': towns, 'inland': inland, 'sacred': sacred, 'landuse': lu, 'isles': isles, 'shape': shape}
 
 
 GLSL_HINT = re.compile(r'gl_|vec[234]|uniform |varying |#include|void main')

@@ -57,7 +57,7 @@ const bHash = (x, y) => {
   return v - Math.floor(v);
 };
 function addHouse(hs) {
-  if (meishoClear(hs.x, hs.y)) return; // 名所の建物の上には建てない（03b-meisho-sites.js）
+  if (meishoClear(hs.x, hs.y) || sacredClear(hs.x, hs.y, Math.hypot(hs.w, hs.d) / 2)) return; // 名所の建物と、寺社の境内には建てない（03b-meisho-sites.js・03d-sacred-sites.js）
   houses.push(hs);
   const k = Math.floor(hs.x / 120) * 65536 + Math.floor(hs.y / 120);
   if (!houseGrid.has(k)) houseGrid.set(k, []);

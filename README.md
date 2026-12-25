@@ -12,10 +12,11 @@
 - `data/rivers.json` … 陸の川と池（国土地理院のベクトルタイルの水域から作成。作り直しは `python3 tools/rivers.py`）
 - `data/towns.json` … 湖岸の家並みと道（国土地理院のベクトルタイルの建物・道路から作成。作り直しは `python3 tools/towns.py`）
 - `data/inland.json` … 岸の帯より奥の家（岸から約10kmまで、約8万7千軒）。60mの升ごとに「家がある・ない」の1ビットだけを持つので、詰めて約19KB。作り直しは `python3 tools/inland.py`
+- `data/sacred.json` … 寺 約1,600・神社 約800の位置と建物の向き（国土地理院のベクトルタイルの地図記号と建物から作成。作り直しは `python3 tools/sacred.py`）
 - `data/landuse.json` … 田・畑・森の地図記号（国土地理院のベクトルタイルから作成。作り直しは `python3 tools/landuse.py`）。田の区画の場所と、森の木の種類に使う
 - `data/depth.json` … 湖の深さ（国土地理院のベクトルタイルの等深線から作成。作り直しは `python3 tools/depth.py`）
 - `docs/index.html` … 組み立て後の公開用ファイル
-- `tools/` … データ準備（prep.py・dem.py・isles.py・near.py・relief.py・rivers.py・towns.py・inland.py・landuse.py・shore.py・ports.py・rail.py・depth.py と、まとめて動かす data.py）と、Playwrightによる確認用の撮影スクリプト
+- `tools/` … データ準備（prep.py・dem.py・isles.py・near.py・relief.py・rivers.py・towns.py・inland.py・sacred.py・landuse.py・shore.py・ports.py・rail.py・depth.py と、まとめて動かす data.py）と、Playwrightによる確認用の撮影スクリプト
 
 ## ファイルの構成
 
@@ -36,6 +37,7 @@
   - `20-ground.js` … **地面の窓口**：高さ `groundH`（島・湖・陸を振り分ける）・`landY`（陸の地面）、陸か湖か `isLand`、いちばん近い地図記号 `luNearest`　／　`20-villages-layout.js` … 集落の配置　／　`20b-house-shapes.js` … 屋根の形・壁と瓦の絵
   - `21b-building-kinds.js` … 集落の住宅以外の建物（実際の建物の面積と種類から：物置・工場や倉庫・鉄筋の建物・学校や病院など大きな鉄筋の建物）。住宅は古い家（瓦・板壁）と今の家（明るい外壁・スレート）
   - `21d-inland.js` … 内陸の家並み（`data/inland.json`）。場所・向き・大きさ・色は升の番号から決め、1軒を三角形9枚で描く。遠いほど軒数を減らし、夜は窓が灯る。山腹の家は落ち着いた色で、梢の形に下を抜いて木立に半分隠す　／　`23a-rivers.js` … 陸の川と池（水の板は張らず、道や田と同じ「地面の絵」に水と河原を描く。空の映り込みとさざ波は地形の材質が付ける）
+  - `21e-temples.js` … 集落の寺（反りのある入母屋の本堂・鐘楼・山門・築地塀）と鎮守の森（鳥居・石灯籠・社・杜の木立）。場所は `03d-sacred-sites.js`（`data/sacred.json` の実際の位置。家と木をどける範囲も）。1つの形を、寺ごとの大きさに頂点の計算の中で伸ばす
   - `21〜27` … 集落・田・湖岸の目印・鉄道と電車・港・森（田は平野いっぱいに長方形の区画。5月は水鏡、6月は麦秋、秋は刈り跡。色は季節の表で。夜の町明かり `22b-town-glow.js` は、家の集まり方に沿って、間隔も大きさもまちまちに置く）　／　`30-audio.js` … 音（波・風・船・汽笛と、場所ごとの音：電車の走る音、ミシガンの汽笛と外輪、港の索具、雷鳴）　／　`30c-voices.js` … 生き物の声（3〜7月の昼の森や竹やぶのウグイス、3〜6月の昼の畑の空のヒバリ、5〜7月の昼のヨシ原のオオヨシキリ、7〜8月の夕方の森のヒグラシ、9〜10月の夜の草むらの虫。地図記号の田・森とヨシ原から、岸に近いほど聞こえる）　／　`30d-rain.js` … 雨の音（雨の日、湖面を打つ細かな雨粒の音と遠い雨のざわめき。枝や軒から落ちるしずくの音 `rainDrip`）。雪の日は、雪が音を吸って、全体が少し静かに、高い音と響きが少しこもる（`30-audio.js`）　／　`31-ui.js` … 画面の部品
   - `23c-stone-skin.js` … 岸の石（角の取れた形・灰から灰茶・水際は濡れ色）と、防波堤・桟橋の肌（目地・雨だれ・板目）
   - `45b-ohashi.js` … 琵琶湖大橋と近江大橋（頂から岸へ、一定の傾きで長く下りる）
