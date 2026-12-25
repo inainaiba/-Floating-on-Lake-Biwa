@@ -4,6 +4,7 @@
   python3 tools/audit.py
 
 調べること
+  ・季節の持ち越し：同じ月でも、どの月の次に来たかで、色や材質の値が変わらないか
   ・集落の家・南湖の街並み・沖島の家：建物の四隅が湖（または島の外の水）や陸の川に出ていないか
   ・湖西線の高架：桁が地面にめり込んでいないか、本湖の上を渡っていないか
   ・置き場所の記録（placeLog）：木（森・集落・岸・島・竹林）・松並木・ススキ・桜・ヨシの束・港や湖の上の景物が、決まった側（湖の上・陸・岸の近く）にあるか
@@ -30,11 +31,12 @@ SCENES = [
 # 重さの上限（中画質で、代表の場面1つあたり）。知らないうちに重くなる変更を止めるため。
 # 2026年10月の軽量化（区画分け）のあとで、三角形 約110万〜140万・描画回数 約130〜300。そこから約3割の余裕
 # （2026年11月：水面の網目を外ほど粗くし、地形を区画に分けて、三角形は約50万〜90万に。描画回数は約230〜340）
-BUDGET = {'triangles': 1_800_000, 'calls': 360}
+# （2026年12月：家の小さな箱・街の建物・寺をまとめ、いちばん多い南湖の街で297回に。上限を360から330へ下げた）
+BUDGET = {'triangles': 1_800_000, 'calls': 330}
 
 # 夜や行事の時刻に色を変える材質が、束ねられて変わらなくなっていないか：季節と時刻を回してから、束ねる前の材質の値を見る
 BAKED = r"""async()=>{
- const G=__floating,bad=new Set(),look=()=>{for(const [m,c] of G.baked)if(m.color.getHex()!==c||m.emissive.getHex()||m.map||m.transparent||Object.hasOwn(m,'onBeforeCompile'))bad.add(c.toString(16).padStart(6,'0'))};
+ const G=__floating,bad=new Set(),look=()=>{for(const [m,c,e] of G.baked)if(m.color.getHex()!==c||m.emissive.clone().multiplyScalar(m.emissiveIntensity).getHex()!==e||m.map||m.transparent||Object.hasOwn(m,'onBeforeCompile'))bad.add(c.toString(16).padStart(6,'0'))};
  look();
  for(const month of [1,4,6,7,8,10])for(const phase of [.03,.72,.8]){__scene({month,phase,wx:0,b:0,t:1000000});await __frames(1);look()}
  return [...bad]}"""
@@ -108,6 +110,20 @@ String.prototype.replace=function(a,b){
   if(typeof a==='string'&&this.length>40&&!this.includes(a)){const s=String(this);if(/gl_Position|gl_FragColor|#include|varying |uniform /.test(s)){const k=a.slice(0,90);window.__miss.set(k,(window.__miss.get(k)||0)+1)}}
   return r0.call(this,a,b)}}"""
 
+# 季節の持ち越し：同じ月でも、来た順番（どの月の次か）で色や材質の値が変わるものを探す。
+# 月が変わるときだけ書く値を、書かない月があると、前の季節の値が残る（冬の倍率が春まで残り、山が宝石のような緑に染まっていた。2026年12月）
+KEEP = r"""async()=>{
+ const G=__floating,num=v=>typeof v==='number'?[v]:v&&v.isColor?[v.r,v.g,v.b]:v&&typeof v.x==='number'?[v.x,v.y,v.z,v.w].filter(q=>q!==undefined):null;
+ const snap=()=>{const r=new Map();G.scene.traverseVisible(o=>{const m=o.material;if(!m||Array.isArray(m)||o.count===0)return;const id=m.uuid+(o.isInstancedMesh?'|'+o.id:'');if(r.has(id))return;const v={};
+   if(m.color)v['色']=num(m.color);const walk=(u,p,d)=>{for(const k in u||{}){const q=u[k];if(q&&typeof q==='object'&&'value' in q){const n=num(q.value);if(n)v[p+k]=n}else if(d&&q&&q.constructor===Object)walk(q,p+k+'.',0)}};walk(m.userData,'',1);
+   if(o.instanceColor){const a=o.instanceColor.array;let t=0;for(let i=0;i<a.length;i+=7)t+=a[i];v['1つごとの色']=[t/a.length]}
+   r.set(id,[(o.name||o.userData.kind||m.type)+(o.isInstancedMesh?' x'+o.count:''),v])});return r};
+ const go=async m=>{__scene({month:m,phase:.5,wx:0,t:100});await __frames(2);return snap()};
+ const A=[],bad=new Map();for(let m=0;m<12;m++)A[m]=await go(m);
+ for(let i=1;i<=12;i++){const m=(i*5)%12,b=await go(m);for(const [id,[n,v]] of b){const a=A[m].get(id);if(!a)continue;for(const k in v){const p=a[1][k],q=v[k];if(p&&q.some((x,j)=>Math.abs(x-p[j])>.02+.03*Math.abs(p[j])))bad.set(n+' の '+k,(bad.get(n+' の '+k)||[]).concat(m))}}}
+ return [...bad].slice(0,12).map(([k,m])=>k+'（'+[...new Set(m)].map(x=>x+1).join('・')+'月）')}"""
+
+
 def main():
     import subprocess
     if '--nobuild' not in sys.argv:
@@ -169,6 +185,13 @@ def main():
         ready(pg)
         print('■ 地面との高さ合わせ（低画質）')
         bad_total += ground_check(pg, '低画質')
+        pg.evaluate("()=>document.getElementById('title').click()")
+        pg.wait_for_timeout(900)
+        pg.evaluate("()=>document.getElementById('go').click()")
+        pg.wait_for_timeout(600)
+        keep = pg.evaluate(KEEP)
+        bad_total += len(keep)
+        print('■ 季節の持ち越し（同じ月でも、来た順番で変わる色や値）：' + ('、'.join(keep) if keep else 'なし'))
         b.close()
     srv.shutdown()
     if heavy:

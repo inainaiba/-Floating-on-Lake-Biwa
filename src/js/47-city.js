@@ -12,8 +12,23 @@ G.city = (() => {
   // ---- 窓の模様：1枚の絵が「柱の間隔4つ×2階」（升の大きさは16×32。絵は2倍の細かさで描く）。昼の壁（map）と、夜に灯る窓（emissiveMap）----
   // 灯る所（1つの升の中の x, y, 幅, 高さ）
   const LIT = { mansion2: [3, 7, 10, 14], office2: [0, 8, 16, 12], old2: [5, 7, 6, 15], apt: [9, 9, 5, 6], shop: [3, 8, 10, 12], hotel: [3, 7, 10, 16], mansion: [2, 7, 12, 13], tower: [2, 7, 12, 13], office: [1, 1, 14, 22], old: [4, 8, 9, 13] };
-  const paint = (ty, lit) =>
-    cvTex(128, 128, (g) => {
+  // 絵は1枚の重ね（配列テクスチャ）に入れる：0〜12 が昼の壁、13 が無地（屋上の設備）、14〜27 が同じ順の、夜に灯る窓。
+  // 13種類の建物が1つの材質・1つの描き方で済む（描く回数と、開くときの用意が13分の1）
+  const PX = 128,
+    PLAIN = 13,
+    sheet = new Uint8Array(PX * PX * 4 * (PLAIN + 1) * 2).fill(255),
+    cv = document.createElement("canvas");
+  cv.width = cv.height = PX;
+  const cg = cv.getContext("2d", { willReadFrequently: true });
+  sheet.fill(0, PX * PX * 4 * (PLAIN * 2 + 1)); // 無地の夜は灯らない
+  const layer = (n, draw) => {
+    cg.setTransform(1, 0, 0, 1, 0, 0);
+    draw(cg);
+    const px = cg.getImageData(0, 0, PX, PX).data; // 上下を逆に写す（絵の下の端が v=0）
+    for (let y = 0; y < PX; y++) sheet.set(px.subarray(y * PX * 4, (y + 1) * PX * 4), (n * PX + PX - 1 - y) * PX * 4);
+  };
+  const paint = (ty, lit, n) =>
+    layer(n, (g) => {
       const Rr = rnd(ty.length * 131 + (lit ? 7 : 0)),
         box = (c, x, y, w, h) => ((g.fillStyle = c), g.fillRect(x, y, w, h)),
         // 縦に色の移る面（奥まった所は、上の庇の影で上ほど暗い）
@@ -146,9 +161,7 @@ G.city = (() => {
   // 陰の面がつぶれないよう、壁の色に比べた明るさを少し足す（以前の建物の自己照明と同じくらい）
   // 夜は弱める（白い壁が光って、暗い窓と白黒の市松に見えないよう）。昼の窓ガラス（絵の暗い所）は、湖の上の空を映してうっすら明るい
   const CITY_FILL = `totalEmissiveRadiance+=diffuseColor.rgb*mix(.24,.042,uNk);
-#ifdef USE_MAP
 totalEmissiveRadiance+=uSkyC*(.2*(1.-uNk)*(1.-smoothstep(.12,.5,dot(sampledDiffuseColor.rgb,vec3(.33)))));
-#endif
 `,
     CITY_U = "uniform float uNk;uniform vec3 uSkyC;";
   const CITY_NK = { value: 0 }; // 夜の度合い
@@ -161,86 +174,92 @@ totalEmissiveRadiance+=uSkyC*(.2*(1.-uNk)*(1.-smoothstep(.12,.5,dot(sampledDiffu
     c = new THREE.Color(),
     mats = [];
   const g = new THREE.Group();
-  for (const ty of Object.keys(TYPES)) {
-    const list = bl.filter((b) => b[6] === ty);
-    if (!list.length) continue;
-    const T = TYPES[ty],
-      m = new THREE.MeshStandardMaterial({
-        color: 0xffffff,
-        roughness: ty === "office" ? 0.35 : 0.85,
-        metalness: ty === "office" ? 0.15 : 0,
-        map: paint(ty, false),
-        emissiveMap: paint(ty, true),
-        emissive: 0xffffff,
-        emissiveIntensity: 0,
-      });
-    for (const t of [m.map, m.emissiveMap]) (t.wrapS = t.wrapT = THREE.RepeatWrapping), (t.anisotropy = 4);
+  const boxes = [], // [x, y, z, 幅, 高さ, 奥行き, 向き, 色, 明るさ, 種類の番号, 窓の横の間隔, 縦の間隔]
+    tys = Object.keys(TYPES);
+  tys.forEach((ty, n) => {
+    const T = TYPES[ty];
+    paint(ty, false, n);
+    paint(ty, true, n + PLAIN + 1);
+    for (const [x, y, w, d, h, r, t, col, y0 = 0] of bl)
+      if (t === ty)
+        // y0：段々の上の部分・基壇の上の塔は、下の部分の高さから
+        boxes.push([x * S, landY(x, y) - 0.3 + y0, y * S, w, h + (y0 ? 0 : 0.3), d, r, col, 0.92 + R() * 0.12, n, T.bay * 4, T.fl * 2]);
+  });
+  // 屋上の設備（機械室・塔屋）：高い建物の屋上に小さな箱を1〜2つ
+  for (const [x, y, w, d, h0, r, ty, , y0 = 0] of bl) {
+    const h = h0 + y0;
+    if (ty === "prince" || ty === "mall" || ty === "school" || h < 18) continue;
+    const n = 1 + (R() < 0.5 ? 1 : 0);
+    for (let k = 0; k < n; k++) {
+      const ox = (R() - 0.5) * w * 0.5,
+        oz = (R() - 0.5) * d * 0.5,
+        cr = Math.cos(r),
+        sr = Math.sin(r),
+        [bw, bh, bd] = [3 + R() * 4, 2 + R() * 2.5, 3 + R() * 3];
+      boxes.push([x * S + ox * cr - oz * sr, landY(x, y) + h, y * S + ox * sr + oz * cr, bw, bh, bd, r, 0xa6a6a0, 1, PLAIN, 99, 99]);
+    }
+  }
+  {
+    const tx = new THREE.DataArrayTexture(sheet, PX, PX, (PLAIN + 1) * 2);
+    tx.colorSpace = THREE.SRGBColorSpace;
+    tx.wrapS = tx.wrapT = THREE.RepeatWrapping;
+    tx.minFilter = THREE.LinearMipmapLinearFilter;
+    tx.magFilter = THREE.LinearFilter;
+    tx.generateMipmaps = tx.needsUpdate = true;
+    tx.anisotropy = 4;
+    const m = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.85, metalness: 0, emissive: 0xffffff, emissiveIntensity: 0 }),
+      vary = "\nflat varying vec3 vSd_;varying vec3 vTop_,vHb_;varying vec2 vCu_;";
     // 窓の模様を、建物の大きさに合わせて繰り返す（箱の面ごとに、幅と高さを柱の間隔・階の高さで割る）。屋根は、縁の立ち上がり（パラペット）に囲まれた灰色の床
     m.onBeforeCompile = (sh) => {
-      sh.vertexShader = sh.vertexShader.replace(
-        "#include <uv_vertex>",
-        `#include <uv_vertex>
-float ft_=position.y<.5?3.:0.; // 足もとは地面の下まで延ばす（斜面や浜で、角が浮かないように）
+      sh.vertexShader = sh.vertexShader
+        .replace("#include <common>", "#include <common>\nattribute vec3 aCity;" + vary)
+        .replace(
+          "#include <begin_vertex>",
+          `#include <begin_vertex>
+float ft_=position.y<.5&&aCity.z<${PLAIN - 0.5}?3.:0.; // 足もとは地面の下まで延ばす（斜面や浜で、角が浮かないように）
 float sx_=length(instanceMatrix[0].xyz),sy_=length(instanceMatrix[1].xyz),sz_=length(instanceMatrix[2].xyz);
-vec2 cu_=abs(normal.y)>.5?vec2(.02,.02):vec2(uv.x*(abs(normal.x)>.5?sz_:sx_)/${(T.bay * 4).toFixed(2)},(uv.y*sy_-ft_)/${(T.fl * 2).toFixed(2)});
-vMapUv=cu_;vEmissiveMapUv=cu_;vSd_=floor(instanceMatrix[3].xz);
+transformed.y-=ft_/sy_;
+vCu_=abs(normal.y)>.5?vec2(.02,.02):vec2(uv.x*(abs(normal.x)>.5?sz_:sx_),uv.y*sy_-ft_)/aCity.xy;
+vSd_=vec3(floor(instanceMatrix[3].xz),aCity.z);
 vTop_=vec3(position.x*sx_,position.z*sz_,step(.5,normal.y));vHb_=vec3(sx_,sz_,position.y*sy_-ft_);`,
-      ).replace("#include <begin_vertex>", "#include <begin_vertex>\ntransformed.y-=ft_/sy_;").replace("#include <common>", "#include <common>\nflat varying vec2 vSd_;varying vec3 vTop_,vHb_;");
-      sh.uniforms.uOn = WIN_ON;
-      sh.uniforms.uNk = CITY_NK;
-      sh.uniforms.uSkyC = skyU.uHor;
+        );
+      Object.assign(sh.uniforms, { uOn: WIN_ON, uNk: CITY_NK, uSkyC: skyU.uHor, tCity: { value: tx } });
       // 灯る窓の割合（WIN_ON）：窓ひとつ（柱の間×階）ごとに、建物の位置から決まる乱数で灯すかを決める（夕方はまばら、宵に多く、夜更けに減る）
       sh.fragmentShader = sh.fragmentShader
-        .replace("#include <common>", "#include <common>\nflat varying vec2 vSd_;varying vec3 vTop_,vHb_;uniform float uOn;" + CITY_U)
+        .replace("#include <common>", "#include <common>" + vary + "uniform float uOn;uniform sampler2DArray tCity;" + CITY_U)
+        .replace("#include <map_fragment>", "vec4 sampledDiffuseColor=texture(tCity,vec3(vCu_,vSd_.z));diffuseColor*=sampledDiffuseColor;")
+        .replace("#include <roughnessmap_fragment>", `bool og_=abs(vSd_.z-${tys.indexOf("office")}.)<.5;float roughnessFactor=og_?.35:roughness;`) // ガラス張りのオフィスだけ、つやがある
+        .replace("#include <metalnessmap_fragment>", "float metalnessFactor=og_?.15:metalness;")
         .replace(
           "#include <color_fragment>",
           // 屋上：明るい縁と、その内側の影、雨じみのむらのある灰色の床。壁：足もとほど暗く、上ほど空の光で明るい
           `#include <color_fragment>
-if(vTop_.z>.5){vec2 e_=vHb_.xy*.5-abs(vTop_.xy);float ed_=min(e_.x,e_.y),pw_=max(fwidth(ed_),.05),n_=sin(vTop_.x*.7+vSd_.x)*sin(vTop_.y*.9+vSd_.y*1.3)*.5+.5;
-vec3 fl_=mix(vec3(.3,.31,.31),vec3(.42,.42,.4),fract(sin(dot(vSd_,vec2(12.9,78.2)))*437.5))*(.88+.2*n_);
+if(vSd_.z>${PLAIN - 0.5}){}
+else if(vTop_.z>.5){vec2 e_=vHb_.xy*.5-abs(vTop_.xy);float ed_=min(e_.x,e_.y),pw_=max(fwidth(ed_),.05),n_=sin(vTop_.x*.7+vSd_.x)*sin(vTop_.y*.9+vSd_.y*1.3)*.5+.5;
+vec3 fl_=mix(vec3(.3,.31,.31),vec3(.42,.42,.4),fract(sin(dot(vSd_.xy,vec2(12.9,78.2)))*437.5))*(.88+.2*n_);
 diffuseColor.rgb=mix(diffuseColor.rgb*.9,fl_*mix(.62,1.,smoothstep(.6,2.6,ed_)),smoothstep(.6-pw_*.5,.6+pw_*.5,ed_));}
 else if(vHb_.z<.45)diffuseColor.rgb=vec3(.2,.2,.19); // 基礎
 else diffuseColor.rgb*=mix(.7,1.,smoothstep(0.,9.,vHb_.z))*(.94+.08*smoothstep(8.,60.,vHb_.z));`,
         )
         .replace(
           "#include <emissivemap_fragment>",
-          "#include <emissivemap_fragment>\n{float r_=fract(sin(dot(floor(vEmissiveMapUv*vec2(4.,2.))+vSd_*1.37,vec2(12.9898,78.233)))*43758.5);totalEmissiveRadiance*=step(r_,uOn*mix(.22,1.,fract(sin(dot(vSd_,vec2(39.3,11.1)))*2743.7)))*(.45+.55*fract(r_*7.13))*mix(vec3(1.,.9,.74),vec3(1.,.97,.92),step(.8,fract(r_*3.7)))*step(.45,vHb_.z);}\n" + CITY_FILL.replace("uSkyC*(", "uSkyC*step(.45,vHb_.z)*("), // 基礎には、灯りも空の映りも無い
+          `if(uNk>0.){float r_=fract(sin(dot(floor(vCu_*vec2(4.,2.))+vSd_.xy*1.37,vec2(12.9898,78.233)))*43758.5);totalEmissiveRadiance*=texture(tCity,vec3(vCu_,vSd_.z+${PLAIN + 1}.)).rgb*step(r_,uOn*mix(.22,1.,fract(sin(dot(vSd_.xy,vec2(39.3,11.1)))*2743.7)))*(.45+.55*fract(r_*7.13))*mix(vec3(1.,.9,.74),vec3(1.,.97,.92),step(.8,fract(r_*3.7)))*step(.45,vHb_.z);}
+` + CITY_FILL.replace("uSkyC*(", "uSkyC*step(.45,vHb_.z)*("), // 基礎には、灯りも空の映りも無い
         );
     };
-    m.customProgramCacheKey = () => "city-" + ty;
+    m.customProgramCacheKey = () => "city";
     mats.push(m);
-    const I = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1).translate(0, 0.5, 0), m, list.length);
-    list.forEach(([x, y, w, d, h, r, , col, y0 = 0], i) => {
-      // y0：段々の上の部分・基壇の上の塔は、下の部分の高さから
-      M.compose(V.set(x * S, landY(x, y) - 0.3 + y0, y * S), Qq.setFromEuler(E.set(0, -r, 0)), Sc.set(w, h + (y0 ? 0 : 0.3), d));
-      I.setMatrixAt(i, M);
-      I.setColorAt(i, c.setHex(col).multiplyScalar(0.92 + R() * 0.12));
+    const I = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1).translate(0, 0.5, 0), m, boxes.length),
+      at = new Float32Array(boxes.length * 3);
+    boxes.forEach(([x, y, z, w, h, d, r, col, k, n, a, b], i) => {
+      I.setMatrixAt(i, M.compose(V.set(x, y, z), Qq.setFromEuler(E.set(0, -r, 0)), Sc.set(w, h, d)));
+      I.setColorAt(i, c.setHex(col).multiplyScalar(k));
+      at.set([a, b, n], i * 3);
     });
+    I.geometry.setAttribute("aCity", new THREE.InstancedBufferAttribute(at, 3));
     I.castShadow = I.receiveShadow = false;
+    I.userData.farRefl = true;
     g.add(I);
-  }
-  // 屋上の設備（機械室・塔屋）：高い建物の屋上に小さな箱を1〜2つ
-  {
-    const tops = [];
-    for (const [x, y, w, d, h0, r, ty, , y0 = 0] of bl) {
-      const h = h0 + y0;
-      if (ty === "prince" || ty === "mall" || ty === "school" || h < 18) continue;
-      const n = 1 + (R() < 0.5 ? 1 : 0);
-      for (let k = 0; k < n; k++) {
-        const ox = (R() - 0.5) * w * 0.5,
-          oz = (R() - 0.5) * d * 0.5,
-          cr = Math.cos(r),
-          sr = Math.sin(r);
-        tops.push([x * S + ox * cr - oz * sr, landY(x, y) + h, y * S + ox * sr + oz * cr, 3 + R() * 4, 2 + R() * 2.5, 3 + R() * 3, r]);
-      }
-    }
-    const T = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1).translate(0, 0.5, 0), new THREE.MeshStandardMaterial({ color: 0xb8b8b2, roughness: 0.9 }), Math.max(1, tops.length));
-    tops.forEach(([x, y, z, w, h, d, r], i) => {
-      M.compose(V.set(x, y, z), Qq.setFromEuler(E.set(0, -r, 0)), Sc.set(w, h, d));
-      T.setMatrixAt(i, M);
-    });
-    T.count = tops.length;
-    g.add(T);
   }
   // びわ湖大津プリンスホテル：細長い楕円の塔。白い壁に、階ごとの窓の帯
   {

@@ -238,11 +238,12 @@ for (const m of [walls, walls2, roofs, roofs2, skirt]) {
   m.castShadow = QUALITY.treeShadow;
   m.receiveShadow = QUALITY.treeShadow;
 }
-scene.add(walls, walls2, roofs, roofs2, skirt);
 for (const o of [walls, walls2, roofs, roofs2, skirt]) {
   o.castShadow = true;
   o.receiveShadow = true;
 }
+scene.add(walls, walls2, joinInst([roofs, skirt]), roofs2); // 下屋は、寄棟の屋根と同じ形・同じ材質
+const houseBits = []; // 家の小さな箱（軒の裏・戸・室外機・棟瓦・物置）。この部品の終わりで1つにまとめる
 {
   // 妻壁：切妻屋根の下側の線（軒の出と、わずかな反り）に沿う形。屋根から突き出ないよう、少し下げる
   const gp = [],
@@ -294,11 +295,10 @@ for (const o of [walls, walls2, roofs, roofs2, skirt]) {
 {
   const eb = new THREE.InstancedMesh(
       new THREE.BoxGeometry(1, 0.25, 1),
-      townCut(new THREE.MeshLambertMaterial({ color: 0x2a2622 })),
+      new THREE.MeshLambertMaterial({ color: 0x2a2622 }),
       houses.length,
     ),
     M = new THREE.Matrix4();
-  townNear(eb);
   houses.forEach((h, i) => {
     if (!plainHouse(h)) return eb.setMatrixAt(i, ZERO_M);
     M.compose(
@@ -308,12 +308,12 @@ for (const o of [walls, walls2, roofs, roofs2, skirt]) {
     );
     eb.setMatrixAt(i, M);
   });
-  scene.add(eb);
+  houseBits.push(eb);
 }
 {
   const dr = new THREE.InstancedMesh(
       new THREE.BoxGeometry(1.6, 2.1, 0.08).translate(0, 1.05, 0),
-      townCut(new THREE.MeshLambertMaterial({ color: 0x4a3a2c })),
+      new THREE.MeshLambertMaterial({ color: 0x4a3a2c }),
       houses.length,
     ),
     M = new THREE.Matrix4();
@@ -332,14 +332,13 @@ for (const o of [walls, walls2, roofs, roofs2, skirt]) {
     );
     dr.setMatrixAt(i, M);
   });
-  townNear(dr); // 戸も、遠くの簡略形の家では描かない
-  scene.add(dr);
+  houseBits.push(dr);
 }
 {
   const ac = houses.filter((_, i) => i % 3 === 1),
     I = new THREE.InstancedMesh(
       new THREE.BoxGeometry(0.8, 0.6, 0.35),
-      townCut(new THREE.MeshLambertMaterial({ color: 0xd8d8d2 })),
+      new THREE.MeshLambertMaterial({ color: 0xd8d8d2 }),
       ac.length,
     ),
     M = new THREE.Matrix4();
@@ -357,18 +356,16 @@ for (const o of [walls, walls2, roofs, roofs2, skirt]) {
     );
     I.setMatrixAt(i, M);
   });
-  townNear(I); // 室外機も、遠くの簡略形の家では描かない
-  scene.add(I);
+  houseBits.push(I);
 }
 {
   const rg = new THREE.InstancedMesh(
       new THREE.BoxGeometry(1, 0.35, 0.45),
-      townCut(new THREE.MeshLambertMaterial({ color: 0xb4b4b4 })), // 棟瓦：屋根と同じ色を、少し暗く
+      new THREE.MeshLambertMaterial({ color: 0xb4b4b4 }), // 棟瓦：屋根と同じ色を、少し暗く
       houses.length,
     ),
     M = new THREE.Matrix4(),
     c = new THREE.Color();
-  townNear(rg);
   houses.forEach((h, i) => {
     const hip = (h.roof * 7) % 1 < 0.5 && !h.modern;
     roofs.getColorAt(i, c);
@@ -381,7 +378,7 @@ for (const o of [walls, walls2, roofs, roofs2, skirt]) {
     );
     rg.setMatrixAt(i, M);
   });
-  scene.add(rg);
+  houseBits.push(rg);
 }
 {
   const sh = new THREE.InstancedMesh(
@@ -588,7 +585,7 @@ for (const o of [walls, walls2, roofs, roofs2, skirt]) {
   const sd = houses.filter((_, i) => i % 5 === 2),
     I = new THREE.InstancedMesh(
       new THREE.BoxGeometry(3, 2.2, 2.6).translate(0, 1.1, 0),
-      townCut(new THREE.MeshLambertMaterial({ color: 0x7d7468 })),
+      new THREE.MeshLambertMaterial({ color: 0x7d7468 }),
       sd.length,
     ),
     M = new THREE.Matrix4();
@@ -602,8 +599,7 @@ for (const o of [walls, walls2, roofs, roofs2, skirt]) {
     );
     I.setMatrixAt(i, M);
   });
-  townNear(I); // 裏の物置も、遠くの簡略形の家では描かない
-  scene.add(I);
+  houseBits.push(I);
 }
 // 斜面の家の石積みの土台：谷側の足もとが浮かないよう、いちばん低い角まで石を積む（菅浦・海津の集落の石垣）。平らな所の家には置かない
 noRnd(() => {
@@ -705,5 +701,12 @@ noRnd(() => {
     );
     I.setMatrixAt(i, M);
   });
+  scene.add(I);
+}
+{
+  // 家の小さな箱を1つに（遠くの簡略形の家では描かない）
+  const I = joinInst(houseBits, noRnd(() => townCut(new THREE.MeshLambertMaterial({ color: 0xffffff }))));
+  townNear(I);
+  I.userData.noRefl = true; // 水には映さない（波でにじんで見分けられない）
   scene.add(I);
 }

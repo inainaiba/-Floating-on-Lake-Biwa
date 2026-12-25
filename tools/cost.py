@@ -46,7 +46,7 @@ __pause(false);return V}"""
 # 物を1つずつ描いて、何も無い絵との差を測る
 PARTS = """()=>{
 const G=__floating,D=G.dbg,R=D.renderer,g=R.getContext(),px=new Uint8Array(4),cam=G.camera,L=[],vis=[],
- name=o=>{const m=[].concat(o.material||[])[0],q=o.geometry;return [o.name,o.userData.part,o.type.replace('Mesh','')+(o.isInstancedMesh?'x'+o.count:''),m&&(m.name||m.type.replace('Material','')),q&&((q.index?q.index.count:q.attributes.position.count)/3|0)+'面',
+ name=o=>{const m=[].concat(o.material||[])[0],q=o.geometry;return [o.name,(o.userData.part||(o.parent&&o.parent.userData.part)),o.type.replace('Mesh','')+(o.isInstancedMesh?'x'+o.count:''),m&&(m.name||m.type.replace('Material','')),q&&((q.index?q.index.count:q.attributes.position.count)/3|0)+'面',
   '位置 '+[o.position.x,o.position.y,o.position.z].map(Math.round)].filter(Boolean).join(' ')},
  t1=n=>{let m=1e9;for(let k=0;k<n;k++){const t=performance.now();R.setRenderTarget(G.rt);R.render(D.scene,cam);R.setRenderTarget(null);g.readPixels(0,0,1,1,g.RGBA,g.UNSIGNED_BYTE,px);m=Math.min(m,performance.now()-t)}return m};
 __pause(true);D.draw();

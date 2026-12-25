@@ -292,13 +292,5 @@ if (LOOK.show.zeze) {
   scene.add(grp);
   placeLog("膳所城跡の石垣", "shore", wallPts);
   placeLog("膳所城跡の桜", "land", sak);
-  // 季節の色：4月は花、5〜9月は緑、10〜11月は紅葉、12〜3月は枝の色
-  const SAK_COL = [0x75685c, 0x75685c, 0x8a7468, null, 0x74904e, 0x668344, 0x617d40, 0x668042, 0x707f44, 0xa8653a, 0x935436, 0x75685c];
-  onFrame(134, (f) => {
-    const c = SAK_COL[f.c.month];
-    for (const I of sakT) {
-      c === null ? I.material.color.setRGB(...SAKURA) : I.material.color.setHex(c);
-      I.material.userData.row.uBr.value = Math.ceil(TREE_BARE[f.c.month]); // 冬は枝ばかり
-    }
-  });
+  onFrame(134, (f) => sakuraSeason(sakT, f.c.month)); // 季節の色（17-trees-1-cards.js）
 }

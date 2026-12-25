@@ -81,15 +81,18 @@ const reeds = new THREE.InstancedMesh(reedGeo, reedMat(true), reedPts.length * Q
 
 // 内湖の水面（陸より少し上の静かな面）とまわりのヨシ
 const INNER_Y = 0.63;
-const innerMat = new THREE.MeshBasicMaterial({ color: 0x3f6152, side: THREE.DoubleSide });
-G.innerMeshes = [];
-for (const p of [...innerPolys, ...innerChan]) {
-  const m = new THREE.Mesh(
-    new THREE.ShapeGeometry(new THREE.Shape(p.map(([x, y]) => new THREE.Vector2(x * S, -y * S))), 4).rotateX(
-      -Math.PI / 2,
-    ),
-    water.material,
-  );
+G.innerMeshes = []; // 映り込みを描く間は隠す水面
+{
+  // 内湖と水路の水面を、1つの形に（枚数の分だけ描く回数が増えるため）
+  const P = [];
+  for (const p of [...innerPolys, ...innerChan]) {
+    const g = new THREE.ShapeGeometry(new THREE.Shape(p.map(([x, y]) => new THREE.Vector2(x * S, -y * S))), 4).toNonIndexed().attributes.position;
+    for (let k = 0; k < g.count; k++) P.push(g.getX(k), 0, -g.getY(k));
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute("position", new THREE.Float32BufferAttribute(P, 3));
+  g.computeVertexNormals();
+  const m = new THREE.Mesh(g, water.material);
   m.frustumCulled = false;
   m.position.y = INNER_Y;
   m.renderOrder = water.renderOrder;

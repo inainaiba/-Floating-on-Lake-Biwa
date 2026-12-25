@@ -401,14 +401,21 @@ function updateSkyLight(dt, t, c, W) {
         cg = new THREE.Color();
       I.material.userData.uAu.value = au ? 1 : 0;
       I.material.userData.row.uBr.value = tint ? 1 : I.userData.grove ? TREE_BARE[c.month] : Math.ceil(TREE_BARE[c.month]); // 冬は葉を落とした木に、常緑の木が混ざる
-      if (!tint && TREE_BARE[c.month]) I.material.userData.uEg.value.set(...FOREST_TINT[c.month].map((q, k) => [0.5, 0.56, 0.72][k] / q));
+      I.material.userData.uEg.value.set(...(!tint && TREE_BARE[c.month] ? FOREST_TINT[c.month].map((q, k) => [0.5, 0.56, 0.72][k] / q) : [1, 1, 1])); // 春には必ず 1 へ戻す（残ると、夏まで山が濃い緑に染まる）
       if (au) I.material.color.setScalar(1);
       else I.material.color.setRGB(...FOREST_TINT[tint ? 6 : c.month]);
       for (let i = 0; i < I.count; i++) {
         const w = I.instanceMatrix.array[i * 16 + 12] + I.instanceMatrix.array[i * 16 + 14] * 3,
           h = Math.floor(Math.abs(w * 7.3)); // 木ごとに決まった番号（置き場所から）
         if (au) cc.set(P[h % P.length]).multiplyScalar(0.82 + (h % 11) * 0.04), cc.lerp(cg.setScalar(cc.r * 0.35 + cc.g * 0.55 + cc.b * 0.1), 0.2); // 少しくすませて、山肌の紅葉の色へ寄せる
-        else if (!tint && c.month === 3 && h % 15 === 0) cc.setRGB(3.1, 1.7, 4.9); // 山桜：森のところどころに、淡い桃色の木
+        else if (!tint && c.month === 3 && h % 15 === 0) cc.setRGB(3.05, 1.42, 5); // 山桜：森のところどころに、淡い桃色の木
+        else if (!tint && (c.month === 3 || c.month === 4) && h % 7 < 3) {
+          // 芽吹き：木ごとに、萌黄・若草・赤みのある若葉。5月は落ち着いてくる
+          treeHue(cc, i);
+          const k = c.month === 3 ? 1 : 0.45,
+            q = [[0.3, 0.12, 0.05], [0.16, 0.16, -0.1], [0.34, -0.04, 0.2]][h % 7];
+          cc.setRGB(cc.r * (1 + q[0] * k), cc.g * (1 + q[1] * k), cc.b * (1 + q[2] * k));
+        }
         else treeHue(cc, i);
         if (tint) cc.setRGB(cc.r * tint[0], cc.g * tint[1], cc.b * tint[2]);
         I.setColorAt(i, cc);

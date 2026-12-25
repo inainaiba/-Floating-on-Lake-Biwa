@@ -5,7 +5,7 @@
 部品は番号順に1つのモジュールとしてつながる。後ろの部品で作る名前は、前の部品の「読み込み時に動く処理」からは使えない（関数の中や毎フレームの処理からは使える）。
 
 ## 00-head.js
-- 作る：`CHUNK`、`FRAME_HOOKS`、`G`、`GLSL_NOISE`、`LATE`、`LEAFTX`、`NEAR_TREE_MAT`、`NZ_U`、`OBJ_UP`、`PLACE_LOG`、`TRUE_RANDOM`、`bakedMats`、`chunkCenter`、`chunkOf`、`chunkify`、`mergeStatic`、`mkLeaf`、`noRnd`、`onFrame`、`partRnd`、`placeLog`、`plainMat`、`seedPart`、`updTree`、`uploadTo`
+- 作る：`CHUNK`、`FRAME_HOOKS`、`G`、`GLSL_NOISE`、`LATE`、`LEAFTX`、`NEAR_TREE_MAT`、`NZ_U`、`OBJ_UP`、`PLACE_LOG`、`TRUE_RANDOM`、`bakeEm`、`bakedMats`、`chunkCenter`、`chunkOf`、`chunkify`、`emOf`、`joinInst`、`mergeStatic`、`mkLeaf`、`noRnd`、`onFrame`、`partNow`、`partRnd`、`placeLog`、`plainMat`、`seedPart`、`tagParts`、`updTree`、`uploadTo`
 - 使う：
   - 01-settings.js（後ろの部品・要注意）：`S`
   - 20b-house-shapes.js（後ろの部品・関数なので可）：`cvTex`
@@ -117,6 +117,7 @@
 ## 12-renderer.js
 - 作る：`HQ`、`MOBILE`、`MOBILE_`、`PX_U`、`QQ`、`QUAL`、`QUALITY`、`QUALITY_TABLE`、`VIEW`、`camera`、`renderer`、`resScale`、`scene`、`thinQ`
 - 使う：
+  - 00-head.js：`tagParts`
   - 01-settings.js：`CFG`、`Q`
 
 ## 13-sky-0-colors.js
@@ -268,7 +269,7 @@
   - 20b-house-shapes.js（後ろの部品・要注意）：`roofSnowU`
 
 ## 16-terrain-4-reeds-1-beds.js
-- 作る：`INNER_Y`、`REED_BED_COL`、`REED_SITES`、`innerMat`、`innerReedPts`、`innerReeds`、`reedBed`、`reedGeo`、`reedN0`、`reedPts`、`reeds`
+- 作る：`INNER_Y`、`REED_BED_COL`、`REED_SITES`、`innerReedPts`、`innerReeds`、`reedBed`、`reedGeo`、`reedN0`、`reedPts`、`reeds`
 - 使う：
   - 00-head.js：`G`、`chunkCenter`
   - 01-settings.js：`S`
@@ -300,7 +301,7 @@
   - 12-renderer.js：`QUAL`、`renderer`
 
 ## 17-trees-1-cards.js
-- 作る：`BARE_FRAG`、`GROVE_VERT`、`TREE_FRAG`、`TREE_VARY`、`TREE_VERT`、`cardForest`、`cardTreeGeom`、`cardTreeMat`、`ownColorTrees`、`treeDepthMat`、`treeHue`
+- 作る：`BARE_FRAG`、`GROVE_VERT`、`SAKURA_YEAR`、`TREE_FRAG`、`TREE_VARY`、`TREE_VERT`、`cardForest`、`cardTreeGeom`、`cardTreeMat`、`ownColorTrees`、`sakuraSeason`、`treeDepthMat`、`treeHue`
 - 使う：
   - 00-head.js：`G`、`chunkOf`、`placeLog`
   - 01-settings.js：`S`
@@ -313,7 +314,7 @@
   - 16-terrain-2-mesh.js：`MIST_U`、`TERR_RF`
   - 16-terrain-2b-fit.js：`fitGround`、`gdy`、`meshY`
   - 16-terrain-4-reeds-0-look.js：`reedU`
-  - 17-trees-0-bake.js：`TREE_KIND`、`TREE_U`、`TREE_VIEWS`
+  - 17-trees-0-bake.js：`TREE_BARE`、`TREE_KIND`、`TREE_U`、`TREE_VIEWS`
   - 20-ground.js（後ろの部品・関数なので可）：`landY`
   - 31-ui.js（後ろの部品・要注意）：`$`
 
@@ -437,9 +438,9 @@
   - 18-buildings-3-build.js：`buildHouse`
 
 ## 21-villages-walls-roofs.js
-- 作る：`MODERN_ROOF`、`MODERN_WALL`、`TOWN_SW`、`ZERO_M`、`atlasMat`、`plainHouse`、`roofMH`、`roofs`、`roofs2`、`skirt`、`townCut`、`townNear`、`townU`、`wallAt`、`wallAt2`、`wallGA`、`wallGB`、`wallM2`、`wallVar`、`walls`、`walls2`
+- 作る：`MODERN_ROOF`、`MODERN_WALL`、`TOWN_SW`、`ZERO_M`、`atlasMat`、`houseBits`、`plainHouse`、`roofMH`、`roofs`、`roofs2`、`skirt`、`townCut`、`townNear`、`townU`、`wallAt`、`wallAt2`、`wallGA`、`wallGB`、`wallM2`、`wallVar`、`walls`、`walls2`
 - 使う：
-  - 00-head.js：`G`、`NEAR_TREE_MAT`、`noRnd`
+  - 00-head.js：`G`、`NEAR_TREE_MAT`、`joinInst`、`noRnd`
   - 01-settings.js：`S`
   - 05-lake.js：`outer`
   - 06-inner-lakes.js：`inLake`、`inRiver`
@@ -460,7 +461,7 @@
 ## 21b-building-kinds.js
 - 作る：（なし）
 - 使う：
-  - 00-head.js：`G`、`onFrame`
+  - 00-head.js：`G`、`joinInst`、`noRnd`、`onFrame`
   - 01-settings.js：`S`
   - 12-renderer.js：`QUALITY`、`scene`
   - 16-terrain-0-ground.js：`VEX`
@@ -614,7 +615,7 @@
 ## 24-shore-landmarks.js
 - 作る：`brk`、`railLine`、`shoreTrees`
 - 使う：
-  - 00-head.js：`G`、`noRnd`、`onFrame`、`placeLog`
+  - 00-head.js：`G`、`joinInst`、`noRnd`、`onFrame`、`placeLog`
   - 01-settings.js：`RAIL`、`S`
   - 02-season.js：`LOOK`
   - 03-coords.js：`ll`
@@ -853,7 +854,7 @@
   - 12-renderer.js：`QUALITY`、`camera`、`scene`
   - 16-terrain-4-reeds-0-look.js：`reedU`
   - 16-terrain-4-reeds-1-beds.js：`REED_SITES`、`reedPts`
-  - 17-trees-1-cards.js：`cardForest`、`ownColorTrees`
+  - 17-trees-1-cards.js：`cardForest`、`ownColorTrees`、`sakuraSeason`
   - 20-ground.js：`landY`
   - 30-audio.js：`SND`、`nburst`
 
@@ -1344,8 +1345,7 @@
   - 10-start.js：`rnd`、`rndFor`
   - 12-renderer.js：`QUALITY`、`scene`
   - 14-water-3-mesh.js：`water`
-  - 17-trees-0-bake.js：`TREE_BARE`
-  - 17-trees-1-cards.js：`cardForest`、`ownColorTrees`
+  - 17-trees-1-cards.js：`cardForest`、`ownColorTrees`、`sakuraSeason`
   - 20-ground.js：`landY`
   - 20b-house-shapes.js：`cvTex`
   - 26-forests.js：`leafCard`
@@ -1694,7 +1694,7 @@
   - 14-water-0-waves.js：`WV`、`setWaves`、`waves`
   - 14-water-1-look.js：`waterU`
   - 14-water-3-mesh.js：`water`
-  - 16-terrain-2-mesh.js：`SNOW`、`terrMat`
+  - 16-terrain-2-mesh.js：`FOREST_TINT`、`SNOW`、`terrMat`
   - 16-terrain-4-reeds-0-look.js：`REED_CUT`、`REED_MONTH`、`REED_TEX`、`reedU`
   - 16-terrain-4-reeds-1-beds.js：`REED_BED_COL`、`innerReeds`、`reedBed`、`reeds`
   - 17-trees-0-bake.js：`TREE_BARE`、`TREE_U`、`bakeBare`

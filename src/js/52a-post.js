@@ -62,6 +62,8 @@ c=pow(c,vec3(1./2.2));
   c=mix(vec3(l),c,.86);
                                 // 彩度を抑えて淡く
   float lift=max(uDay*.7*(1.-uMorn*.6),uWarm*.9);
+// 日陰の葉：空の青い光だけを受けると、赤みが抜けて宝石のような緑に見える。緑に比べて赤が足りない分だけ、戻す（水の青緑には掛けない）
+c.r+=max(0.,.72*c.g-c.r)*.5*smoothstep(0.,.05,c.g-c.b);
 // 曇りや雨の昼：日の差さない葉は、黄みが抜けて深く静かな緑になる（山・木・草・田・ヨシをまとめて、ここで）
 {float g_=max(0.,c.g-max(c.r,c.b)),y_=max(0.,min(c.r,c.g)-c.b);c+=vec3(-.1,-.34,.34)*g_*uDull+vec3(-.1,-.03,.22)*y_*uDull;}
 c*=mix(vec3(1.),${v3(PALETTE.gradeGolden)},uWarm*.6);

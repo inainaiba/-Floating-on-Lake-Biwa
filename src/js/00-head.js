@@ -4,8 +4,12 @@ import * as THREE from "three";
 // 種は部品ごと（build.py が部品の始まりに seedPart(部品の名前) を入れる）。1つの部品を直しても、ほかの部品の配置は変わらない。
 // 本当の乱数は TRUE_RANDOM（始まりの場所を選ぶときだけ）。組み立てが終わると Math.random を元に戻す（53-frame.js。舟の現れ方などは見る人ごと）
 const TRUE_RANDOM = Math.random;
-let partRnd = 0x2f6b3a91;
+let partRnd = 0x2f6b3a91,
+  partNow = "00-head",
+  tagParts = null; // ?debug のとき：物に、作った部品の名前（userData.part）を付ける（12-renderer.js。tools/cost.py・look.py who で見える）
 const seedPart = (name) => {
+  if (tagParts) tagParts(partNow);
+  partNow = name;
   partRnd = 0x2f6b3a91;
   for (let i = 0; i < name.length; i++) partRnd = Math.imul(partRnd ^ name.charCodeAt(i), 0x01000193);
 };
@@ -169,13 +173,23 @@ float nzF5(vec2 p){return .5*nzN(p)+.46875*textureLod(tNf,p*.0634375,0.).r;}`;
 
 // 動かない部品の束ね：グループの中の普通のメッシュを、同じ材質ごとに1つのメッシュへまとめる。
 // 見た目は変えずに描画の回数を減らす（沖島の家並み・水上建築のように細かい部品の多いもの）。
-// 模様のない単色の材質（plainMat）は、色を頂点に持たせて、色の違う部品も1つにまとめる（石・木・鉄…と材質ごとに描かずに済む）。
-// 後から色や光を変える材質は userData.live を付けて外す（付け忘れは tools/audit.py が見つける：G.baked に、まとめた材質と元の色を控えてある）
+// 模様のない単色の材質（plainMat）は、色（と自己照明）を頂点に持たせて、色の違う部品も1つにまとめる（石・木・鉄…と材質ごとに描かずに済む）。
+// 後から色や光を変える材質は userData.live を付けて外す（付け忘れは tools/audit.py が見つける：G.baked に、まとめた材質と元の色・光を控えてある）
 // 戻り値：まとめた後のメッシュの数
 G.baked = [];
 const plainMat = (m) =>
-  m.isMeshLambertMaterial && !m.userData.live && !m.map && !m.transparent && !m.vertexColors && !m.emissiveMap && !m.alphaTest && !m.emissive.getHex() && m.fog && !m.polygonOffset && m.depthWrite && m.depthTest && !Object.hasOwn(m, "onBeforeCompile");
-const bakedMats = {};
+  m.isMeshLambertMaterial && !m.userData.live && !m.map && !m.transparent && !m.vertexColors && !m.emissiveMap && !m.alphaTest && m.fog && !m.polygonOffset && m.depthWrite && m.depthTest && !Object.hasOwn(m, "onBeforeCompile");
+const bakedMats = {},
+  emOf = (m, c) => c.copy(m.emissive).multiplyScalar(m.emissiveIntensity); // 自己照明（日陰でつぶれないための、ごく弱い光など）
+// 自己照明の色も頂点に持つ、まとめ先の材質
+const bakeEm = (m) => {
+  m.onBeforeCompile = (sh) => {
+    sh.vertexShader = sh.vertexShader.replace("#include <common>", "#include <common>\nattribute vec3 aEm;varying vec3 vEm;").replace("#include <begin_vertex>", "#include <begin_vertex>\nvEm=aEm;");
+    sh.fragmentShader = sh.fragmentShader.replace("#include <common>", "#include <common>\nvarying vec3 vEm;").replace("#include <emissivemap_fragment>", "totalEmissiveRadiance+=vEm;");
+  };
+  m.customProgramCacheKey = () => "bakeEm";
+  return m;
+};
 function mergeStatic(root) {
   root.updateMatrixWorld(true);
   const inv = root.matrixWorld.clone().invert(),
@@ -197,7 +211,8 @@ function mergeStatic(root) {
     if (!byMat.has(k)) byMat.set(k, []);
     byMat.get(k).push(o);
   });
-  for (const m of seen) G.baked.push([m, m.color.getHex()]);
+  const ec = new THREE.Color();
+  for (const m of seen) G.baked.push([m, m.color.getHex(), emOf(m, ec).getHex()]);
   // まとめて減ったメッシュの分も乱数を使っておく（three.js は物を作るたびに名札に乱数を使う。あとの物の配置を変えないように）
   for (let k = (seen.size - plain.size) * 8; k > 0; k--) Math.random();
   for (const o of olds) o.parent.remove(o);
@@ -207,7 +222,13 @@ function mergeStatic(root) {
     v = new THREE.Vector3();
   for (const [key, list] of byMat) {
     const ex = plain.get(key); // 単色どうしのまとめ
-    const mat = ex ? (bakedMats[key[0] + (ex.flatShading ? "f" : "")] ??= noRnd(() => new THREE.MeshLambertMaterial({ vertexColors: true, side: ex.side, flatShading: ex.flatShading }))) : key;
+    const em = ex && list.some((o) => emOf(o.material, ec).getHex()), // 自己照明のある物が混ざるか
+      mat = ex
+        ? (bakedMats[key[0] + (ex.flatShading ? "f" : "") + (em ? "e" : "")] ??= noRnd(() => {
+            const m = new THREE.MeshLambertMaterial({ vertexColors: true, side: ex.side, flatShading: ex.flatShading });
+            return em ? bakeEm(m) : m;
+          }))
+        : key;
     let n = 0;
     const gs = list.map((o) => {
       const g = o.geometry.index ? o.geometry.toNonIndexed() : o.geometry;
@@ -217,7 +238,8 @@ function mergeStatic(root) {
     const P = new Float32Array(n * 3),
       Nn = new Float32Array(n * 3),
       U = ex ? null : new Float32Array(n * 2),
-      C = ex && new Float32Array(n * 3);
+      C = ex && new Float32Array(n * 3),
+      Em = em && new Float32Array(n * 3);
     let i = 0,
       noShadow = false;
     for (const [o, g] of gs) {
@@ -236,11 +258,13 @@ function mergeStatic(root) {
         if (C) o.material.color.toArray(C, i * 3);
         else if (uv) U.set([uv.getX(k), uv.getY(k)], i * 2);
       }
+      if (Em) for (let k = i - p.count, e = emOf(o.material, ec).toArray(); k < i; k++) Em.set(e, k * 3);
       if (o.userData.noShadow) noShadow = true;
     }
     const geo = new THREE.BufferGeometry();
     geo.setAttribute("position", new THREE.BufferAttribute(P, 3));
     geo.setAttribute("normal", new THREE.BufferAttribute(Nn, 3));
+    if (Em) geo.setAttribute("aEm", new THREE.BufferAttribute(Em, 3));
     if (C) geo.setAttribute("color", new THREE.BufferAttribute(C, 3));
     else geo.setAttribute("uv", new THREE.BufferAttribute(U, 2));
     const m = new THREE.Mesh(geo, mat);
@@ -251,6 +275,40 @@ function mergeStatic(root) {
     out.push(m);
   }
   return out.length;
+}
+
+// 動かない InstancedMesh をいくつか、1つにまとめる（描く回数を減らす）。同じ形ならそのまま並べ、箱どうしなら、大きさ1の箱に
+// 直して、置き場所・大きさ・色を1つずつの表に移す（mat：まとめた後の、白い単色の材質）。元の物は画面に足さないこと
+function joinInst(list, mat) {
+  return noRnd(() => {
+    const same = list.every((o) => o.geometry === list[0].geometry),
+      R = new THREE.InstancedMesh(same ? list[0].geometry : new THREE.BoxGeometry(1, 1, 1), mat || list[0].material, list.reduce((a, o) => a + o.count, 0)),
+      M = new THREE.Matrix4(),
+      B = new THREE.Matrix4(),
+      v = new THREE.Vector3(),
+      c = new THREE.Color(),
+      k = new THREE.Color();
+    let i = 0;
+    for (const o of list) {
+      if (!same) {
+        if (o.geometry.type !== "BoxGeometry" || o.material.map) throw new Error("joinInst：単色の箱でない物がある");
+        o.geometry.computeBoundingBox();
+        const b = o.geometry.boundingBox;
+        B.makeScale(...b.getSize(v).toArray()).setPosition(b.getCenter(v));
+      }
+      for (let j = 0; j < o.count; j++, i++) {
+        o.getMatrixAt(j, M);
+        R.setMatrixAt(i, same ? M : M.multiply(B));
+        mat ? c.copy(o.material.color) : c.set(0xffffff);
+        if (o.instanceColor) o.getColorAt(j, k), c.multiply(k);
+        R.setColorAt(i, c);
+      }
+    }
+    R.castShadow = list[0].castShadow;
+    R.receiveShadow = list[0].receiveShadow;
+    Object.assign(R.userData, list[0].userData);
+    return R;
+  });
 }
 
 // 画面に入っている所だけ描くための区画（実寸6km四方）。湖全体に散らばる景物（家・森・ヨシ・石など）を区画ごとの

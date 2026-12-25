@@ -243,7 +243,7 @@ function railLine(line, tunnels, stations, opt) {
         lamps.setMatrixAt(nl++, M);
       }
     });
-    scene.add(plat, roof, hall, lamps);
+    scene.add(joinInst([plat, roof, hall], noRnd(() => new THREE.MeshLambertMaterial({ color: 0xffffff }))), lamps);
     G.stationLamps = G.stationLamps || [];
     G.stationLamps.push(lampM);
   }

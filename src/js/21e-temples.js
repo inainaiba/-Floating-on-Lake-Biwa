@@ -147,13 +147,12 @@ G.sacred = noRnd(() => {
   });
   // ---- 描き方：光とかすみは内陸の家（21d-inland.js）と同じ ----
   const U = { ...LITE, uHaze: reedU.uHaze, uNt: reedU.uNt, uMist: MIST_U, uRS: roofSnowU, uOn: { value: 0 }, ...THREE.UniformsUtils.clone(THREE.UniformsLib.fog) },
-    matOf = (from, to) =>
-      fitShader(
+    mat = fitShader(
         new THREE.ShaderMaterial({
-          uniforms: { ...U, uSw: { value: new THREE.Vector2(from, to) } }, // 描く距離（近い形と粗い形の境目）
+          uniforms: U,
           fog: true,
           side: THREE.DoubleSide,
-          vertexShader: `${FIT_GLSL}${LITE_GLSL}uniform float fogNear;${FOG_LOW}attribute vec4 aA,aB,aQ;attribute vec3 aN,aP;attribute vec2 aF;attribute float aK;uniform float uMist,uLT,uNt;uniform vec3 uHaze,uAirN;uniform vec2 uSw;
+          vertexShader: `${FIT_GLSL}${LITE_GLSL}uniform float fogNear;${FOG_LOW}attribute vec4 aA,aB,aQ;attribute vec3 aN,aP;attribute vec4 aF;attribute float aK;uniform float uMist,uLT,uNt;uniform vec3 uHaze,uAirN;uniform vec2 uSw;
 varying vec3 vP,vHf,vN,vNl,vHc,vLm;varying vec2 vK;flat varying vec2 vR;varying float vHz,fogDepth_;
 void main(){
 float td=distance(cameraPosition.xz,aP.xz),ld=distance(cameraPosition,aP),a=aQ.x*6.28319,c=cos(a),s=sin(a),w=aQ.y*40.,d=aQ.z*40.,sc=aF.y,eh=5.*sc,rh=(d*.5+2.3*sc)*.7;
@@ -163,7 +162,7 @@ vN=vec3(aN.x*c-aN.z*s,aN.y,aN.x*s+aN.z*c);vNl=aN;vP=p;vHf=vec3(w*.5,eh,d*.5);vK=
 vLm=lamp(wp)*.5;
 ${LAND_HAZE}
 vec4 mv=viewMatrix*vec4(wp,1.);fogDepth_=fogLow(-mv.z,wp,fogNear);
-gl_Position=ld<uSw.x||ld>=uSw.y||(aK>6.5&&aK<7.5&&aF.x!=1.)?vec4(0.,0.,2.,1.):projectionMatrix*mv;}`,
+gl_Position=ld<aF.z||ld>=aF.w||(aK>6.5&&aK<7.5&&aF.x!=1.)?vec4(0.,0.,2.,1.):projectionMatrix*mv;}`,
           fragmentShader: `${LITE_GLSL}${FOG_AIR}uniform vec3 fogColor;uniform float fogNear,fogFar,uOn,uRS;
 varying vec3 vP,vHf,vN,vNl,vHc,vLm;varying vec2 vK;flat varying vec2 vR;varying float vHz,fogDepth_;
 float line_(float x,float w){float f=fwidth(x),q=abs(fract(x)-.5);return mix(smoothstep(w+f,w-f,.5-q),w*2.,smoothstep(.3,.8,f));}
@@ -236,7 +235,10 @@ o=mix(o,vHc,vHz);float ff_=smoothstep(fogNear,fogFar,fogDepth_);gl_FragColor=vec
   }
   // 区画ごとに1つの物にまとめる
   const list = [];
-  function place(geo, mat, items, cell, reach) {
+  // items：[置く物の一覧, 描く距離（近い側・遠い側）]。遠さは1つごとの値なので、近い形と粗い形の境目が違う物も、1つにまとめられる
+  function place(geo, groups, cell) {
+    const items = groups.flatMap(([l, a, b]) => l.map((q) => ({ ...q, a, b }))),
+      reach = Math.max(...groups.map((g) => g[2]));
     const cells = new Map();
     for (const q of items) {
       const k = chunkOf(q.x, q.y, cell);
@@ -247,7 +249,7 @@ o=mix(o,vHc,vHz);float ff_=smoothstep(fogNear,fogFar,fogDepth_);gl_FragColor=vec
       const n = a.length,
         P = new Float32Array(n * 3),
         Q = new Uint8Array(n * 4),
-        F = new Float32Array(n * 2),
+        F = new Float32Array(n * 4),
         G_ = new Float32Array(n),
         b = new THREE.Box3(),
         V = new THREE.Vector3();
@@ -255,14 +257,14 @@ o=mix(o,vHc,vHz);float ff_=smoothstep(fogNear,fogFar,fogDepth_);gl_FragColor=vec
         V.set(q.x * S, q.h, q.y * S).toArray(P, i * 3);
         b.expandByPoint(V);
         Q.set([((q.rot / 6.28319) % 1 + 1) % 1 * 255, (q.w / 40) * 255, (q.d / 40) * 255, q.r * 255].map(Math.round), i * 4);
-        F.set([q.kind, q.sc], i * 2);
+        F.set([q.kind, q.sc, q.a, q.b], i * 4);
         G_[i] = gdy(q.x, q.y);
       });
       const g = new THREE.InstancedBufferGeometry();
       for (const k in geo.attributes) g.setAttribute(k, geo.attributes[k]);
       g.setAttribute("aP", new THREE.InstancedBufferAttribute(P, 3));
       g.setAttribute("aQ", new THREE.InstancedBufferAttribute(Q, 4, true));
-      g.setAttribute("aF", new THREE.InstancedBufferAttribute(F, 2));
+      g.setAttribute("aF", new THREE.InstancedBufferAttribute(F, 4));
       g.setAttribute("aGdy", new THREE.InstancedBufferAttribute(G_, 1));
       g.instanceCount = n;
       g.boundingSphere = b.getBoundingSphere(new THREE.Sphere());
@@ -274,19 +276,11 @@ o=mix(o,vHc,vHz);float ff_=smoothstep(fogNear,fogFar,fogDepth_);gl_FragColor=vec
       list.push(o);
     }
   }
-  const fineG = hall(true),
-    roughG = hall(false),
-    nearM = matOf(0, NEAR),
-    lowM = matOf(0, LOW);
-  place(fineG, nearM, near, 4000, NEAR);
-  // 岸から遠い寺は粗い形だけなので、近い形の分は「岸に近い寺」と「それ以外」で材質を分ける
-  const nearSet = new Set(near.map((q) => q.x + "," + q.y));
-  place(roughG, matOf(NEAR, FAR), far.filter((q) => nearSet.has(q.x + "," + q.y)), 12000, FAR);
-  place(roughG, matOf(0, FAR), far.filter((q) => !nearSet.has(q.x + "," + q.y)), 12000, FAR);
-  place(fineG, matOf(0, SMALL[0]), small, 4000, SMALL[0]);
-  place(roughG, matOf(...SMALL), small, 6000, SMALL[1]);
-  place(fence, lowM, walls, 6000, LOW);
-  place(torii, lowM, toriis, 6000, LOW);
+  const nearSet = new Set(near.map((q) => q.x + "," + q.y)); // 岸から遠い寺は、近くでも粗い形だけ
+  place(hall(true), [[near, 0, NEAR], [small, 0, SMALL[0]]], 4000);
+  place(hall(false), [[far.filter((q) => nearSet.has(q.x + "," + q.y)), NEAR, FAR], [far.filter((q) => !nearSet.has(q.x + "," + q.y)), 0, FAR], [small, ...SMALL]], 12000);
+  place(fence, [[walls, 0, LOW]], 6000);
+  place(torii, [[toriis, 0, LOW]], 6000);
   // ---- 杜と境内の木 ----
   const gv = { ...QUALITY.grove, r: 5.5, size: 0.9, far: QUALITY.grove.far * 1.6 },
     sugi = [],

@@ -229,6 +229,17 @@ function cardForest(kind, list, hgt, wid, near, far, shadow, tint, grove, rule =
   return made;
 }
 // 桜や柳のように、季節の色を自分で決める木：葉の色を材質の色（葉の地の色をかけない）で渡す。季節の塗り直し（49-frame-sky-light.js）からは外す
+// 桜の木の一年（月ごとの色。null は花）：4月は花、5〜9月は葉桜の緑、10〜11月は紅葉、12〜3月は枝（3月はつぼみの赤み）
+const SAKURA_YEAR = [0x75685c, 0x75685c, 0x8a7468, null, 0x74904e, 0x668344, 0x617d40, 0x668042, 0x707f44, 0x9c7444, 0x8c5c40, 0x75685c];
+function sakuraSeason(trees, month) {
+  if (trees.month === month) return;
+  trees.month = month;
+  const c = SAKURA_YEAR[month];
+  for (const I of trees) {
+    c === null ? I.material.color.setRGB(...SAKURA) : I.material.color.setHex(c);
+    I.material.userData.row.uBr.value = Math.ceil(TREE_BARE[month]); // 冬は枝ばかり
+  }
+}
 function ownColorTrees(made, kind) {
   for (const I of made) {
     I.userData.kind = kind;
