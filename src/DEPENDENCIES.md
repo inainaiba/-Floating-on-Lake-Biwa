@@ -69,7 +69,7 @@
   - 01-settings.js：`LAKE`
 
 ## 06-inner-lakes.js
-- 作る：`INNER`、`INNER_ALL`、`INNER_BOX`、`LAKE_MASK`、`RECLAIMED`、`RIVERS`、`RIV_BOX`、`RIV_CELL`、`blob`、`bridgeY`、`channel`、`inInner`、`inLake`、`inMain`、`inMainPoly`、`inRiver`、`innerChan`、`innerPolys`、`maxX`、`maxY`、`minX`、`minY`、`rivIdx`、`rivKey`
+- 作る：`INNER`、`INNER_ALL`、`INNER_BOX`、`LAKE_MASK`、`RECLAIMED`、`RIVERS`、`RIV_BOX`、`RIV_CELL`、`blob`、`bridgeY`、`channel`、`inInner`、`inLake`、`inMain`、`inMainPoly`、`inRiver`、`innerChan`、`innerPolys`、`maxX`、`maxY`、`minX`、`minY`、`rivIdx`、`rivKey`、`riverCell`
 - 使う：
   - 00a-data.js：`DATA`
   - 01-settings.js：`LAKE`
@@ -594,7 +594,7 @@
 - 使う：
   - 00-head.js：`G`、`noRnd`
   - 01-settings.js：`S`
-  - 06-inner-lakes.js：`RIVERS`
+  - 06-inner-lakes.js：`RIVERS`、`inLake`
   - 20-ground.js：`landY`
 
 ## 23a2-biwako-valley.js
@@ -614,7 +614,7 @@
   - 01-settings.js：`S`
   - 02-season.js：`LOOK`
   - 03b-meisho-sites.js：`VALLEY`
-  - 06-inner-lakes.js：`inLake`、`inRiver`
+  - 06-inner-lakes.js：`inLake`、`inRiver`、`riverCell`
   - 07-depth.js：`distShore`
   - 11-state.js：`camX`、`camZ`
   - 12-renderer.js：`QUAL`、`renderer`
@@ -624,7 +624,6 @@
   - 23a-rivers.js：`RIVER_PIC`
   - 23a2-biwako-valley.js：`VALLEY_PIC`
   - 29-controls.js（後ろの部品・要注意）：`dist`
-  - 31-ui.js（後ろの部品・要注意）：`hex`
 
 ## 23c-stone-skin.js
 - 作る：`STONE_TONES`、`solidSkin`、`stoneGeo`、`stoneGeo_`、`stoneMat`、`stoneTone`、`stoneWall`、`uniteGeo`

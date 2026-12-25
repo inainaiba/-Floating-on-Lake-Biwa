@@ -17,16 +17,21 @@ const LAND_PIC = (() => {
     side = [],
     col = [],
     C = new THREE.Color(),
-    strip = (ax, ay, bx, by, k) => {
+    // 1本の帯。ua・ub は、両端の [左, 右] の幅の割合
+    strip = (ax, ay, bx, by, k, ua = [1, 1], ub = ua, hex = W[k][1]) => {
       const L = Math.hypot(bx - ax, by - ay) || 1,
-        [hw, hex] = W[k],
+        hw = W[k][0],
         ex = ((bx - ax) / L) * hw * 0.35, // 曲がり角にすき間ができないよう、少し延ばす
         ey = ((by - ay) / L) * hw * 0.35,
         nx = (-(by - ay) / L) * hw,
         ny = ((bx - ax) / L) * hw;
       (ax -= ex), (ay -= ey), (bx += ex), (by += ey);
       C.set(hex);
-      for (const [x, y, s] of [[ax + nx, ay + ny, 1], [bx + nx, by + ny, 1], [bx - nx, by - ny, -1], [ax + nx, ay + ny, 1], [bx - nx, by - ny, -1], [ax - nx, ay - ny, -1]]) {
+      const A = [ax + nx * ua[0], ay + ny * ua[0], 1],
+        B = [bx + nx * ub[0], by + ny * ub[0], 1],
+        D = [bx - nx * ub[1], by - ny * ub[1], -1],
+        E = [ax - nx * ua[1], ay - ny * ua[1], -1];
+      for (const [x, y, s] of [A, B, D, A, D, E]) {
         pos.push(x * S, y * S, hw * S);
         side.push(s);
         col.push(C.r, C.g, C.b);
@@ -49,30 +54,61 @@ const LAND_PIC = (() => {
       ey = (y2 - y1) * 0.12;
     strip(x1 - ex, y1 - ey, x2 + ex, y2 + ey, 2);
   }
-  // 実際の道：約60mごとに湖と川を確かめ、続いている所は1本の帯にまとめる
-  for (const { w, p } of streets)
+  // 実際の道：約60mごとに湖と川を確かめ、続いている所は1本の帯にまとめる。
+  //   道は実際より幅広く描くので、川の横の道は、川の側だけ細くする（川を隠さない）。川を渡る所（500m まで）には橋を架ける
+  const half = (x, y, nx, ny) => {
+      // 道の中心から片側へ、川に入らずに取れる幅の割合
+      if (!riverCell(x, y)) return 1;
+      let t0 = 0.12;
+      for (const t of [0.35, 0.7, 1.1]) {
+        if (inRiver(x + nx * t, y + ny * t)) return t0;
+        t0 = t;
+      }
+      return 1;
+    },
+    BR = [0x9a988f, 0x9a988f, 0x98968f, 0x94938d, 0x908f8a, 0x908f8a]; // 橋
+  for (const { w, p } of streets) {
+    const k = Math.min(5, w),
+      q = [], // [x, y, この先の約60m：0 道・1 川・2 湖（描かない）]
+      st = [];
     for (let i = 0; i < p.length - 1; i++) {
       const [ax, ay] = p[i],
         [bx, by] = p[i + 1],
         L = Math.hypot(bx - ax, by - ay);
       if (L < 1) continue;
-      const n = Math.max(1, Math.ceil(L / 60)),
-        at = (k) => [ax + ((bx - ax) * k) / n, ay + ((by - ay) * k) / n];
-      let k0 = -1;
-      for (let k = 0; k <= n; k++) {
-        let ok = k < n;
-        if (ok) {
-          const a = at(k),
-            b = at(k + 1);
-          ok = !inLake(...a) && !inLake(...b) && !inRiver((a[0] + b[0]) / 2, (a[1] + b[1]) / 2);
-        }
-        if (ok && k0 < 0) k0 = k;
-        else if (!ok && k0 >= 0) {
-          strip(...at(k0), ...at(k), Math.min(5, w));
-          k0 = -1;
-        }
+      const n = Math.max(1, Math.ceil(L / 60));
+      for (let u = 0; u < n; u++) {
+        const x = ax + ((bx - ax) * u) / n,
+          y = ay + ((by - ay) * u) / n,
+          x2 = ax + ((bx - ax) * (u + 1)) / n,
+          y2 = ay + ((by - ay) * (u + 1)) / n;
+        q.push([x, y, x2, y2, i]);
+        st.push(inLake(x, y) || inLake(x2, y2) ? 2 : inRiver((x + x2) / 2, (y + y2) / 2) ? 1 : 0);
       }
     }
+    for (let i = 0; i < q.length; ) {
+      const s = st[i];
+      let j = i + 1;
+      if (s === 1) {
+        // 川の上の続き：両側が道で、短ければ橋
+        while (j < q.length && st[j] === 1) j++;
+        const [x, y] = q[i],
+          [, , x2, y2] = q[j - 1];
+        if (i > 0 && j < q.length && st[i - 1] === 0 && st[j] === 0 && Math.hypot(x2 - x, y2 - y) < 500) strip(x, y, x2, y2, k, [0.72, 0.72], [0.72, 0.72], BR[k]);
+      } else if (s === 0) {
+        // 道：同じまっすぐな区間で、川から遠い所はまとめて1本に
+        const [x, y, , , seg] = q[i],
+          far = (e) => !riverCell(e[0], e[1]) && !riverCell(e[2], e[3]);
+        if (far(q[i])) while (j < q.length && st[j] === 0 && q[j][4] === seg && far(q[j])) j++;
+        const [, , x2, y2] = q[j - 1],
+          L = Math.hypot(x2 - x, y2 - y) || 1,
+          nx = (-(y2 - y) / L) * W[k][0],
+          ny = ((x2 - x) / L) * W[k][0];
+        strip(x, y, x2, y2, k, [half(x, y, nx, ny), half(x, y, -nx, -ny)], [half(x2, y2, nx, ny), half(x2, y2, -nx, -ny)]);
+      }
+      i = j;
+    }
+  }
   const g = new THREE.BufferGeometry();
   g.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3)); // z は幅の半分（縁のぼかしに使う）
   g.setAttribute("aSide", new THREE.Float32BufferAttribute(side, 1));
