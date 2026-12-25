@@ -118,7 +118,7 @@ diffuseColor.rgb=c_;}`,
     if (!list.length) continue;
     const I = new THREE.InstancedMesh(geo, mat, list.length);
     list.forEach((h, i) => {
-      const col = kind === "kaya" ? TIN[Math.floor(bHash(h.x + 3, h.y - 8) * TIN.length)] : 0x5a6268;
+      const col = kind === "kaya" ? roofReal(h, bHash(h.x + 3, h.y)) ?? TIN[Math.floor(bHash(h.x + 3, h.y - 8) * TIN.length)] : 0x5a6268;
       M.compose(V.set(h.x * S, 0.6 + h.ground * S * VEX, h.y * S), Qq.setFromEuler(E.set(0, -h.rot, 0)), Sc.set(h.w, h.h, h.d));
       I.setMatrixAt(i, M);
       I.setColorAt(i, c.setHex(col));

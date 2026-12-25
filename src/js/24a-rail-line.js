@@ -144,7 +144,10 @@ function trainCar(len) {
 // 鉄道：湖西線の高架（西岸の集落の背後を走る）と、対岸の琵琶湖線（地面の上の盛土）。トンネルの入口と駅も置く
 // 道筋・トンネル・駅は地理院のベクトルタイルから（tools/rail.py → data/rail.json）
 // opt.lift 地面からの桁の高さ／opt.minLift いちばん低い所／opt.piers 橋脚を立てるか／opt.west 湖の上に出た点を西へ押すか（東岸の線は近い陸へ）
-function railLine(line, tunnels, stations, opt) {
+// 道筋だけ（実寸の点 pts と、トンネルの中か tun）。家をどける（railAt）のにも使うので、1度決めたら覚えておく
+function railPath(line, tunnels, west) {
+  const memo = railPath.memo || (railPath.memo = new Map());
+  if (memo.has(line)) return memo.get(line);
   const L = (line || []).map((p) => ll(...p));
   // 線路を約120mごとの点にする。湖岸線の簡略化で湖の上に出た点は、陸の側へ押して岸から少し内に置く
   // （点を捨てると、前後の点が湖を横切る長い桁でつながってしまう）
@@ -161,7 +164,7 @@ function railLine(line, tunnels, stations, opt) {
       }
     return toLand(x, y);
   };
-  const push = opt.west ? toLand : (x, y) => (onLand(x, y) || !inLake(x, y) ? [x, y] : nearLand(x, y));
+  const push = west ? toLand : (x, y) => (onLand(x, y) || !inLake(x, y) ? [x, y] : nearLand(x, y));
   let pts = [];
   for (let i = 0, s = 0; i < L.length - 1; i++) {
     const [a, b] = [L[i], L[i + 1]],
@@ -197,6 +200,44 @@ function railLine(line, tunnels, stations, opt) {
         }),
       ),
     );
+  const o = { pts, tun };
+  memo.set(line, o);
+  return o;
+}
+// (x, y) から r（実寸m）以内の線路（トンネルの中は除く）までの距離 d と、線路から (x, y) へ向かう向き nx, ny。無ければ null
+function railAt(x, y, r) {
+  const C = 500;
+  let g = railAt.grid;
+  if (!g) {
+    g = railAt.grid = new Map();
+    for (const [l, t, w] of [[RAIL.kosei, RAIL.tunnels, true], [RAIL.biwako, RAIL.biwakoTunnels, false]]) {
+      const { pts, tun } = railPath(l, t, w);
+      for (let i = 1; i < pts.length; i++) {
+        if (tun[i] && tun[i - 1]) continue;
+        const s = [...pts[i - 1], ...pts[i]];
+        for (let u = Math.floor(Math.min(s[0], s[2]) / C) - 1; u <= Math.floor(Math.max(s[0], s[2]) / C) + 1; u++)
+          for (let v = Math.floor(Math.min(s[1], s[3]) / C) - 1; v <= Math.floor(Math.max(s[1], s[3]) / C) + 1; v++) {
+            const k = u * 65536 + v;
+            g.has(k) ? g.get(k).push(s) : g.set(k, [s]);
+          }
+      }
+    }
+  }
+  let best = null;
+  for (const [ax, ay, bx, by] of g.get(Math.floor(x / C) * 65536 + Math.floor(y / C)) || []) {
+    const dx = bx - ax,
+      dy = by - ay,
+      L = dx * dx + dy * dy || 1,
+      t = Math.max(0, Math.min(1, ((x - ax) * dx + (y - ay) * dy) / L)),
+      ex = x - ax - dx * t,
+      ey = y - ay - dy * t,
+      d = Math.hypot(ex, ey);
+    if (d < r && (!best || d < best.d)) best = d > 1 ? { d, nx: ex / d, ny: ey / d } : { d, nx: -dy / Math.sqrt(L), ny: dx / Math.sqrt(L) };
+  }
+  return best;
+}
+function railLine(line, tunnels, stations, opt) {
+  const { pts, tun } = railPath(line, tunnels, !!opt.west);
   // 高さ：地面の高さ＋lift。前後でならして、なめらかに上り下りする。
   // トンネルの前後3点は地面の近く（入口へ下りていく）、トンネルの中は地面の下（作品の地形は実際の山より低いので、高さを直線でつなぐと山から出てしまう）
   const gh = pts.map(([x, y]) => landY(x, y)),

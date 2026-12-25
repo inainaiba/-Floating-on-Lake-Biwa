@@ -44,14 +44,14 @@ diffuseColor.rgb+=vec3(.08,.04,.0)*uLow*smoothstep(20.,120.,vH);
 `;
 // 浜（砂・礫・岩）と水際の濡れた帯
 const TERR_FS_SHORE = `// 浜（砂・礫・岩）と水際の濡れた帯
-float beach=1.-smoothstep(.9,1.12+.3*nzN(vXZ*.05),vH+(nzN(vXZ*.6)-.5)*.12);
-if(beach>0.){vec2 bq=vXZ*.0035,bi=floor(bq),bf=fract(bq); // 山の画素では計算しない
-bf=bf*bf*(3.-2.*bf);
-float b1=fract(sin(dot(bi,vec2(12.9,7.7)))*437.),b2=fract(sin(dot(bi+vec2(1,0),vec2(12.9,7.7)))*437.),b3=fract(sin(dot(bi+vec2(0,1),vec2(12.9,7.7)))*437.),b4=fract(sin(dot(bi+1.,vec2(12.9,7.7)))*437.);
-float sk=mix(mix(b1,b2,bf.x),mix(b3,b4,bf.x),bf.y);
+// 岸の種類は、実際の岸から（15b-shore-kinds.js）：kd_.r 砂〜礫〜岩、gr_ 草の土手（浜はごく狭く、草が水際まで来る）
+float beach=0.,gr_=0.,sk=0.;
+if(vH<1.8){vec4 kd_=textureLod(tKd,(vXZ-uKd.xy)*uKd.zw,0.);sk=clamp(kd_.r+(nzN(vXZ*.03+7.)-.5)*.22,0.,1.);gr_=smoothstep(.3,.7,kd_.g+(nzN(vXZ*.018)-.5)*.35);
+beach=1.-smoothstep(.9-.5*gr_,1.12-.46*gr_+.3*nzN(vXZ*.05)*(1.-.4*gr_),vH+(nzN(vXZ*.6)-.5)*.12);}
+if(beach>0.){ // 山の画素では計算しない
 float pb=mix(nzN(vXZ*1.9),.5,smoothstep(.2,.7,fwT)),pg=mix(nzN(vXZ*7.3+4.),.5,smoothstep(.05,.25,fwT));pb=pb*.6+pg*.4;
 vec3 sand=mix(vec3(.54,.47,.36),vec3(.7,.62,.48),.3+.4*nzN(vXZ*.21)+.5*(pb-.5)),grav=mix(vec3(.36,.35,.33),vec3(.58,.56,.52),pb),rock=mix(vec3(.24,.23,.22),vec3(.46,.44,.41),pb*pb);
-vec3 bc=sk<.4?sand:sk<.7?mix(sand,grav,smoothstep(.4,.5,sk)):mix(grav,rock,smoothstep(.7,.8,sk));
+vec3 bc=mix(mix(sand,grav,smoothstep(.22,.42,sk)),rock,smoothstep(.62,.82,sk));bc=mix(bc,mix(vec3(.3,.28,.2),vec3(.46,.42,.3),pb),gr_);
 // 波のとどく所は濡れて、ひと色濃く沈む。その上には、波が残していった草や木の切れ端が細く並ぶ
 bc*=1.-.42*smoothstep(.27,.1,vH+(nzN(vXZ*.35)-.5)*.14);
 bc*=1.-.3*smoothstep(.05,.0,abs(vH-.46-(nzN(vXZ*.12)-.5)*.3))*smoothstep(.45,.75,nzN(vXZ*2.3+8.));
@@ -66,7 +66,7 @@ vec3 low=mix(vec3(.36,.45,.25),vec3(.5,.47,.32),pn);
 {flt=smoothstep(.06,.02,length(wn.xz))*smoothstep(60.,25.,vH);
 diffuseColor.rgb=mix(diffuseColor.rgb,low*(.9+pn2*.2),max((1.-smoothstep(1.,6.,vH))*.75,flt*.8)*(1.-beach));
 vec3 grs=mix(vec3(.2,.27,.085),vec3(.42,.36,.2),clamp(uWin*1.7,0.,1.))*(.8+.25*pn+.2*(pn2-.5));
-diffuseColor.rgb=mix(diffuseColor.rgb,grs,flt*.9*smoothstep(.95,1.3,vH+.25)*(1.-beach));
+diffuseColor.rgb=mix(diffuseColor.rgb,grs,flt*.9*smoothstep(.95,1.3,vH+.25+.45*gr_)*(1.-beach));
 }diffuseColor.rgb*=.95+pn*.1;
 vec2 cq=vXZ*.45,ci=floor(cq),cf=fract(cq);
 cf=cf*cf*(3.-2.*cf);

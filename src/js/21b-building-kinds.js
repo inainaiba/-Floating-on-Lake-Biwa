@@ -88,8 +88,9 @@ vMapUv=abs(normal.y)>.5?vec2(.5):vec2(uv.x*(abs(normal.x)>.5?sz_:sx_)/3.,uv.y*sy
     mw.setColorAt(i, c.setHex(WALL_M[fac ? Math.floor(v * 5) : Math.floor(v * 7)]));
     M.compose(V.set(h.x * S, y0 + h.h, h.y * S), Qq, Sc.set(h.w + 0.6, Math.max(0.5, h.d * (fac ? 0.12 : 0.2)), h.d + 0.6));
     mr.setMatrixAt(i, M);
-    mr.setColorAt(i, c.setHex(ROOF_M[Math.floor(v * 113) % ROOF_M.length]));
-    h.fc = [WALL_M[fac ? Math.floor(v * 5) : Math.floor(v * 7)], ROOF_M[Math.floor(v * 113) % ROOF_M.length], Math.max(0.5, h.d * (fac ? 0.12 : 0.2))];
+    const rf = roofReal(h, v) ?? ROOF_M[Math.floor(v * 113) % ROOF_M.length];
+    mr.setColorAt(i, c.setHex(rf));
+    h.fc = [WALL_M[fac ? Math.floor(v * 5) : Math.floor(v * 7)], rf, Math.max(0.5, h.d * (fac ? 0.12 : 0.2))];
   });
   mw.count = mr.count = mt.length;
   // ---- 正面の細部：工場のシャッター・高窓の帯・看板、鉄筋の建物の入口のガラスと庇・店の看板、物置の戸、納屋の大きな引き戸 ----

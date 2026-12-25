@@ -175,6 +175,7 @@ const LOOK = {
     hayazaki: true, // 早崎内湖ビオトープ：田を内湖に戻した浅い水辺。冬はコハクチョウが降りる（43t-meisho2.js）
     karahashi: true, // 瀬田の唐橋：瀬田川をまたぐ橋。欄干の擬宝珠（43t-meisho2.js）
     izaki: true, // 伊崎の棹：岩の岬の小さなお堂と、湖へ突き出した一本の長い角材（43y-meisho4.js）
+    pearls: true, // 淡水真珠の棚：赤野井湾の浅い水に、杭と竹を渡した棚が並ぶ（46b-pearls.js）
     fusha: true, // 新旭の風車：高島の水辺に立つ風車。風のある日は、ゆっくり回る（43y-meisho4.js）
     matsukaze: true, // 松風：風のある日、松並木・唐崎の松の近くで、松の梢を渡る風の音（43m-matsukaze.js）
   },

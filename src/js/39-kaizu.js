@@ -86,7 +86,7 @@ G.kaizu = (() => {
     E = new THREE.Euler(),
     c = new THREE.Color();
   rocks.forEach(([x, y, s], i) => {
-    const gy = inLake(x, y) ? -0.3 : landY(x, y) - 0.2;
+    const gy = stoneY(x, y, s);
     M.compose(
       new THREE.Vector3(x * S, gy, y * S),
       Qq.setFromEuler(E.set(R() * 3, R() * 3, R() * 3)),

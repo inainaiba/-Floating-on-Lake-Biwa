@@ -9,9 +9,9 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 LAT0, LON0 = 35.25, 136.08
 KX, KY = 111320 * math.cos(math.radians(LAT0)), 110540
-BVMAP, DEM = 'experimental_bvmap', 'dem_png'
-CACHE = {BVMAP: ROOT / 'tools/.bv_cache', DEM: ROOT / 'tools/.dem_cache'}
-EXT = {BVMAP: 'pbf', DEM: 'png'}
+BVMAP, DEM, PHOTO = 'experimental_bvmap', 'dem_png', 'seamlessphoto'
+CACHE = {BVMAP: ROOT / 'tools/.bv_cache', DEM: ROOT / 'tools/.dem_cache', PHOTO: ROOT / 'tools/.photo_cache'}
+EXT = {BVMAP: 'pbf', DEM: 'png', PHOTO: 'jpg'}
 
 
 def ll_xy(lon, lat):

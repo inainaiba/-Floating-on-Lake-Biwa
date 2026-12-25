@@ -10,14 +10,14 @@
 - `data/near.json` … 岸近くの細かい地形（標高タイルから、岸から約2kmの帯を30m間隔で。作り直しは `python3 tools/near.py`）。カメラのまわりだけ細かい網目で描く
 - `data/relief.webp` … 山ひだの絵（65m間隔の高さと、200mの地形との差を灰色の1枚に。作り直しは `python3 tools/relief.py`）。公開の形では `docs/r-<hash>.webp` になり、作品が開いたあとに読み込まれて、尾根と谷の陰影になる（届かなくても、なめらかな山のまま動く）
 - `data/rivers.json` … 陸の川と池（国土地理院のベクトルタイルの水域から作成。作り直しは `python3 tools/rivers.py`）
-- `data/towns.json` … 湖岸の家並みと道（国土地理院のベクトルタイルの建物・道路から作成。作り直しは `python3 tools/towns.py`）
+- `data/towns.json` … 湖岸の家並みと道（国土地理院のベクトルタイルの建物・道路から作成。作り直しは `python3 tools/towns.py`、続けて `python3 tools/roofs.py`：航空写真から1軒ずつの屋根の色（瓦・トタンの白・黒・茶・赤・青など8種）を読んで書き足す）
 - `data/inland.json` … 岸の帯より奥の家（岸から約10kmまで、約8万7千軒）。60mの升ごとに「家がある・ない」の1ビットだけを持つので、詰めて約19KB。作り直しは `python3 tools/inland.py`
 - `data/sacred.json` … 寺 約1,600・神社 約800の位置と建物の向き（国土地理院のベクトルタイルの地図記号と建物から作成。作り直しは `python3 tools/sacred.py`）
 - `data/city.json` … 湖岸の大きな建物（大津・草津の街のビル・集合住宅・店・工場 約450と、ほかの岸の学校・ホテル・病院など 約190）の位置・大きさ・向き（国土地理院のベクトルタイルの建物から作成。作り直しは `python3 tools/city.py`）
 - `data/landuse.json` … 田・畑・森の地図記号（国土地理院のベクトルタイルから作成。作り直しは `python3 tools/landuse.py`）。田の区画の場所と、森の木の種類に使う
 - `data/depth.json` … 湖の深さ（国土地理院のベクトルタイルの等深線から作成。作り直しは `python3 tools/depth.py`）
 - `docs/index.html` … 組み立て後の公開用ファイル
-- `tools/` … データ準備（prep.py・dem.py・isles.py・near.py・relief.py・rivers.py・towns.py・inland.py・sacred.py・city.py・landuse.py・shore.py・ports.py・rail.py・depth.py と、まとめて動かす data.py）と、Playwrightによる確認用の撮影スクリプト
+- `tools/` … データ準備（prep.py・dem.py・isles.py・near.py・relief.py・rivers.py・towns.py・roofs.py・inland.py・sacred.py・city.py・landuse.py・shore.py・ports.py・rail.py・depth.py と、まとめて動かす data.py）と、Playwrightによる確認用の撮影スクリプト
 
 ## ファイルの構成
 
@@ -35,6 +35,7 @@
   - `13c-soft-edge.js` … 葉の板（木・ヨシ・草花）の縁をなめらかに：切り抜かずに、覆っている割合で重ねる
   - `17-trees-0-bake.js` … 木の姿絵（広葉樹・松・杉・竹・柳を立体で組み、8方向から描いて1枚に）　／　`17-trees-1-cards.js` … 木の板と影　／　`17-trees-2-tufts.js` … 名所の松の葉の房　／　`26b-ridge-line.js` … 遠い山の稜線のふち（カメラから見た輪郭にだけ、梢のでこぼこを立てる）
   - `19-boats.js` … 船の航路と動き（竹生島めぐりの観光船・ミシガン・うみのこ・漁船）・航跡・灯り　／　`19d-ship-cruise.js` … 竹生島めぐりの観光船の形（長浜の便は金の帯）　／　`19a-ship-kit.js` … 大きな船を組む道具（窓・手すり・飾りを1枚の絵にまとめ、船全体を1つの形で描く。夜は窓の灯った絵に替える）　／　`19b-ship-michigan.js` … 外輪船ミシガン　／　`19c-ship-uminoko.js` … びわ湖フローティングスクール「うみのこ」（大津→沖島→竹生島→近江舞子の沖→大津と4日で湖を一周し、夜は沖に錨を下ろして窓を灯す）　／　`19e-precip.js` … 雨と雪の粒（カメラのまわり。動きは描き方の中で計算する）
+  - `15b-shore-kinds.js` … 岸の種類（砂浜・礫浜・岩・草の土手）を、実際の岸の代表の点から。浜の色と幅、石の数に使う
   - `20-ground.js` … **地面の窓口**：高さ `groundH`（島・湖・陸を振り分ける）・`landY`（陸の地面）、陸か湖か `isLand`、いちばん近い地図記号 `luNearest`　／　`20-villages-layout.js` … 集落の配置　／　`20b-house-shapes.js` … 屋根の形・壁と瓦の絵
   - `21b-building-kinds.js` … 集落の住宅以外の建物（実際の建物の面積と種類から：物置・工場や倉庫・鉄筋の建物・学校や病院など大きな鉄筋の建物）。住宅は古い家（瓦・板壁）と今の家（明るい外壁・スレート）
   - `21b2-old-houses.js` … 湖国の古い建物（トタンで覆った茅葺きの大屋根の家・白壁の土蔵）。どの家を選ぶかは `20-villages-layout.js`
@@ -48,6 +49,7 @@
   - `45b-ohashi.js` … 琵琶湖大橋と近江大橋（頂から岸へ、一定の傾きで長く下りる）
   - `32-photo.js` … 写真の撮影
   - `35〜43` … 鳥居・花火・ブイ・季節の出来事・海津・湖岸の石・島と沖島の集落・暮らしの気配・湖の詩情
+  - `46b-pearls.js` … 淡水真珠の棚（赤野井湾。杭と竹の棚・番小屋・つないだ木の舟）
   - `41-islands.js` … 島の木（岸から山の上まで密に、遠くからも見える）と沖島の集落（板張りの家・瓦とトタンの屋根・竿の立つ漁船・干した網・浜の赤い鳥居と桟橋とヨシ）　／　`41b-chikubu-port.js` … 竹生島の港（岸壁・石段と朱の手すり・石の鳥居・浮き桟橋・土産物屋）　／　`26-forests.js` … 山すその森と、大浦・菅浦など奥琵琶湖の入り江の斜面の森
   - `37b-fountain.js` … びわこ花噴水（大津港の沖の防波堤。4〜10月の昼と夜、夜は色の光と水面の映り込み）　／　`38b-birdman.js` … 鳥人間コンテスト（7月）
   - `38c-festivals.js` … 湖の祭り（8月の船幸祭の船の列：朱と白木の船・神輿の提灯・笹竹・白い大提灯・灯りの列・舳先の篝火・10月の大津祭の曳山・1月の左義長の火。人は描かない）　／　`43c-showers.js` … 夏の遠くのにわか雨（雨雲と雨脚）と稲光・落雷（雷鳴は `30-audio.js` の `thunder`）

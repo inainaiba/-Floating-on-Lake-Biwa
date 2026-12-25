@@ -8,6 +8,7 @@
 - near  … data/near.json  岸近くの細かい地形（tools/near.py。標高タイルのズーム14。dem のあとに作る）
 - rivers… data/rivers.json 陸の川と池（tools/rivers.py。ベクトルタイルの水域）
 - towns … data/towns.json 湖岸の家並みと道（tools/towns.py。ベクトルタイルの建物・道路）
+- roofs … data/towns.json の家の屋根の色（tools/roofs.py。航空写真。towns のあとに作る）
 - inland … data/inland.json 内陸の家のある升（tools/inland.py。ベクトルタイルの建物）
 - sacred … data/sacred.json 寺と神社の位置（tools/sacred.py。ベクトルタイルの記号と建物）
 - city … data/city.json 大津・草津の街の大きな建物（tools/city.py。ベクトルタイルの建物）
@@ -23,7 +24,7 @@ import subprocess, sys, time
 from pathlib import Path
 
 r = Path(__file__).resolve().parent.parent
-STEPS = {'dem': 'tools/dem.py', 'isles': 'tools/isles.py', 'near': 'tools/near.py', 'rivers': 'tools/rivers.py', 'towns': 'tools/towns.py', 'inland': 'tools/inland.py', 'sacred': 'tools/sacred.py', 'city': 'tools/city.py', 'landuse': 'tools/landuse.py', 'rail': 'tools/rail.py', 'depth': 'tools/depth.py', 'ports': 'tools/ports.py'}
+STEPS = {'dem': 'tools/dem.py', 'isles': 'tools/isles.py', 'near': 'tools/near.py', 'rivers': 'tools/rivers.py', 'towns': 'tools/towns.py', 'roofs': 'tools/roofs.py', 'inland': 'tools/inland.py', 'sacred': 'tools/sacred.py', 'city': 'tools/city.py', 'landuse': 'tools/landuse.py', 'rail': 'tools/rail.py', 'depth': 'tools/depth.py', 'ports': 'tools/ports.py'}
 
 
 def main():

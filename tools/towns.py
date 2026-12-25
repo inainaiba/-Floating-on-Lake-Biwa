@@ -10,6 +10,7 @@
   （[幅の段, x1, y1, x2, y2, …]。座標は5m単位の整数。幅の段は地理院の rnkWidth）
 - 岸の帯より奥の家は、升目の「ある／ない」だけで別に持つ（tools/inland.py → data/inland.json）
 - 南湖の街並み（47-city.js が描く、大津〜草津の岸）と島は除く
+- 屋根の色は、このあと tools/roofs.py が航空写真から足す（作り直したら必ず続けて走らせる）
 - 使うには Python の mapbox-vector-tile と shapely が要る
 """
 import base64, concurrent.futures as cf, json, math, struct, sys

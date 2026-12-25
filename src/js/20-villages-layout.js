@@ -49,6 +49,19 @@ const INLAND = DATA.inland,
   },
   inlandX = (i, j) => INLAND.x0 + (i + 0.5 + (inlandR(i, j, 0) - 0.5) * 0.36) * INLAND.c,
   inlandY = (i, j) => INLAND.y0 + (j + 0.5 + (inlandR(i, j, 1) - 0.5) * 0.36) * INLAND.c;
+// 実際の屋根の色（tools/roofs.py が、航空写真から1軒ずつ読んだ種類 h.rc）：灰の瓦・明るい灰（スレートや金属板）・白・黒・茶・赤・青〜青緑。
+// v は同じ種類の中での違い（0〜1）。種類が分からない家（0）と、作り話の家は null（呼ぶ側の、これまでの決め方で）
+const ROOF_REAL = [
+    null,
+    [0x737b84, 0x7d858d, 0x6e7680, 0x868d93, 0x7c7d7d],
+    [0x979da2, 0x8f979d, 0xa19e98, 0x8b959c],
+    [0xb4b9bb, 0xbdbdb8, 0xaab2b7],
+    [0x5e646c, 0x666a70, 0x585f68],
+    [0x867364, 0x7c6858, 0x8d7a69, 0x76655a],
+    [0x966050, 0x8f5447, 0x9c6a55, 0x87503f],
+    [0x607e98, 0x5e8494, 0x6a8d9b, 0x567489],
+  ],
+  roofReal = (h, v) => (h.rc ? ROOF_REAL[h.rc][Math.floor(v * 0.999 * ROOF_REAL[h.rc].length)] : null);
 // 家の位置の升（120m四方）：近くに家があるかを、全部の家を調べずに確かめる（森・田の置き場所で何十万回も使う）
 const houseGrid = new Map();
 // 位置から決まる 0〜1 の値（家の見た目の種類に使う。乱数の列をずらさない）
@@ -58,6 +71,17 @@ const bHash = (x, y) => {
 };
 function addHouse(hs) {
   if (meishoClear(hs.x, hs.y) || sacredClear(hs.x, hs.y, Math.hypot(hs.w, hs.d) / 2) || cityClear(hs.x, hs.y, Math.hypot(hs.w, hs.d) / 2)) return; // 名所の建物と、寺社の境内には建てない（03b-meisho-sites.js・03d-sacred-sites.js）
+  // 線路（24a-rail-line.js）と重なる家は、線路に直角に脇へずらす。ずらした先に場所がなければ建てない
+  const q = railAt(hs.x, hs.y, 140);
+  if (q) {
+    const half = (Math.abs(Math.cos(hs.rot) * q.nx + Math.sin(hs.rot) * q.ny) * hs.w + Math.abs(Math.cos(hs.rot) * q.ny - Math.sin(hs.rot) * q.nx) * hs.d) / 2,
+      go = (half + 3.2) / S - q.d;
+    if (go > 0) {
+      hs.x += q.nx * go;
+      hs.y += q.ny * go;
+      if (houseNear(hs.x, hs.y, 44) || !houseOk(hs)) return;
+    }
+  }
   houses.push(hs);
   const k = Math.floor(hs.x / 120) * 65536 + Math.floor(hs.y / 120);
   if (!houseGrid.has(k)) houseGrid.set(k, []);
@@ -125,7 +149,7 @@ if (TOWNS && TOWNS.n) {
       continue;
     }
     const
-      sturdy = B[o + 7] === 1,
+      sturdy = (B[o + 7] & 1) === 1,
       north = (y - minY) / (maxY - minY) < 0.45,
       south = (y - minY) / (maxY - minY) > 0.75;
     // 大きさは実際の建物の外接長方形から（作品の中では実物大）。とても大きな建物（工場など）は家並みに合う大きさまで
@@ -139,6 +163,7 @@ if (TOWNS && TOWNS.n) {
       d: Math.min(13, Math.max(5.5, B[o + 5])),
       h: sturdy ? 6.5 + R() * 3 : 3.1 + (R() < (south ? 0.65 : north ? 0.25 : 0.4) ? 2.7 : 0) + R() * 0.5,
       roof: R(),
+      rc: B[o + 7] >> 1, // 航空写真から読んだ屋根の色の種類（→ roofReal）
       ground: 0,
     };
     // 建物の種類：実際の建物の面積と、地理院の種類（普通の建物／堅ろうな建物）から。乱数は位置から決めて、ほかの家の乱数をずらさない
@@ -160,10 +185,10 @@ if (TOWNS && TOWNS.n) {
         // 住宅：古い家（瓦と板壁）と、今の家（明るい外壁とスレートの屋根）。南ほど今の家が多い
         hs.modern = bHash(y, x) < (south ? 0.45 : north ? 0.12 : 0.3);
         if (hs.modern && bHash(x + 7, y) < 0.7) hs.h = 5.6 + hv * 0.5;
-        // 湖国の古い形（21b2-old-houses.js）：小さく四角に近い建物の一部は土蔵、湖北・湖西の大きめの古い家の一部は、トタンで覆った茅葺き
+        // 湖国の古い形（21b2-old-houses.js）：小さく四角に近い建物の一部は土蔵、湖北・湖西の大きめの古い家の一部は、トタンで覆った茅葺き（屋根が茶や赤の家に多く）
         const v = bHash(x - 3, y + 4);
         if (A < 62 && W0 < D0 * 1.9 && v < 0.34) Object.assign(hs, { kind: "kura", modern: false, w: cl(W0, 5.2, 8), d: cl(D0, 4.2, 6), h: 4.6 + hv * 0.8 });
-        else if (!hs.modern && !south && A > 84 && v > (north ? 0.76 : 0.9)) Object.assign(hs, { kind: "kaya", w: cl(W0, 10, 14), d: cl(D0, 8, 10.5), h: 2.7 + hv * 0.4 });
+        else if (!hs.modern && !south && A > 84 && v > (hs.rc === 5 || hs.rc === 6 ? 0.5 : north ? 0.8 : 0.93)) Object.assign(hs, { kind: "kaya", w: cl(W0, 10, 14), d: cl(D0, 8, 10.5), h: 2.7 + hv * 0.4 });
       }
     }
     if (!houseOk(hs) && hs.kind !== "house" && hs.kind !== "shed" && hs.kind !== "kura") {

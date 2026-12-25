@@ -46,7 +46,7 @@ G.shore = (() => {
             w = Math.sin(u * Math.PI) * 30;
           pts.push([ex + nx * u * 60 + tx * s * w, ey + ny * u * 60 + ty * s * w]);
         }
-      if (pts.every(([x, y]) => inLake(x, y) && depth(x, y) < 5 && Math.hypot(x - KYOTEI[0], y - KYOTEI[1]) > KYOTEI[2])) for (const p of pts) P.push(p);
+      if (pts.every(([x, y]) => inLake(x, y) && depth(x, y) < 5 && NO_ERI.every(([u, v, r]) => Math.hypot(x - u, y - v) > r))) for (const p of pts) P.push(p);
     }
     // 竹竿：雨ざらしの灰茶。水際は濡れて暗い。カメラのすぐ前の竿は細くする（目の前に太い棒が立って見えるため）
     const eriM = new THREE.MeshLambertMaterial({ color: 0xffffff });

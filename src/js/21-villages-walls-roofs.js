@@ -211,7 +211,8 @@ townNear(walls, walls2, roofs, roofs2, skirt);
       i,
       c
         .set(
-          h.modern
+          roofReal(h, h.roof) ??
+          (h.modern
             ? MODERN_ROOF[Math.floor(h.roof * 53) % MODERN_ROOF.length]
             : h.north
             ? h.roof < 0.85
@@ -221,7 +222,7 @@ townNear(walls, walls2, roofs, roofs2, skirt);
               ? ROOF_COLS[Math.floor(h.roof * 8) % 8]
               : h.roof < 0.82
                 ? ROOF_COLS[Math.floor(h.roof * 5)]
-                : ROOF_COLS[5 + (Math.floor((h.roof - 0.82) / 0.06) % 3)],
+                : ROOF_COLS[5 + (Math.floor((h.roof - 0.82) / 0.06) % 3)]),
         )
         .offsetHSL(0, 0, (((h.w * 13) % 10) - 5) * 0.006),
     );
