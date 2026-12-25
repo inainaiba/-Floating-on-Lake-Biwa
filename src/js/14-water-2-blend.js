@@ -133,6 +133,10 @@ c+=uSunC*net_*.035*smoothstep(.45,.8,uSun.y)*(.4+.6*uCalm)*smoothstep(6.5,1.,dep
 c*=.94+.12*nzF4(vP.xz*.0011+11.);
 float csh=smoothstep(.35,.8,.5+.5*sin((vP.x+uT2*2.6)*.0045+sin(vP.z*.0031)*2.)*sin((vP.z+uT2*1.3)*.0038+sin(vP.x*.0027)*1.7));
 c*=1.-csh*${glf(LOOK.cloudShadowWater)}*clamp(uSun.y*3.,0.,1.)*uCSh;
+// 雪の日の水は、暗い青緑に（夜は青灰に。灯りの後に掛けると、灯りが黄緑に濁る）
+c=mix(c,c*mix(vec3(.42,.56,.56),vec3(.5,.53,.58),uMnt)+mix(vec3(.0,.02,.025),vec3(.003,.005,.01),uMnt),uSD);
+// 夜の水際：暗い岸の影が落ちて、際へ向けて沈む。境目は波の寄せた形にゆらぐ（空を映した明るい水と黒い岸が直に接すると、網目の角ばった線が見える）
+if(uMnt>0.&&dz<1.6){float wb_=nzN(rp*.42)*2.2+nzN(rp*1.5+7.)*.8-.4,sh_=smoothstep(wb_,wb_+7.,dz/ds_);c*=mix(1.,mix(.1,1.,sh_),uMnt*smoothstep(1.6,1.,dz));}
 float dl=distance(vP.xz,uHL.xz);
 if(uHL.w>.001&&dl<200.){vec2 dh=vP.xz-uHL.xz;
 vec3 Lh=normalize(uHL.xyz-vP);
@@ -140,10 +144,10 @@ vec3 Lh=normalize(uHL.xyz-vP);
 float lg_=(exp(-dl*dl/170.)*.44+exp(-dl/17.)*.5+exp(-dl*dl/2400.)*.12)*(1.+clamp(dot(sl,-dh/(dl+1.))*1.1,-.1,.12));
 c=mix(c,c*vec3(1.08,.88,.62),min(1.,lg_*uHL.w*1.6)); // 灯りの下では、夜の水の青みが引いて、灯りの色に染まる
 c+=uHLc*uHL.w*(vec3(1.1,.93,.7)*lg_*${glf(LOOK.lanternWater)}*.62+vec3(1.1,.84,.56)*(1.-exp(-glint(Lh,V,sl*.7,vr+.012+9./(dl*dl+60.))*.012))*.42*exp(-dl/25.)); // 手前へのびる照り返しは、短く淡く（建物全体が光るので、点の灯りのような細い線にはならない）
-}c=mix(c,c*vec3(.42,.56,.56)+vec3(.0,.02,.025),uSD);
+}
 c=mix(c,mix(uFogC,vec3(1.),.45)*1.05,uMist*smoothstep(30.,700.,dc)*.5);
 c=mix(c,uFogC*1.02,smoothstep(1500.,6500.,dc)*(.25+.45*uCalm));
-float fd=fogLow(length(cameraPosition-vP),0.,uFog.x);
+float fd=fogLow(length(cameraPosition-vP),vP,uFog.x);
 c=mix(c,uFogC,smoothstep(uFog.x*.6,uFog.y,fd));
 c=mix(c,c*1.05+.03,clamp(WKE,0.,1.)*.6*(1.-uMnt*.7));
 gl_FragColor=vec4(c,1.);`;

@@ -18,7 +18,8 @@ const SAKURA = [0.6, 0.4, 0.45]; // 桜の花の色（光を受ける前の色�
 const TREE_VIEWS = 8,
   TREE_ROWS = Object.keys(TREE_KIND).length * 2,
   TREE_PX = { high: 256, mid: 192, low: 128 }[QUAL] || 192, // 1つの姿絵の大きさ（点）
-  TREE_U = { tTree: { value: null }, uSn: { value: 0 }, uCS: { value: new THREE.Vector2() } }; // uCS 雲の影（流れる時刻・濃さ）・ 姿絵・枝に積もる雪（49-frame-sky-light.js）
+  BARE_PX = TREE_PX * 2, // 葉を落とした木を近くで見るときの、細かい絵
+  TREE_U = { tTree: { value: null }, tBare: { value: null }, uBn: { value: 0 }, uSn: { value: 0 }, uCS: { value: new THREE.Vector2() } }; // uCS 雲の影（流れる時刻・濃さ）・ tTree 姿絵・tBare 冬木の細かい絵（枝の濃さだけ。uBn 1 で用意済み）・枝に積もる雪（49-frame-sky-light.js）
 // 立体の木を組む。葉（房）と枝の点を [x, y, z, 大きさ, 向き x, y, z, 明るさ, 種類（0 葉・1 枝）, 番号] で並べる。
 // 竹の稈は、番号を1にして、葉と同じ緑の仲間で塗る（枝の暗い色だと、葉との境目が黒い点線に見える）
 function growTree(kind, seed) {
@@ -262,22 +263,26 @@ function growTree(kind, seed) {
   for (const q of A) (q[0] *= sx), (q[2] *= sx), (q[1] *= sy);
   return A;
 }
-// 姿絵を描く：縦に6種類×2本、横に8方向。1列ずつ、なめらかな縁で小さな画面に描いてから写す
-function bakeTrees() {
-  const P = TREE_PX,
+// 姿絵を描く：縦に6種類×2本、横に8方向。1列ずつ、なめらかな縁で小さな画面に描いてから写す。
+// P 1つの大きさ（点）・only 1つの種類だけを、枝の濃さだけの軽い絵にする（冬木の細かい絵）
+function bakeTrees(P = TREE_PX, only = "") {
+  const kinds = Object.keys(TREE_KIND),
+    R0 = only ? TREE_KIND[only].row * 2 : 0, // この絵の、いちばん下の段
+    ROWS = only ? 2 : TREE_ROWS,
     W = P * TREE_VIEWS,
-    H = P * TREE_ROWS,
+    H = P * ROWS,
     a0 = [],
     a1 = [],
-    a2 = [],
-    kinds = Object.keys(TREE_KIND);
+    a2 = [];
   kinds.forEach((kind, k) => {
+    if (only && kind !== only) return;
     for (let v = 0; v < 2; v++) {
       const K = TREE_KIND[kind],
         row = K.row * 2 + v;
       const T = growTree(kind, 5100 + k * 97 + v * 31).map((q) => [q[0] * q[0] + q[2] * q[2], q]);
       T.sort((a, b) => b[0] - a[0]); // 外の葉から描く（内の葉は隠れて、塗らずに済む）
       for (const [, q] of T) {
+        if (only && !q[8] && q[9] > 0.2) continue; // 細かい絵では、小枝を5分の1にして、1本ずつの線を見せる（多いと、近くで砂目に見える）
         a0.push(q[0], q[1], q[2], q[3]);
         a1.push(q[4], q[5], q[6], q[7]);
         a2.push(row, q[8] ? -1 : k, q[9], 0);
@@ -318,7 +323,7 @@ float r=a2.z*6.283;vec2 q=corner;vP=q;q=a2.y<0.?q:mat2(cos(r),sin(r),-sin(r),cos
 if(a2.y>.5&&a2.y<2.5)vP=corner; // 松と杉は、葉の向きをそろえる（下の絵で）
 if(a2.y>4.5){r=atan(vN.y,vN.x)-1.5708;q=mat2(cos(r),sin(r),-sin(r),cos(r))*corner;} // 小枝は、伸びる向きに
 p.xy+=(a2.y>.5&&a2.y<2.5?corner:q)*a0.w;vS=vec3(a1.w,a2.y,a2.z);vY=p.y/wh.y;vW=wh.x/(${glf(P)}*a0.w);
-gl_Position=vec4(p.x/wh.x*2.,(a2.x+p.y/wh.y)/${TREE_ROWS}.*2.-1.,-p.z*.05,1.);}`,
+gl_Position=vec4(p.x/wh.x*2.,(a2.x-${R0}.+p.y/wh.y)/${ROWS}.*2.-1.,-p.z*.05,1.);}`,
       // 葉の形は、扇や星の並びのうち、いちばん近い向きの1枚だけを調べる。縁は画素の大きさ（vW）でなめらかに抜く
       fragmentShader: `varying vec2 vP;varying vec3 vN;varying vec3 vS;varying float vY;varying float vW;
 float lf(vec2 p,float t,float l,float w){vec2 d=vec2(cos(t),sin(t));float k=clamp(dot(p,d)/l,0.,1.);return w*sin(3.1416*min(k*.92+.06,1.))-length(p-d*l*k);}
@@ -326,7 +331,7 @@ float fan(vec2 p,float n,float st,float t0){return clamp(floor((atan(p.y,p.x)-t0
 void main(){if(vY<.004||vY>.99)discard; // 隣の段へはみ出さない
 vec3 n=vN;float z=vS.z,a;
 if(vS.y<-.5){float r=length(vP);n=normalize(vec3(vP.x,.15,sqrt(max(0.,1.-r*r))));gl_FragColor=vec4(n.xy*.5+.5,mix(.04+.17*vS.x,.42+.3*vS.x,vS.z),clamp((1.-r)/vW+.5,0.,1.));return;}
-if(vS.y>4.5){vec2 p=vP+vec2(0.,.95);float i=fan(p,5.,.24,1.09+z*.02);a=lf(p,1.09+i*.24+(fract(z*9.+i*.37)-.5)*.16,1.15+.75*fract(z*5.+i*.43),.018);a=clamp(a/vW+.5,0.,1.)*(.7+.3*fract(z*31.));if(a<.1)discard;n.z=max(n.z,.05);n=normalize(n);gl_FragColor=vec4(n.xy*.5+.5,.3+.7*clamp(vS.x,0.,1.),a);return;}
+if(vS.y>4.5){vec2 p=vP+vec2(0.,.95);float i=fan(p,5.,.24,1.09+z*.02);a=lf(p,1.09+i*.24+(fract(z*9.+i*.37)-.5)*.16,1.15+.75*fract(z*5.+i*.43),${only ? ".022" : ".018"});a=clamp(a/vW+.5,0.,1.)*(.7+.3*fract(z*31.));if(a<.1)discard;n.z=max(n.z,.05);n=normalize(n);gl_FragColor=vec4(n.xy*.5+.5,.3+.7*clamp(vS.x,0.,1.),a);return;}
 else if(vS.y<.5||vS.y>3.5){float st=1.0472,i=floor((atan(vP.y,vP.x)-z*3.)/st+.5);a=lf(vP,i*st+z*3.,.62+.36*fract(z*7.+mod(i,6.)*.37),.2);}
 else if(vS.y<1.5){vec2 p=vP+vec2(0.,.35);float t0=.25+z*.3,i=fan(p,9.,.33,t0);a=lf(p,t0+i*.33,.75+.5*fract(z*5.+i*.43),.075);}
 else if(vS.y<2.5){float sg=sign(vN.x+.001),t0=-1.57+sg*.95+z*.5-.25-(sg>0.?1.65:0.);vec2 p=vP-vec2(-sg*.25,.45);float i=fan(p,6.,.33,t0);a=lf(p,t0+i*.33,.85+.4*fract(z*5.+i*.43),.12);}
@@ -338,7 +343,7 @@ n.z=max(n.z,.05);n=normalize(n);gl_FragColor=vec4(n.xy*.5+.5,.3+.7*clamp(vS.x*(.
     mesh = new THREE.Mesh(g, m),
     cam = new THREE.OrthographicCamera(-1, 1, 1, -1, -1, 1),
     col = new THREE.WebGLRenderTarget(P, H, { samples: 4, generateMipmaps: false }),
-    atl = new THREE.WebGLRenderTarget(W, H, { depthBuffer: false, generateMipmaps: false, minFilter: THREE.LinearMipmapLinearFilter }),
+    atl = new THREE.WebGLRenderTarget(W, H, { ...(only && { format: THREE.RedFormat }), depthBuffer: false, generateMipmaps: false, minFilter: THREE.LinearMipmapLinearFilter }),
     cp = new THREE.Mesh(
       new THREE.PlaneGeometry(2, 2),
       new THREE.ShaderMaterial({
@@ -346,7 +351,7 @@ n.z=max(n.z,.05);n=normalize(n);gl_FragColor=vec4(n.xy*.5+.5,.3+.7*clamp(vS.x*(.
         depthTest: false,
         depthWrite: false,
         vertexShader: "void main(){gl_Position=vec4(position.xy,0.,1.);}",
-        fragmentShader: "uniform sampler2D t;void main(){vec4 c=texelFetch(t,ivec2(mod(gl_FragCoord.xy,vec2(textureSize(t,0)))),0);gl_FragColor=vec4(c.rgb,1.-c.a);}",
+        fragmentShader: "uniform sampler2D t;void main(){vec4 c=texelFetch(t,ivec2(mod(gl_FragCoord.xy,vec2(textureSize(t,0)))),0);gl_FragColor=" + (only ? "vec4(1.-c.a)" : "vec4(c.rgb,1.-c.a)") + ";}",
       }),
     ),
     sc2 = new THREE.Scene(),
@@ -376,7 +381,18 @@ n.z=max(n.z,.05);n=normalize(n);gl_FragColor=vec4(n.xy*.5+.5,.3+.7*clamp(vS.x*(.
   renderer.setClearColor(cc, ca);
   col.dispose();
   for (const q of [mesh, cp]) q.geometry.dispose(), q.material.dispose();
-  TREE_U.tTree.value = atl.texture;
-  G.treeAtlas = { atl, renderer }; // 確認用（?debug）
+  return atl;
 }
-noRnd(bakeTrees);
+noRnd(() => {
+  const atl = bakeTrees();
+  TREE_U.tTree.value = TREE_U.tBare.value = atl.texture;
+  G.treeAtlas = { atl, renderer }; // 確認用（?debug）
+});
+// 葉を落とした木の枝は細く、ふつうの大きさの絵では、近くで升目に見える。濃さだけの細かい絵を、冬はすぐに（49-frame-sky-light.js）、
+// ほかの季節は開いた後の手のすいたときに用意する（竹生島の枯れ木が使う）
+const bakeBare = () => {
+  if (TREE_U.uBn.value) return;
+  TREE_U.uBn.value = 1;
+  TREE_U.tBare.value = noRnd(() => bakeTrees(BARE_PX, "bare")).texture;
+};
+LATE.push(bakeBare);

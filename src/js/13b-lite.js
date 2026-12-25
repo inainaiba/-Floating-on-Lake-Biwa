@@ -30,7 +30,10 @@ const airUp = (hor, haze) => {
 const FOG_AIR = `vec3 fogAir(vec3 c,float f){return c*mix(vec3(1.),vec3(${LOOK.fogBlue.map(glf)}),smoothstep(.12,.2,c.b-c.r)*(1.-smoothstep(.5,1.,f)));}
 `;
 // 霧の日：水面の近くと、離れた所ほど霧が濃い（岸の裾が白く沈み、山の頭がのぞく）。濃さは fogNear の小数の所で受け取る（0.5 で1。49-frame-sky-light.js）
-const FOG_LOW = `float fogLow(float d,float y,float n){float k=fract(n)*2.;return k<.01?d:d*(1.+k*1.8*smoothstep(50.,260.,d)*exp(-max(y,0.)/15.));}
+// 近い山腹にも、むらのある薄い霧をかける（足した距離の分だけ白む。目の前の建物は、これまでどおり澄んで見える）
+const FOG_LOW = `float fogLow(float d,vec3 p,float n){float k=fract(n)*2.;if(k<.01)return d;
+float w=sin(p.x*.021+sin(p.z*.017)*1.6+p.y*.05)*sin(p.z*.019+p.x*.008-p.y*.034);
+return d*(1.+k*1.8*smoothstep(50.,260.,d)*exp(-max(p.y,0.)/15.))+k*${glf(LOOK.fogNear)}*(1.+.45*w)*smoothstep(25.,170.,d)*(1.-.7*smoothstep(250.,700.,d));}
 `;
 // three.js のシェーダーの部品を書き換える。組み立てで空白が詰められる（tools/glslmin.py）ので、空白の違いは問わない。
 // 見つからないときは止める（黙って効かないままになるのを防ぐ。ほかの書き換えも tools/audit.py が調べる）
@@ -41,7 +44,7 @@ function patchChunk(name, from, to) {
   THREE.ShaderChunk[name] = src.replace(re, () => to);
 }
 patchChunk("fog_pars_vertex", "#endif", "uniform float fogNear;\n" + FOG_LOW + "#endif");
-patchChunk("fog_vertex", "#endif", "vFogDepth=fogLow(vFogDepth,cameraPosition.y+dot(viewMatrix[1].xyz,mvPosition.xyz),fogNear);\n#endif");
+patchChunk("fog_vertex", "#endif", "vFogDepth=fogLow(vFogDepth,cameraPosition+mvPosition.xyz*mat3(viewMatrix),fogNear);\n#endif");
 patchChunk("fog_pars_fragment", "#endif", "#endif\n" + FOG_AIR);
 patchChunk("fog_fragment", "fogColor, fogFactor", "fogAir(fogColor,fogFactor),fogFactor");
 // 点光源（建物・舟・鳥居の灯り、花火）は、昼や遠くでは計算を飛ばす。数を変えると描き方を作り直すことになるので、数はいつも同じ

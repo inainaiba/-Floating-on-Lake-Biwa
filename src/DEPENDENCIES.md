@@ -269,9 +269,9 @@
   - 16-terrain-2-mesh.js：`NEAR_U`、`terrMat`
 
 ## 17-trees-0-bake.js
-- 作る：`SAKURA`、`TREE_BARE`、`TREE_KIND`、`TREE_PX`、`TREE_ROWS`、`TREE_U`、`TREE_VIEWS`、`bakeTrees`、`growTree`
+- 作る：`BARE_PX`、`SAKURA`、`TREE_BARE`、`TREE_KIND`、`TREE_PX`、`TREE_ROWS`、`TREE_U`、`TREE_VIEWS`、`bakeBare`、`bakeTrees`、`growTree`
 - 使う：
-  - 00-head.js：`G`、`noRnd`
+  - 00-head.js：`G`、`LATE`、`noRnd`
   - 10-start.js：`rnd`
   - 12-renderer.js：`QUAL`、`renderer`
 
@@ -1606,7 +1606,7 @@
   - 16-terrain-2-mesh.js：`SNOW`、`terrMat`
   - 16-terrain-4-reeds-0-look.js：`REED_CUT`、`REED_MONTH`、`REED_TEX`、`reedU`
   - 16-terrain-4-reeds-1-beds.js：`REED_BED_COL`、`innerReeds`、`reedBed`、`reeds`
-  - 17-trees-0-bake.js：`TREE_BARE`、`TREE_U`
+  - 17-trees-0-bake.js：`TREE_BARE`、`TREE_U`、`bakeBare`
   - 17-trees-1-cards.js：`treeHue`
   - 18-buildings-0-common.js：`glassMats`、`thinU`
   - 18-buildings-3-build.js：`CUST`、`LIGHT_COLORS`、`house`、`wetU`
